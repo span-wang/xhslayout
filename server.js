@@ -50,7 +50,17 @@ const ELEMENT_STYLE_PRESETS_TABLE = "element_style_presets";
 const ELEMENT_STYLE_PRESET_MAX_ENTRIES = 120;
 const DEFAULT_MARKDOWN_MODE_ID = "knowledge";
 const MODE_ID_PATTERN = /^[a-z][a-z0-9-]{0,63}$/;
-const RENDER_MODE_IDS = new Set(["knowledge", "lecture", "question", "exam", "article"]);
+const RENDER_MODE_IDS = new Set([
+  "knowledge",
+  "lecture",
+  "question",
+  "exam",
+  "article",
+  "margin-notes",
+  "annotated-study",
+  "ribbon-outline",
+  "memory-list",
+]);
 const EDGE_CANDIDATES = [
   "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
   "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
@@ -416,7 +426,7 @@ function readModeTemplate(mode) {
     throw new Error(`Missing markdown template for mode ${mode.id}.`);
   }
 
-  return fs.readFileSync(resolvedTemplatePath, "utf8").replace(/\r\n?/g, "\n").trimEnd();
+  return stripMarkdownExampleFences(fs.readFileSync(resolvedTemplatePath, "utf8"));
 }
 
 function readModeSyntaxTemplate() {
@@ -424,7 +434,16 @@ function readModeSyntaxTemplate() {
     throw new Error("Missing markdown syntax template.");
   }
 
-  return fs.readFileSync(MODE_SYNTAX_TEMPLATE_PATH, "utf8").replace(/\r\n?/g, "\n").trimEnd();
+  return stripMarkdownExampleFences(fs.readFileSync(MODE_SYNTAX_TEMPLATE_PATH, "utf8"));
+}
+
+function stripMarkdownExampleFences(value) {
+  return String(value || "")
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .filter((line) => !/^\s*(?:`{3,}|~{3,})\s*[a-z0-9_-]*\s*$/i.test(line))
+    .join("\n")
+    .trimEnd();
 }
 
 function buildModeTemplatePayload(mode) {
@@ -1958,6 +1977,24 @@ function normalizeGeneratedMarkdown(value) {
     .trim();
 }
 
+function buildAttachmentContentDisposition(fileName, fallbackBaseName = "export") {
+  const normalized = String(fileName || "").replace(/[\r\n]/g, "").trim() || fallbackBaseName;
+  const extension = path.extname(normalized);
+  const baseName = extension ? normalized.slice(0, -extension.length) : normalized;
+  const asciiBaseName = baseName
+    .normalize("NFKD")
+    .replace(/[^\x20-\x7e]/g, "")
+    .replace(/["\\]/g, "-")
+    .trim();
+  const asciiExtension = extension.replace(/[^\x20-\x7e]/g, "");
+  const asciiFileName = `${asciiBaseName || fallbackBaseName}${asciiExtension}`.replace(/["\\]/g, "-");
+  const encodedFileName = encodeURIComponent(normalized).replace(/['()*]/g, (character) => (
+    `%${character.charCodeAt(0).toString(16).toUpperCase()}`
+  ));
+
+  return `attachment; filename="${asciiFileName}"; filename*=UTF-8''${encodedFileName}`;
+}
+
 function getChatCompletionText(payload) {
   const choice = payload && Array.isArray(payload.choices) ? payload.choices[0] : null;
   const messageContent = choice && choice.message ? choice.message.content : "";
@@ -1977,7 +2014,61 @@ function getChatCompletionText(payload) {
   return String(messageContent || "");
 }
 
-function buildStudyNotesMessages({ subject, topic, sourceText }) {
+function renderPromptTemplate(template, values = {}) {
+  return String(template || "").replace(/\{\{\s*([a-zA-Z][a-zA-Z0-9_]*)\s*\}\}/g, (match, key) => (
+    Object.prototype.hasOwnProperty.call(values, key) ? String(values[key] == null ? "" : values[key]) : match
+  ));
+}
+
+function buildModeStudyNotesMessages({ mode, subject, topic, sourceText }) {
+  const subjectLabel = subject || "未指定学科";
+  const topicLabel = topic || mode.title || "未命名主题";
+  const syntax = readModeSyntaxTemplate();
+  const modeTemplate = readModeTemplate(mode);
+  const renderedTemplate = renderPromptTemplate(modeTemplate, {
+    sourceContent: sourceText,
+    subject: subjectLabel,
+    topic: topicLabel,
+  });
+
+  return [
+    {
+      role: "system",
+      content: [
+        "你是一个严谨的 Markdown 整理助手，擅长把原始资料改写成结构清楚、适合小红书学习笔记的内容。",
+        "只输出 Markdown 正文，不要输出解释、寒暄、脚注、来源说明或代码围栏。",
+        "不得编造原文没有的信息，不得改变原文结论。",
+      ].join("\n"),
+    },
+    {
+      role: "user",
+      content: [
+        `考试/学科：${subjectLabel}`,
+        `章节/主题：${topicLabel}`,
+        `目标模式：${mode.title}`,
+        "",
+        "请严格按下面的项目语法和模式模板整理内容。",
+        "",
+        "【项目 Markdown 语法】",
+        syntax,
+        "",
+        "【模式模板】",
+        renderedTemplate,
+      ].join("\n"),
+    },
+  ];
+}
+
+function buildStudyNotesMessages({ subject, topic, sourceText, mode }) {
+  if (mode) {
+    return buildModeStudyNotesMessages({
+      mode,
+      subject,
+      topic,
+      sourceText,
+    });
+  }
+
   const subjectLabel = subject || "CPA经济法";
   const topicLabel = topic || "第一章";
 
@@ -2022,11 +2113,11 @@ function buildStudyNotesMessages({ subject, topic, sourceText }) {
         "",
         "每个考点内部必须严格按以下顺序输出；标签名称不可改：",
         "",
-        "一句话：用{{red:文字}}标记最核心结论。",
+        "核心：用{{red:文字}}标记最核心结论。",
         "",
-        "定义：",
+        "概念：",
         ":::brush-mist",
-        "用简洁语言解释概念。定义中的关键概念可用{{blue:文字}}标记。",
+        "用简洁语言解释概念。关键概念可用{{blue:文字}}标记。",
         ":::",
         "",
         "核心要素：",
@@ -2044,15 +2135,15 @@ function buildStudyNotesMessages({ subject, topic, sourceText }) {
         "易错提醒：",
         "必须使用{{brush-underline:文字}}标记易错点，语言要短、准、适合考前提醒。",
         "",
-        "记忆口诀/结论：",
-        "{{gold:用一句或几句高度压缩的话总结该考点，适合直接背诵。}}",
+        "记忆口诀/收束：",
+        "{{gold:用高度压缩的话收住该考点，适合直接背诵。}}",
         "",
         "四、格式规范",
         "1. 标题层级只能使用：# 一级标题、## 二级标题、### 三级标题；禁止四级及以下标题。",
         "2. 颜色标记仅允许使用：{{blue:文字}}、{{red:文字}}、{{green:文字}}、{{gold:文字}}、{{brush-underline:文字}}。",
         "3. 特殊区块仅允许使用：:::brush-mist、:::brush-tag、:::mindmap、:::brush-tip。",
-        "4. 定义性内容整段必须用:::brush-mist包裹。",
-        "5. 重要总结整段可用:::brush-tag包裹。",
+        "4. 概念说明整段必须用:::brush-mist包裹。",
+        "5. 重要收束内容整段可用:::brush-tag包裹。",
         "6. 表格仅用于对比、分类、条件关系；列数3～5列，表头简洁，单元格内容短小。",
         "7. 每段只讲一个意思，避免长段落、重复解释、无关例子。",
         "8. 禁止出现HTML标签、脚注、解释性开场白或结尾说明。",
@@ -2082,7 +2173,7 @@ function buildStudyNotesMessages({ subject, topic, sourceText }) {
         "- 是否至少包含3个核心考点",
         "- 每个考点是否包含固定标签且顺序正确",
         "- 星级是否符合重要程度",
-        "- 定义是否使用:::brush-mist",
+        "- 概念说明是否使用:::brush-mist",
         "- 易错提醒是否使用{{brush-underline:文字}}",
         "- 记忆结论是否整段使用{{gold:文字}}",
         "- 本章知识导图是否只包含无序列表",
@@ -2097,7 +2188,7 @@ function buildStudyNotesMessages({ subject, topic, sourceText }) {
   ];
 }
 
-async function callStudyNotesModel({ subject, topic, sourceText }) {
+async function callStudyNotesModel({ subject, topic, sourceText, mode }) {
   if (!LLM_API_KEY) {
     throw new Error("缺少 LLM_API_KEY 或 OPENAI_API_KEY。请在 .env.local 或启动命令里配置后重启服务。");
   }
@@ -2115,7 +2206,7 @@ async function callStudyNotesModel({ subject, topic, sourceText }) {
       },
       body: JSON.stringify({
         model: LLM_MODEL,
-        messages: buildStudyNotesMessages({ subject, topic, sourceText }),
+        messages: buildStudyNotesMessages({ subject, topic, sourceText, mode }),
         temperature: 0.25,
         max_tokens: LLM_MAX_TOKENS,
         ...promptCacheOptions,
@@ -2157,6 +2248,9 @@ async function handleGenerateStudyNotes(request, response) {
   const subject = String(payload.subject || "").trim().slice(0, 80);
   const topic = String(payload.topic || "").trim().slice(0, 120);
   const sourceText = String(payload.sourceText || "").trim();
+  const requestedMode = findModeRegistryEntry(payload.modeId || payload.mode);
+  const fallbackMode = findModeRegistryEntry(DEFAULT_MARKDOWN_MODE_ID) || listEnabledModes()[0] || null;
+  const mode = requestedMode || fallbackMode;
 
   if (!sourceText) {
     sendJson(response, 400, {
@@ -2172,10 +2266,18 @@ async function handleGenerateStudyNotes(request, response) {
     return;
   }
 
+  if (!mode) {
+    sendJson(response, 500, {
+      error: "No enabled modes are configured.",
+    });
+    return;
+  }
+
   const markdown = await callStudyNotesModel({
     sourceText,
     subject,
     topic,
+    mode,
   });
 
   if (!markdown) {
@@ -2187,6 +2289,8 @@ async function handleGenerateStudyNotes(request, response) {
 
   sendJson(response, 200, {
     markdown,
+    modeId: mode.id,
+    modeName: mode.name,
   });
 }
 
@@ -2208,7 +2312,7 @@ async function handleExportPdf(request, response) {
   setCorsHeaders(response);
   response.writeHead(200, {
     "Content-Type": "application/pdf",
-    "Content-Disposition": `attachment; filename="${encodeURIComponent(fileName)}"`,
+    "Content-Disposition": buildAttachmentContentDisposition(fileName, "export"),
     "Content-Length": pdfBuffer.length,
     "Cache-Control": "no-store",
   });
@@ -2235,7 +2339,7 @@ async function handleExportPngZip(request, response) {
   setCorsHeaders(response);
   response.writeHead(200, {
     "Content-Type": "application/zip",
-    "Content-Disposition": `attachment; filename="${encodeURIComponent(zipFileName)}"`,
+    "Content-Disposition": buildAttachmentContentDisposition(zipFileName, "export"),
     "Content-Length": result.buffer.length,
     "Cache-Control": "no-store",
     "X-Export-Page-Count": String(result.count),

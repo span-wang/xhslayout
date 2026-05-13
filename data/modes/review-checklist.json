@@ -1,0 +1,24 @@
+{
+  "id": "review-checklist",
+  "name": "复盘清单",
+  "title": "复盘清单模式",
+  "summary": "按目标、已掌握、易错点和下一步整理，适合收藏型复习笔记。",
+  "highlights": [
+    "快速扫描",
+    "任务分组",
+    "行动明确"
+  ],
+  "sort": 100,
+  "enabled": true,
+  "renderMode": "knowledge",
+  "templateFile": "review-checklist.md",
+  "templateVersion": "2026-05-05.1",
+  "updatedAt": "2026-05-05T00:00:00.000Z",
+  "placeholders": [
+    {
+      "key": "sourceContent",
+      "label": "原始资料",
+      "required": true
+    }
+  ]
+}

@@ -7,10 +7,10 @@
   <meta http-equiv="Expires" content="0">
   <title>Markdown 自动排版工具</title>
   <link rel="stylesheet" href="vendor/katex/katex.min.css">
-  <link rel="stylesheet" href="styles.css?v=2026-05-05-page-layout-v3">
+  <link rel="stylesheet" href="styles.css?v=2026-05-05-ai-modes-v1">
   <script>
     (() => {
-      const cacheVersion = "2026-05-05-page-layout-v3";
+      const cacheVersion = "2026-05-05-ai-modes-v1";
       const versionKey = "layout-for-xhs-cache-reset-version";
       try {
         const previousVersion = window.localStorage.getItem(versionKey);
@@ -202,7 +202,7 @@
                 </label>
               </div>
               <div class="font-import-row">
-                <label class="font-import-button" for="customFontInput">导入 TTF</label>
+                <button id="customFontImportBtn" class="font-import-button" type="button" aria-controls="customFontInput">导入 TTF</button>
                 <input id="customFontInput" type="file" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2" multiple hidden>
                 <span id="customFontStatus" class="font-import-status">支持 TTF / OTF / WOFF</span>
               </div>
@@ -839,6 +839,6 @@
   <script src="vendor/katex/contrib/mhchem.min.js" defer></script>
   <script src="vendor/html2canvas.min.js" defer></script>
   <script src="vendor/jspdf.umd.min.js" defer></script>
-  <script src="app.js?v=2026-05-05-page-layout-v3" defer></script>
+  <script src="app.js?v=2026-05-05-ai-modes-v1" defer></script>
 </body>
 </html>

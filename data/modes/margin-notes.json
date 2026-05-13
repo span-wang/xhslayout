@@ -1,0 +1,24 @@
+{
+  "id": "margin-notes",
+  "name": "边注手札",
+  "title": "边注手札模式",
+  "summary": "连续正文贴合边注，不分卡片，适合紧凑的考前笔记和批注式整理。",
+  "highlights": [
+    "连续正文",
+    "边注贴页",
+    "间距克制"
+  ],
+  "sort": 55,
+  "enabled": true,
+  "renderMode": "margin-notes",
+  "templateFile": "margin-notes.md",
+  "templateVersion": "2026-05-12.1",
+  "updatedAt": "2026-05-12T00:00:00.000Z",
+  "placeholders": [
+    {
+      "key": "sourceContent",
+      "label": "原始资料",
+      "required": true
+    }
+  ]
+}

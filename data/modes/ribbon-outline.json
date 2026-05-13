@@ -1,0 +1,24 @@
+{
+  "id": "ribbon-outline",
+  "name": "条带纲要",
+  "title": "条带纲要模式",
+  "summary": "用章签条带和贴正文的小分组推进内容，适合高密度纲要讲义。",
+  "highlights": [
+    "条带分节",
+    "纲要紧凑",
+    "重点可扫"
+  ],
+  "sort": 58,
+  "enabled": true,
+  "renderMode": "ribbon-outline",
+  "templateFile": "ribbon-outline.md",
+  "templateVersion": "2026-05-12.1",
+  "updatedAt": "2026-05-12T00:00:00.000Z",
+  "placeholders": [
+    {
+      "key": "sourceContent",
+      "label": "原始资料",
+      "required": true
+    }
+  ]
+}

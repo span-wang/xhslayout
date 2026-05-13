@@ -1,0 +1,24 @@
+{
+  "id": "framework-map",
+  "name": "框架地图",
+  "title": "框架地图模式",
+  "summary": "把散乱资料整理成概念、原理、应用、易错点和收束判断的知识地图。",
+  "highlights": [
+    "结构索引",
+    "模块清楚",
+    "体系感强"
+  ],
+  "sort": 60,
+  "enabled": true,
+  "renderMode": "knowledge",
+  "templateFile": "framework-map.md",
+  "templateVersion": "2026-05-05.1",
+  "updatedAt": "2026-05-05T00:00:00.000Z",
+  "placeholders": [
+    {
+      "key": "sourceContent",
+      "label": "原始资料",
+      "required": true
+    }
+  ]
+}

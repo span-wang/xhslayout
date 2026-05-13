@@ -1,5 +1,5 @@
-tunnel: 8febdcf3-e642-43f0-ad68-06c334b469f9
-credentials-file: C:\Users\panshimao\.cloudflared\8febdcf3-e642-43f0-ad68-06c334b469f9.json
+tunnel: b5e089a7-45dd-4076-93f8-242c46b72b23
+credentials-file: C:\Users\panshimao\.cloudflared\b5e089a7-45dd-4076-93f8-242c46b72b23.json
 
 ingress:
   - hostname: xhs.panspan.cloud

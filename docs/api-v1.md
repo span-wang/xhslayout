@@ -75,7 +75,7 @@ GET /api/v1/modes
 | `highlights` | string[] | 模式亮点 |
 | `sort` | number | 排序值，越小越靠前 |
 | `enabled` | boolean | 是否启用 |
-| `renderMode` | string | 复用的排版引擎，可选 `knowledge`、`lecture`、`question`、`exam`、`article` |
+| `renderMode` | string | 复用的排版引擎，可选 `knowledge`、`lecture`、`question`、`exam`、`article`、`margin-notes`、`annotated-study`、`ribbon-outline`、`memory-list` |
 | `templateVersion` | string | 模板版本 |
 | `updatedAt` | string | 更新时间 |
 | `templateUrl` | string | 当前模式模板接口 |

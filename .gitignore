@@ -12,6 +12,7 @@ deploy/cloudflare/config.yml
 # Runtime output
 *.log
 *.pid
+output/
 
 # Local IDE and Codex working files
 .idea/

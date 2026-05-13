@@ -56,6 +56,7 @@ const STORAGE_KEYS = {
   tableLayouts: "layout-for-xhs-table-layouts",
   cardLayouts: "layout-for-xhs-card-layouts",
   cardOrder: "layout-for-xhs-card-order",
+  marginNoteLayouts: "layout-for-xhs-margin-note-layouts",
   typographyVersion: "layout-for-xhs-typography-version",
   layoutHistoryEntries: "layout-for-xhs-layout-history-entries",
 };
@@ -132,6 +133,123 @@ const DEFAULT_MODE_METADATA = Object.freeze({
     ],
     sort: 50,
     renderMode: "article",
+  },
+  "margin-notes": {
+    id: "margin-notes",
+    name: "边注手札",
+    title: "边注手札模式",
+    summary: "连续正文贴合边注，不分卡片，适合紧凑的考前笔记和批注式整理。",
+    highlights: [
+      "连续正文",
+      "边注贴页",
+      "间距克制",
+    ],
+    sort: 55,
+    renderMode: "margin-notes",
+  },
+  "annotated-study": {
+    id: "annotated-study",
+    name: "边注精读",
+    title: "边注精读模式",
+    summary: "主文稿与旁批分轨展开，适合教材精读、法条拆解和理解型复习。",
+    highlights: [
+      "主次分轨",
+      "旁批可扫",
+      "理解更稳",
+    ],
+    sort: 56,
+    renderMode: "annotated-study",
+  },
+  "ribbon-outline": {
+    id: "ribbon-outline",
+    name: "条带纲要",
+    title: "条带纲要模式",
+    summary: "用章签条带和贴正文的小分组推进内容，适合高密度纲要讲义。",
+    highlights: [
+      "条带分节",
+      "纲要紧凑",
+      "重点可扫",
+    ],
+    sort: 58,
+    renderMode: "ribbon-outline",
+  },
+  "framework-map": {
+    id: "framework-map",
+    name: "框架地图",
+    title: "框架地图模式",
+    summary: "把散乱资料整理成概念、原理、应用、易错点和总结的知识地图。",
+    highlights: [
+      "结构索引",
+      "模块清楚",
+      "体系感强",
+    ],
+    sort: 60,
+    renderMode: "knowledge",
+  },
+  "case-study": {
+    id: "case-study",
+    name: "案例拆解",
+    title: "案例拆解模式",
+    summary: "按背景、问题、分析、判断依据和结论拆解案例，适合深度干货。",
+    highlights: [
+      "案例成块",
+      "判断依据",
+      "复盘收束",
+    ],
+    sort: 70,
+    renderMode: "question",
+  },
+  "comparison-matrix": {
+    id: "comparison-matrix",
+    name: "对比矩阵",
+    title: "对比矩阵模式",
+    summary: "强化表格、判断标准和结论栏，适合讲清易混概念与方案差异。",
+    highlights: [
+      "表格强化",
+      "差异清楚",
+      "结论明确",
+    ],
+    sort: 80,
+    renderMode: "knowledge",
+  },
+  "timeline-flow": {
+    id: "timeline-flow",
+    name: "时间线流程",
+    title: "时间线 / 流程模式",
+    summary: "按时间节点、阶段或操作步骤组织内容，适合过程型知识。",
+    highlights: [
+      "节点编号",
+      "阶段推进",
+      "路径清楚",
+    ],
+    sort: 90,
+    renderMode: "knowledge",
+  },
+  "review-checklist": {
+    id: "review-checklist",
+    name: "复盘清单",
+    title: "复盘清单模式",
+    summary: "按目标、已掌握、易错点和下一步整理，适合收藏型复习笔记。",
+    highlights: [
+      "快速扫描",
+      "任务分组",
+      "行动明确",
+    ],
+    sort: 100,
+    renderMode: "knowledge",
+  },
+  "memory-list": {
+    id: "memory-list",
+    name: "记忆清单",
+    title: "记忆清单模式",
+    summary: "把必背、易错、对照和速记分仓整理，适合考前冲刺和最后复盘。",
+    highlights: [
+      "速扫记忆",
+      "分仓清楚",
+      "冲刺友好",
+    ],
+    sort: 102,
+    renderMode: "memory-list",
   },
 });
 let MODE_METADATA = { ...DEFAULT_MODE_METADATA };
@@ -262,6 +380,11 @@ const MODE_LAYOUT_PRESETS = Object.freeze({
       label: "集中高级",
       summary: "中轴聚焦、主次块更清晰，适合更有展陈感的知识整理",
     }),
+    Object.freeze({
+      id: "knowledge-compact-elegant",
+      label: "紧凑雅排",
+      summary: "高密考点、章签边注和细线分层，适合 A4 收藏型冲刺笔记",
+    }),
   ]),
   lecture: Object.freeze([
     Object.freeze({
@@ -273,6 +396,247 @@ const MODE_LAYOUT_PRESETS = Object.freeze({
       id: "lecture-spring-shoot",
       label: "春笋精读讲义",
       summary: "竹节式小节、浅绿批注和轻盈重点区，适合温柔精读",
+    }),
+    Object.freeze({
+      id: "lecture-compact-elegant",
+      label: "紧凑雅排讲义",
+      summary: "章签分节、边注留痕和高密度纵向节奏，适合 A4 精读冲刺",
+    }),
+  ]),
+  "margin-notes": Object.freeze([
+    Object.freeze({
+      id: "margin-notes-manuscript",
+      label: "手札边注",
+      summary: "连续正文、贴边批注和细线签条，适合高密度考点手札",
+    }),
+    Object.freeze({
+      id: "margin-notes-botanical",
+      label: "草本夹注",
+      summary: "叶感边注和柔和签条，适合清爽细致的知识整理",
+    }),
+    Object.freeze({
+      id: "margin-notes-lunar",
+      label: "月相夹注",
+      summary: "冷静灰蓝和月相注栏，适合法条与规则型笔记",
+    }),
+    Object.freeze({
+      id: "margin-notes-pencil-lab",
+      label: "铅笔夹注",
+      summary: "铅笔痕迹和研究室边栏，适合步骤判断与演算批注",
+    }),
+    Object.freeze({
+      id: "margin-notes-cream-post",
+      label: "奶油夹注",
+      summary: "暖奶油签条和轻邮票注记，适合柔和收藏型笔记",
+    }),
+    Object.freeze({
+      id: "margin-notes-ledger",
+      label: "票据夹注",
+      summary: "票据色签条和暖棕批注，适合常考规则与记忆型笔记",
+    }),
+    Object.freeze({
+      id: "margin-notes-blueprint",
+      label: "蓝图批注",
+      summary: "冷静蓝线和技术注栏，适合流程、分录与判断路径整理",
+    }),
+    Object.freeze({
+      id: "margin-notes-cherry-ink",
+      label: "樱桃批注",
+      summary: "深樱桃红重点和批改感边栏，适合易错与提醒强化",
+    }),
+    Object.freeze({
+      id: "margin-notes-snowpeak",
+      label: "雪岭边注",
+      summary: "冰蓝细线和克制留痕，适合冷静高密的冲刺整理",
+    }),
+    Object.freeze({
+      id: "margin-notes-spring-shoot",
+      label: "新芽边注",
+      summary: "浅绿边签和轻盈批注，适合层次柔和的复习手札",
+    }),
+    Object.freeze({
+      id: "margin-notes-autumn-note",
+      label: "秋日边注",
+      summary: "暖棕色签条和旧书感批注，适合成熟稳重的考点整理",
+    }),
+    Object.freeze({
+      id: "margin-notes-obsidian-vault",
+      label: "黑曜夹注",
+      summary: "深色高对比和展陈式边栏，适合高价值核心考点",
+    }),
+    Object.freeze({
+      id: "margin-notes-chrome-matrix",
+      label: "银翼边注",
+      summary: "银灰技术线和矩阵批注，适合结构化规则整理",
+    }),
+    Object.freeze({
+      id: "margin-notes-museum-catalog",
+      label: "策展夹注",
+      summary: "展签编号和归档边栏，适合专题知识编目",
+    }),
+    Object.freeze({
+      id: "margin-notes-atelier-board",
+      label: "建筑夹注",
+      summary: "轴线与注尺感边栏，适合框架和流程型知识",
+    }),
+    Object.freeze({
+      id: "margin-notes-abyss-chart",
+      label: "深海边注",
+      summary: "航线与浮标式批注，适合路径和步骤型内容",
+    }),
+    Object.freeze({
+      id: "margin-notes-prism-glass",
+      label: "琉璃夹注",
+      summary: "轻透冷感和玻璃式注块，适合高颜值精致笔记",
+    }),
+    Object.freeze({
+      id: "margin-notes-velvet-theater",
+      label: "绒幕夹注",
+      summary: "舞台感标题和幕间批注，适合记忆型知识整理",
+    }),
+    Object.freeze({
+      id: "margin-notes-neon-circuit",
+      label: "霓虹夹注",
+      summary: "高对比走线和发光感注栏，适合强冲击重点笔记",
+    }),
+    Object.freeze({
+      id: "margin-notes-solar-folio",
+      label: "日曜夹注",
+      summary: "暖金放射和典藏注签，适合核心结论归纳",
+    }),
+    Object.freeze({
+      id: "margin-notes-astral-orbit",
+      label: "星轨夹注",
+      summary: "深空轨道和观测式边栏，适合关系型知识整理",
+    }),
+    Object.freeze({
+      id: "margin-notes-compact-elegant",
+      label: "紧凑边注",
+      summary: "更窄边栏和更密正文，适合 A4 冲刺型手札",
+    }),
+  ]),
+  "annotated-study": Object.freeze([
+    Object.freeze({
+      id: "annotated-study-atlas-margin",
+      label: "批注学稿",
+      summary: "主文稿与旁批分航道展开，适合理解型教材精读",
+    }),
+    Object.freeze({
+      id: "annotated-study-quiet-folio",
+      label: "静页边批",
+      summary: "留白页边和摘记折栏并置，适合条理化深读复习",
+    }),
+  ]),
+  "ribbon-outline": Object.freeze([
+    Object.freeze({
+      id: "ribbon-outline-band",
+      label: "条带纲要",
+      summary: "章签条带、紧贴正文和小标签分组，适合冲刺型纲要讲义",
+    }),
+    Object.freeze({
+      id: "ribbon-outline-botanical",
+      label: "草本纲要",
+      summary: "叶感条带和柔和小签，适合清爽细致的知识提纲",
+    }),
+    Object.freeze({
+      id: "ribbon-outline-lunar",
+      label: "月相纲要",
+      summary: "冷静灰蓝条带和细线收束，适合法条、规则和分类提纲",
+    }),
+    Object.freeze({
+      id: "ribbon-outline-pencil-lab",
+      label: "铅笔纲要",
+      summary: "研究室感条带和铅笔编号，适合步骤型讲义整理",
+    }),
+    Object.freeze({
+      id: "ribbon-outline-cream-post",
+      label: "奶油纲要",
+      summary: "暖奶油条带和邮票标签，适合柔和收藏型提纲",
+    }),
+    Object.freeze({
+      id: "ribbon-outline-blueprint",
+      label: "蓝图纲要",
+      summary: "蓝线条带和结构注签，适合流程与参数型内容",
+    }),
+    Object.freeze({
+      id: "ribbon-outline-cherry-ink",
+      label: "樱桃纲要",
+      summary: "樱桃红重点条带，适合高频提醒和易错整理",
+    }),
+    Object.freeze({
+      id: "ribbon-outline-ledger",
+      label: "票据纲要",
+      summary: "票据感条带和旧纸签记，适合规则清单式提纲",
+    }),
+    Object.freeze({
+      id: "ribbon-outline-snowpeak",
+      label: "雪岭纲要",
+      summary: "冰蓝条带和清透分层，适合冷静高密的冲刺讲义",
+    }),
+    Object.freeze({
+      id: "ribbon-outline-spring-shoot",
+      label: "新芽纲要",
+      summary: "浅绿条带和轻标签分层，适合清爽的章节提纲整理",
+    }),
+    Object.freeze({
+      id: "ribbon-outline-autumn-note",
+      label: "秋日纲要",
+      summary: "暖棕条带和成熟书卷气，适合重点归纳与复盘提纲",
+    }),
+    Object.freeze({
+      id: "ribbon-outline-obsidian-vault",
+      label: "黑曜纲要",
+      summary: "深色展陈条带和高对比标签，适合高价值核心知识",
+    }),
+    Object.freeze({
+      id: "ribbon-outline-chrome-matrix",
+      label: "银翼纲要",
+      summary: "银灰矩阵条带和技术标签，适合结构化分类提纲",
+    }),
+    Object.freeze({
+      id: "ribbon-outline-museum-catalog",
+      label: "策展纲要",
+      summary: "展签式条带和目录标签，适合专题知识编排",
+    }),
+    Object.freeze({
+      id: "ribbon-outline-atelier-board",
+      label: "建筑纲要",
+      summary: "轴线、注尺和构造感条带，适合框架型知识组织",
+    }),
+    Object.freeze({
+      id: "ribbon-outline-abyss-chart",
+      label: "深海纲要",
+      summary: "航线式条带和路径标签，适合步骤与流程型提纲",
+    }),
+    Object.freeze({
+      id: "ribbon-outline-prism-glass",
+      label: "琉璃纲要",
+      summary: "半透玻璃条带和轻冷标签，适合高颜值精读讲义",
+    }),
+    Object.freeze({
+      id: "ribbon-outline-velvet-theater",
+      label: "绒幕纲要",
+      summary: "舞台感条带和分幕式小签，适合记忆型章节归纳",
+    }),
+    Object.freeze({
+      id: "ribbon-outline-neon-circuit",
+      label: "霓虹纲要",
+      summary: "高对比发光条带，适合强重点和冲击型讲义整理",
+    }),
+    Object.freeze({
+      id: "ribbon-outline-solar-folio",
+      label: "日曜纲要",
+      summary: "暖金典藏条带和高亮标签，适合结论型考点总览",
+    }),
+    Object.freeze({
+      id: "ribbon-outline-astral-orbit",
+      label: "星轨纲要",
+      summary: "深空关系条带和轨道标签，适合关联型知识整理",
+    }),
+    Object.freeze({
+      id: "ribbon-outline-compact-elegant",
+      label: "紧凑纲要",
+      summary: "更密条带和更细分组，适合 A4 冲刺型提纲讲义",
     }),
   ]),
   question: Object.freeze([
@@ -392,6 +756,18 @@ const MODE_LAYOUT_PRESETS = Object.freeze({
       summary: "轨道步骤线和星点批注区，适合多分支题型解析",
     }),
   ]),
+  "memory-list": Object.freeze([
+    Object.freeze({
+      id: "memory-list-recall-grid",
+      label: "记忆栅格",
+      summary: "口诀、清单、对照和易错分仓，适合考前速扫",
+    }),
+    Object.freeze({
+      id: "memory-list-sprint-board",
+      label: "冲刺板",
+      summary: "一页多格、短句高密，适合最后阶段压缩背诵",
+    }),
+  ]),
   article: Object.freeze([
     Object.freeze({
       id: "article-editorial",
@@ -508,13 +884,22 @@ const MODE_LAYOUT_PRESETS = Object.freeze({
       label: "星轨论文页",
       summary: "深空页眉和轨道式标题结构，适合冷感学术长文",
     }),
+    Object.freeze({
+      id: "article-compact-elegant",
+      label: "紧凑雅排文章",
+      summary: "A4 章签边注、细线分层与高密正文，适合冲刺型考前十页纸",
+    }),
   ]),
 });
 
 const DEFAULT_LAYOUT_PRESET_BY_MODE = Object.freeze({
   knowledge: "knowledge-index",
   lecture: "lecture-snowpeak",
+  "margin-notes": "margin-notes-manuscript",
+  "annotated-study": "annotated-study-atlas-margin",
+  "ribbon-outline": "ribbon-outline-band",
   question: "question-proof",
+  "memory-list": "memory-list-recall-grid",
   article: "article-editorial",
 });
 
@@ -632,6 +1017,10 @@ const TABLE_SKIP_TOKEN = "{{table-skip}}";
 const DEFAULT_THEME = "oat";
 const DEFAULT_MODE = "knowledge";
 const LECTURE_MODE = "lecture";
+const MARGIN_NOTES_MODE = "margin-notes";
+const ANNOTATED_STUDY_MODE = "annotated-study";
+const RIBBON_OUTLINE_MODE = "ribbon-outline";
+const MEMORY_LIST_MODE = "memory-list";
 const EXAM_MODE = "exam";
 const QUESTION_STYLE_MODE = "question";
 const QUESTION_ANSWER_LAYOUTS = Object.freeze({
@@ -1478,6 +1867,19 @@ const CARD_LAYOUT_LIMITS = Object.freeze({
   textScale: Object.freeze({ min: 60, max: 140, defaultValue: CARD_LAYOUT_DEFAULTS.textScale }),
 });
 const CARD_LAYOUT_MAX_ENTRIES = 240;
+const MARGIN_NOTE_LAYOUT_DEFAULTS = Object.freeze({
+  x: 0,
+  y: 0,
+  width: 0,
+  minHeight: 0,
+});
+const MARGIN_NOTE_LAYOUT_LIMITS = Object.freeze({
+  x: Object.freeze({ min: 0, max: 280, defaultValue: MARGIN_NOTE_LAYOUT_DEFAULTS.x }),
+  y: Object.freeze({ min: -960, max: 2400, defaultValue: MARGIN_NOTE_LAYOUT_DEFAULTS.y }),
+  width: Object.freeze({ min: 96, max: 360, defaultValue: MARGIN_NOTE_LAYOUT_DEFAULTS.width }),
+  minHeight: Object.freeze({ min: 0, max: 960, defaultValue: MARGIN_NOTE_LAYOUT_DEFAULTS.minHeight }),
+});
+const MARGIN_NOTE_LAYOUT_MAX_ENTRIES = 320;
 const CARD_LAYOUT_FIELD_SCHEMA = Object.freeze([
   Object.freeze({
     key: "width",
@@ -1661,6 +2063,27 @@ const SAMPLE_MARKDOWN = `# 第一章 总论
   - 会计数据处理和应用
     - 电子会计资料、数据安全、系统控制
 :::
+
+## 考点2：短内容排版样板
+
+### 一句话
+会计基础复习时，{{red:先抓主线，再补细节}}，不要一开始就把全部概念平铺开来。
+
+### 定义
+会计职能，是指会计在经济管理活动中所承担的{{blue:核算与监督}}两项基础功能。
+
+### 核心规则
+- {{gold:先判断对象}}：先分清是在讲职能、要素还是程序。
+- {{gold:先记结论}}：先记能直接判题的短结论，再补解释。
+- {{gold:短句不成卡}}：一句话、定义、规则更适合做同层短条目，而不是单独大块。
+
+---
+
+一句话：短内容更适合做“标签 + 正文”的教材条目，不适合再套一层空卡片。
+
+定义：短内容条目，是指用一个短标签引出一行正文，让视觉重心落在内容而不是容器上。
+
+核心规则：如果只有一行字，优先做同段条目；如果有两三条，再做并列短规则。
 
 一句话：会计基础要先抓住“要素、科目、凭证、账簿、清查、程序、信息化”这条主线。
 
@@ -1932,6 +2355,7 @@ function sanitizeLayoutHistorySnapshot(snapshot = {}) {
     tableLayouts: normalizeTableLayouts(snapshot.tableLayouts || {}),
     cardLayouts: normalizeCardLayouts(snapshot.cardLayouts || {}),
     cardOrder: normalizeCardOrder(snapshot.cardOrder || []),
+    marginNoteLayouts: normalizeMarginNoteLayouts(snapshot.marginNoteLayouts || {}),
     examPageLayout,
     standardPageLayout,
     pageHeaderEnabled: normalizeBoolean(snapshot.pageHeaderEnabled, DEFAULT_PAGE_HEADER_ENABLED),
@@ -3884,6 +4308,30 @@ function sanitizeBlockToken(value, fallback = "") {
   return normalized || fallback;
 }
 
+function hashStableToken(value) {
+  const text = String(value == null ? "" : value);
+  let hash = 2166136261;
+
+  for (let index = 0; index < text.length; index += 1) {
+    hash ^= text.charCodeAt(index);
+    hash = Math.imul(hash, 16777619) >>> 0;
+  }
+
+  return hash.toString(36);
+}
+
+function createTextIdentityToken(value) {
+  const text = String(value == null ? "" : value).replace(/\s+/g, " ").trim();
+
+  if (!text) {
+    return "";
+  }
+
+  const readable = sanitizeBlockToken(text, "").slice(0, 32);
+  const hash = hashStableToken(text);
+  return readable ? `${readable}-${hash}` : hash;
+}
+
 function sanitizeBlockControl(rawControl = {}) {
   return {
     id: sanitizeBlockToken(rawControl.id || rawControl.anchor || rawControl.name || ""),
@@ -4738,6 +5186,86 @@ function syncBodyElementStylePeers(elementStyles, fieldKey, value) {
   return elementStyles;
 }
 
+function normalizeMarginNoteLayoutEntry(rawValue = {}) {
+  const source = rawValue && typeof rawValue === "object" ? rawValue : {};
+  const width = Number(source.width) || 0;
+  const minHeight = Number(source.minHeight) || 0;
+  return {
+    x: clampNumber(source.x, MARGIN_NOTE_LAYOUT_LIMITS.x.min, MARGIN_NOTE_LAYOUT_LIMITS.x.max, MARGIN_NOTE_LAYOUT_DEFAULTS.x),
+    y: clampNumber(source.y, MARGIN_NOTE_LAYOUT_LIMITS.y.min, MARGIN_NOTE_LAYOUT_LIMITS.y.max, MARGIN_NOTE_LAYOUT_DEFAULTS.y),
+    width: width > 0
+      ? clampNumber(width, MARGIN_NOTE_LAYOUT_LIMITS.width.min, MARGIN_NOTE_LAYOUT_LIMITS.width.max, MARGIN_NOTE_LAYOUT_DEFAULTS.width)
+      : 0,
+    minHeight: minHeight > 0
+      ? clampNumber(minHeight, MARGIN_NOTE_LAYOUT_LIMITS.minHeight.min, MARGIN_NOTE_LAYOUT_LIMITS.minHeight.max, MARGIN_NOTE_LAYOUT_DEFAULTS.minHeight)
+      : 0,
+  };
+}
+
+function hasCustomMarginNoteLayout(entry) {
+  const normalized = normalizeMarginNoteLayoutEntry(entry);
+  return normalized.x !== MARGIN_NOTE_LAYOUT_DEFAULTS.x
+    || normalized.y !== MARGIN_NOTE_LAYOUT_DEFAULTS.y
+    || normalized.width !== MARGIN_NOTE_LAYOUT_DEFAULTS.width
+    || normalized.minHeight !== MARGIN_NOTE_LAYOUT_DEFAULTS.minHeight;
+}
+
+function normalizeMarginNoteLayouts(rawValue) {
+  let source = rawValue;
+
+  if (typeof source === "string") {
+    try {
+      source = JSON.parse(source);
+    } catch (_error) {
+      source = {};
+    }
+  }
+
+  if (!source || typeof source !== "object" || Array.isArray(source)) {
+    return {};
+  }
+
+  const normalized = {};
+  Object.entries(source).slice(0, MARGIN_NOTE_LAYOUT_MAX_ENTRIES).forEach(([rawKey, rawEntry]) => {
+    const key = sanitizeBlockToken(rawKey, "");
+    const entry = normalizeMarginNoteLayoutEntry(rawEntry);
+
+    if (key && hasCustomMarginNoteLayout(entry)) {
+      normalized[key] = entry;
+    }
+  });
+
+  return normalized;
+}
+
+function setMarginNoteLayoutEntry(marginNoteLayouts, blockId, patch) {
+  const key = sanitizeBlockToken(blockId, "");
+  const nextLayouts = normalizeMarginNoteLayouts(marginNoteLayouts);
+
+  if (!key) {
+    return nextLayouts;
+  }
+
+  const nextEntry = normalizeMarginNoteLayoutEntry({
+    ...nextLayouts[key],
+    ...(patch || {}),
+  });
+
+  if (hasCustomMarginNoteLayout(nextEntry)) {
+    nextLayouts[key] = nextEntry;
+  } else {
+    delete nextLayouts[key];
+  }
+
+  return nextLayouts;
+}
+
+function getMarginNoteLayoutEntry(marginNoteLayouts, blockId) {
+  const key = sanitizeBlockToken(blockId, "");
+  const normalizedLayouts = normalizeMarginNoteLayouts(marginNoteLayouts);
+  return normalizeMarginNoteLayoutEntry(key ? normalizedLayouts[key] : {});
+}
+
 function normalizeCardLayoutEntry(rawValue = {}) {
   const source = rawValue && typeof rawValue === "object" ? rawValue : {};
   return {
@@ -4888,13 +5416,16 @@ function getInteractiveCardLayoutTargets(root) {
 
 function getStableCardBaseKey(card, mode, index) {
   const title = card.querySelector?.(":scope .knowledge-cluster-title, :scope .question-card-title, :scope .question-answer-item-title");
-  const tracked = title?.dataset?.mdBlockId || card.dataset?.mdBlockId || "";
+  const explicitId = title?.dataset?.mdExplicitId === "true"
+    ? title.dataset.mdAnchor || title.dataset.mdBlockId || ""
+    : "";
   const text = (title?.textContent || card.textContent || "")
     .replace(/\s+/g, " ")
     .trim()
-    .slice(0, 48);
+    .slice(0, 120);
+  const identity = explicitId || createTextIdentityToken(text) || String(index + 1);
 
-  return sanitizeBlockToken(`${mode || "card"}-${tracked || text || index + 1}`, `card-${index + 1}`);
+  return sanitizeBlockToken(`${mode || "card"}-${identity}`, `card-${index + 1}`);
 }
 
 function syncDescendantCardLayoutKeys(card, key) {
@@ -7044,6 +7575,7 @@ const DISTINCT_LAYOUT_FAMILIES = Object.freeze([
   "neon-circuit",
   "solar-folio",
   "astral-orbit",
+  "compact-elegant",
 ]);
 
 function getLayoutPresetFamilyKey(presetId) {
@@ -7120,6 +7652,9 @@ function decoratePageHeaderShell(header, family, headerText, pageLabel) {
   } else if (family === "astral-orbit") {
     ensureDirectChild(header, "span", "page-header-orbit page-header-orbit-left", { ariaHidden: true, prepend: true });
     ensureDirectChild(header, "span", "page-header-orbit page-header-orbit-right", { ariaHidden: true });
+  } else if (family === "compact-elegant") {
+    ensureDirectChild(header, "span", "page-header-pin page-header-pin-left", { ariaHidden: true, prepend: true });
+    ensureDirectChild(header, "span", "page-header-pin page-header-pin-right", { ariaHidden: true });
   }
 }
 
@@ -8151,9 +8686,22 @@ function expandKnowledgeGroupForPagination(group) {
     return [];
   }
 
+  if (group.classList.contains("knowledge-group-brief")) {
+    const fragment = group.cloneNode(true);
+    if (fragment.classList) {
+      fragment.classList.add("knowledge-cluster-fragment", "knowledge-group-fragment-brief", "knowledge-group-fragment-end");
+    }
+    copyKnowledgeFragmentMetadata(fragment, group);
+    if (group.dataset?.briefType) {
+      fragment.dataset.briefType = group.dataset.briefType;
+    }
+    return [fragment];
+  }
+
   const fragments = [];
   const family = group.dataset?.layoutFamily || "";
   const useDistinctSelectors = isDistinctKnowledgeFamily(family);
+  const isBriefGroup = group.classList.contains("knowledge-group-brief");
   const subtitle = useDistinctSelectors
     ? group.querySelector(".knowledge-subtitle")
     : group.querySelector(":scope > .knowledge-subtitle");
@@ -8163,6 +8711,12 @@ function expandKnowledgeGroupForPagination(group) {
 
   if (subtitle) {
     const subtitleFragment = cloneBlockWithClasses(subtitle, ["knowledge-cluster-fragment", "knowledge-group-fragment-title"]);
+    if (isBriefGroup) {
+      subtitleFragment.classList.add("knowledge-group-brief-title");
+      if (group.dataset?.briefLabel) {
+        subtitleFragment.dataset.briefLabel = group.dataset.briefLabel;
+      }
+    }
     copyKnowledgeFragmentMetadata(subtitleFragment, group, subtitle);
     fragments.push(subtitleFragment);
   }
@@ -8173,6 +8727,12 @@ function expandKnowledgeGroupForPagination(group) {
     contentBlocks.forEach((child, index) => {
       const fragment = document.createElement("div");
       fragment.className = "knowledge-group-content knowledge-group-content-fragment knowledge-cluster-fragment";
+      if (isBriefGroup) {
+        fragment.classList.add("knowledge-group-brief-content");
+        if (group.dataset?.briefLabel) {
+          fragment.dataset.briefLabel = group.dataset.briefLabel;
+        }
+      }
       copyKnowledgeFragmentMetadata(fragment, group, content);
       if (index === contentBlocks.length - 1) {
         fragment.classList.add("knowledge-group-fragment-end");
@@ -12463,7 +13023,7 @@ function cleanupPreviewCloneForExport(root) {
   });
 
   Array.from(root.querySelectorAll(
-    ".table-resize-overlay, .table-resize-handle, .card-layout-drag-handle",
+    ".table-resize-overlay, .table-resize-handle, .card-layout-drag-handle, .margin-note-drag-handle, .margin-note-resize-handle",
   )).forEach((element) => {
     element.remove();
   });
@@ -14093,20 +14653,34 @@ function getDispositionFileName(headerValue) {
   const utf8Match = value.match(/filename\*=UTF-8''([^;]+)/i);
 
   if (utf8Match) {
-    try {
-      return decodeURIComponent(utf8Match[1]);
-    } catch (_error) {
-      return utf8Match[1];
-    }
+    return decodeDispositionFileName(utf8Match[1]);
   }
 
   const quotedMatch = value.match(/filename="([^"]+)"/i);
 
   if (quotedMatch) {
-    return quotedMatch[1];
+    return decodeDispositionFileName(quotedMatch[1]);
   }
 
   return "";
+}
+
+function decodeDispositionFileName(value) {
+  const normalized = String(value || "").trim();
+
+  if (!normalized) {
+    return "";
+  }
+
+  if (!/%[0-9a-f]{2}/i.test(normalized)) {
+    return normalized;
+  }
+
+  try {
+    return decodeURIComponent(normalized);
+  } catch (_error) {
+    return normalized;
+  }
 }
 
 async function requestNativePdfExport(html, fileName, options = {}) {
@@ -14240,7 +14814,7 @@ async function requestNativePngZipExport(html, fileName, options = {}) {
   }
 }
 
-async function requestStudyNotesGeneration({ subject, topic, sourceText }) {
+async function requestStudyNotesGeneration({ subject, topic, sourceText, modeId = DEFAULT_MODE }) {
   const response = await fetch(STUDY_NOTES_API_URL, {
     method: "POST",
     headers: {
@@ -14250,6 +14824,7 @@ async function requestStudyNotesGeneration({ subject, topic, sourceText }) {
       sourceText,
       subject,
       topic,
+      modeId,
     }),
   });
 
@@ -14677,6 +15252,14 @@ function decorateLeadingLabel(element, rules) {
   return false;
 }
 
+const KNOWLEDGE_BRIEF_TYPE_MAP = Object.freeze({
+  "一句话": "one-line",
+  "定义": "definition",
+  "核心规则": "core-rule",
+  "结论": "conclusion",
+  "关键词": "keywords",
+});
+
 function createKnowledgeGroup(subtitle = null) {
   const group = document.createElement("section");
   group.className = "knowledge-group";
@@ -14684,6 +15267,15 @@ function createKnowledgeGroup(subtitle = null) {
   if (subtitle) {
     subtitle.classList.add("knowledge-subtitle");
     group.classList.add("knowledge-group-topic");
+    const subtitleText = String(subtitle.textContent || "").replace(/\s+/g, " ").trim();
+    const briefType = KNOWLEDGE_BRIEF_TYPE_MAP[subtitleText] || "";
+    if (briefType) {
+      group.classList.add("knowledge-group-brief", `knowledge-group-brief-${briefType}`);
+      group.dataset.briefType = briefType;
+      group.dataset.briefLabel = subtitleText;
+      subtitle.dataset.briefLabel = subtitleText;
+      subtitle.dataset.briefType = briefType;
+    }
     group.appendChild(subtitle);
   } else {
     group.classList.add("knowledge-group-root");
@@ -14691,6 +15283,10 @@ function createKnowledgeGroup(subtitle = null) {
 
   const content = document.createElement("div");
   content.className = "knowledge-group-content";
+  if (group.dataset.briefType) {
+    content.dataset.briefType = group.dataset.briefType;
+    content.dataset.briefLabel = group.dataset.briefLabel || "";
+  }
   group.appendChild(content);
 
   return { group, content };
@@ -14774,6 +15370,7 @@ function getKnowledgeClusterBadgeLabel(family, clusterIndex) {
   if (family === "neon-circuit") return formatKnowledgeOrderLabel(clusterIndex, "NT-");
   if (family === "solar-folio") return formatKnowledgeOrderLabel(clusterIndex, "SOL ");
   if (family === "astral-orbit") return formatKnowledgeOrderLabel(clusterIndex, "OR-");
+  if (family === "compact-elegant") return formatKnowledgeOrderLabel(clusterIndex, "KEY ");
   return formatKnowledgeOrderLabel(clusterIndex);
 }
 
@@ -14788,6 +15385,7 @@ function getKnowledgeGroupChipLabel(family, groupIndex) {
   if (family === "neon-circuit") return formatKnowledgeOrderLabel(groupIndex, "N-");
   if (family === "solar-folio") return formatKnowledgeOrderLabel(groupIndex, "SOL-");
   if (family === "astral-orbit") return formatKnowledgeOrderLabel(groupIndex, "OR-");
+  if (family === "compact-elegant") return formatKnowledgeOrderLabel(groupIndex, "考点");
   return formatKnowledgeOrderLabel(groupIndex);
 }
 
@@ -14802,7 +15400,55 @@ function getDistinctFamilyOrderLabel(family, index) {
   if (family === "neon-circuit") return formatKnowledgeOrderLabel(index, "NT-");
   if (family === "solar-folio") return formatKnowledgeOrderLabel(index, "SOL-");
   if (family === "astral-orbit") return formatKnowledgeOrderLabel(index, "OR-");
+  if (family === "compact-elegant") return formatKnowledgeOrderLabel(index, "KP-");
   return formatKnowledgeOrderLabel(index);
+}
+
+const DISTINCT_KNOWLEDGE_DECORATION_PROFILES = Object.freeze({
+  "obsidian-vault": Object.freeze({ badgeText: "", showMeta: true, showGroupChip: false, titleProfile: "vault-ledger", groupProfile: "vault-ledger" }),
+  "chrome-matrix": Object.freeze({ badgeText: "MX", showMeta: true, showGroupChip: true, titleProfile: "matrix-console", groupProfile: "matrix-console" }),
+  "museum-catalog": Object.freeze({ badgeText: "", showMeta: true, showGroupChip: false, titleProfile: "catalog-ticket", groupProfile: "catalog-ticket" }),
+  "atelier-board": Object.freeze({ badgeText: "", showMeta: true, showGroupChip: false, titleProfile: "atelier-margin", groupProfile: "atelier-margin" }),
+  "abyss-chart": Object.freeze({ badgeText: "", showMeta: false, showGroupChip: false, titleProfile: "abyss-beacon", groupProfile: "abyss-beacon" }),
+  "prism-glass": Object.freeze({ badgeText: "", showMeta: false, showGroupChip: false, titleProfile: "prism-bare", groupProfile: "prism-bare" }),
+  "velvet-theater": Object.freeze({ badgeText: "ACT", showMeta: false, showGroupChip: false, titleProfile: "theater-marquee", groupProfile: "theater-marquee" }),
+  "neon-circuit": Object.freeze({ badgeText: "", showMeta: true, showGroupChip: false, titleProfile: "neon-signal", groupProfile: "neon-signal" }),
+  "solar-folio": Object.freeze({ badgeText: "", showMeta: false, showGroupChip: false, titleProfile: "solar-halo", groupProfile: "solar-halo" }),
+  "astral-orbit": Object.freeze({ badgeText: "", showMeta: false, showGroupChip: false, titleProfile: "astral-orbit", groupProfile: "astral-orbit" }),
+  "compact-elegant": Object.freeze({ badgeText: "考", showMeta: true, showGroupChip: true, titleProfile: "compact-elegant", groupProfile: "compact-elegant" }),
+});
+
+function getDistinctKnowledgeDecorationProfile(family) {
+  return DISTINCT_KNOWLEDGE_DECORATION_PROFILES[family] || Object.freeze({
+    badgeText: "",
+    showMeta: true,
+    showGroupChip: false,
+    titleProfile: "default",
+    groupProfile: "default",
+  });
+}
+
+function removeDirectChildByClass(parent, className) {
+  if (!parent || !className) {
+    return;
+  }
+
+  Array.from(parent.children || []).forEach((child) => {
+    if (child.classList && child.classList.contains(className)) {
+      child.remove();
+    }
+  });
+}
+
+function syncDirectChild(parent, shouldExist, tagName, className, options = {}) {
+  const selectorClass = String(className || "").trim().split(/\s+/)[0];
+  if (!shouldExist) {
+    if (selectorClass) {
+      removeDirectChildByClass(parent, selectorClass);
+    }
+    return null;
+  }
+  return ensureDirectChild(parent, tagName, className, options);
 }
 
 function decorateKnowledgeTitleShell(title, family, clusterIndex) {
@@ -14818,30 +15464,22 @@ function decorateKnowledgeTitleShell(title, family, clusterIndex) {
     return null;
   }
 
+  const profile = getDistinctKnowledgeDecorationProfile(family);
   shell.dataset.layoutFamily = family;
   shell.dataset.knowledgeClusterOrder = String(clusterIndex + 1);
-  shell.classList.add("knowledge-cluster-title-shell-distinct");
+  shell.dataset.titleProfile = profile.titleProfile;
+  shell.classList.add("knowledge-cluster-title-shell-distinct", `knowledge-title-profile-${profile.titleProfile}`);
 
-  const badge = ensureDirectChild(shell, "span", `knowledge-title-mark knowledge-title-mark-${family}`, {
+  const badge = syncDirectChild(shell, Boolean(profile.badgeText), "span", `knowledge-title-mark knowledge-title-mark-${family}`, {
     ariaHidden: true,
     prepend: true,
   });
-  const meta = ensureDirectChild(shell, "span", `knowledge-title-meta knowledge-title-meta-${family}`, {
+  const meta = syncDirectChild(shell, profile.showMeta, "span", `knowledge-title-meta knowledge-title-meta-${family}`, {
     ariaHidden: true,
   });
 
   if (badge) {
-    if (family === "obsidian-vault") badge.textContent = "VX";
-    else if (family === "chrome-matrix") badge.textContent = "MX";
-    else if (family === "museum-catalog") badge.textContent = "CAT";
-    else if (family === "atelier-board") badge.textContent = "AX";
-    else if (family === "abyss-chart") badge.textContent = "SEA";
-    else if (family === "prism-glass") badge.textContent = "PR";
-    else if (family === "velvet-theater") badge.textContent = "ACT";
-    else if (family === "neon-circuit") badge.textContent = "NT";
-    else if (family === "solar-folio") badge.textContent = "SOL";
-    else if (family === "astral-orbit") badge.textContent = "OR";
-    else badge.textContent = "•";
+    badge.textContent = profile.badgeText;
   }
 
   if (meta) {
@@ -14955,13 +15593,16 @@ function decorateKnowledgeGroupShell(group, family, groupIndex) {
   }
 
   const variant = getKnowledgeGroupVariant(family, groupIndex);
+  const profile = getDistinctKnowledgeDecorationProfile(family);
   group.dataset.layoutFamily = family;
   group.dataset.knowledgeGroupOrder = String(groupIndex + 1);
   group.dataset.knowledgeGroupVariant = variant;
+  group.dataset.groupProfile = profile.groupProfile;
   group.classList.add(
     "knowledge-group-distinct",
     `knowledge-group-family-${family}`,
     `knowledge-group-variant-${variant}`,
+    `knowledge-group-profile-${profile.groupProfile}`,
   );
 
   const subtitle = group.querySelector(":scope > .knowledge-subtitle");
@@ -14971,9 +15612,12 @@ function decorateKnowledgeGroupShell(group, family, groupIndex) {
     subtitle.dataset.layoutFamily = family;
     subtitle.dataset.knowledgeGroupOrder = String(groupIndex + 1);
     subtitle.dataset.knowledgeGroupVariant = variant;
+    subtitle.dataset.groupProfile = profile.groupProfile;
     subtitle.classList.add(`knowledge-subtitle-family-${family}`);
+    subtitle.classList.toggle("knowledge-subtitle-has-chip", profile.showGroupChip);
+    subtitle.classList.toggle("knowledge-subtitle-no-chip", !profile.showGroupChip);
     ensureElementTextSpan(subtitle, "knowledge-subtitle-text");
-    const chip = ensureDirectChild(subtitle, "span", `knowledge-subtitle-chip knowledge-subtitle-chip-${family}`, {
+    const chip = syncDirectChild(subtitle, profile.showGroupChip, "span", `knowledge-subtitle-chip knowledge-subtitle-chip-${family}`, {
       ariaHidden: true,
       prepend: true,
     });
@@ -14986,6 +15630,7 @@ function decorateKnowledgeGroupShell(group, family, groupIndex) {
     content.dataset.layoutFamily = family;
     content.dataset.knowledgeGroupOrder = String(groupIndex + 1);
     content.dataset.knowledgeGroupVariant = variant;
+    content.dataset.groupProfile = profile.groupProfile;
     content.classList.add(`knowledge-group-content-family-${family}`);
   }
 }
@@ -15014,6 +15659,9 @@ function copyKnowledgeFragmentMetadata(target, ...sources) {
       if (source.dataset.knowledgeClusterOrder && !target.dataset.knowledgeClusterOrder) {
         target.dataset.knowledgeClusterOrder = source.dataset.knowledgeClusterOrder;
       }
+      if (source.dataset.briefLabel && !target.dataset.briefLabel) {
+        target.dataset.briefLabel = source.dataset.briefLabel;
+      }
     }
 
     if (source.classList) {
@@ -15029,6 +15677,10 @@ function copyKnowledgeFragmentMetadata(target, ...sources) {
           || className.startsWith("knowledge-cluster-title-family-")
           || className.startsWith("knowledge-subtitle-family-")
           || className.startsWith("knowledge-group-content-family-")
+          || className === "knowledge-group-brief"
+          || className.startsWith("knowledge-group-brief-")
+          || className === "knowledge-group-brief-title"
+          || className === "knowledge-group-brief-content"
         ) {
           classNames.add(className);
         }
@@ -15319,6 +15971,984 @@ function enhanceLectureMode(root) {
     }
 
     fragment.appendChild(section);
+  }
+
+  root.innerHTML = "";
+  root.appendChild(fragment);
+}
+
+function isMarginNotesRailBlock(block) {
+  if (!block || !block.tagName) {
+    return false;
+  }
+
+  if (block.tagName === "BLOCKQUOTE") {
+    return true;
+  }
+
+  return Boolean(
+    block.classList
+    && (
+      block.classList.contains("callout-box")
+      || block.classList.contains("brush-block")
+    )
+  );
+}
+
+function decorateMarginNotesRoles(root) {
+  root.querySelectorAll("p, li > .list-item-copy > p").forEach((paragraph) => {
+    decorateLeadingLabel(paragraph, [
+      { labels: ["判断", "注意", "提示", "结论", "核心", "公式", "步骤", "分录"], classNames: ["margin-notes-role"] },
+    ]);
+  });
+}
+
+function createMarginNotesSubsection(title = null) {
+  const subsection = document.createElement("section");
+  subsection.className = "margin-notes-subsection";
+
+  if (title) {
+    title.classList.add("margin-notes-subsection-title");
+    subsection.appendChild(title);
+  } else {
+    subsection.classList.add("margin-notes-subsection-root");
+  }
+
+  const grid = document.createElement("div");
+  grid.className = "margin-notes-subsection-grid";
+
+  const main = document.createElement("div");
+  main.className = "margin-notes-subsection-main";
+
+  const rail = document.createElement("aside");
+  rail.className = "margin-notes-subsection-rail";
+
+  grid.appendChild(main);
+  grid.appendChild(rail);
+  subsection.appendChild(grid);
+
+  return { subsection, main, rail };
+}
+
+function enhanceMarginNotesMode(root) {
+  decorateMarginNotesRoles(root);
+
+  const firstParagraph = Array.from(root.children).find((element) => element.tagName === "P");
+  if (firstParagraph) {
+    firstParagraph.classList.add("margin-notes-lead");
+  }
+
+  const children = Array.from(root.children);
+  const fragment = document.createDocumentFragment();
+  let index = 0;
+
+  while (index < children.length) {
+    const element = children[index];
+
+    if (element.tagName !== "H2") {
+      fragment.appendChild(element);
+      index += 1;
+      continue;
+    }
+
+    const section = document.createElement("section");
+    section.className = "margin-notes-section";
+
+    const header = document.createElement("header");
+    header.className = "margin-notes-section-header";
+    element.classList.add("margin-notes-section-title");
+    header.appendChild(element);
+    section.appendChild(header);
+
+    const body = document.createElement("div");
+    body.className = "margin-notes-section-body";
+
+    const blocks = [];
+    index += 1;
+
+    while (index < children.length && !["H1", "H2"].includes(children[index].tagName)) {
+      blocks.push(children[index]);
+      index += 1;
+    }
+
+    let currentSubsection = createMarginNotesSubsection();
+
+    const commitSubsection = () => {
+      if (!currentSubsection.main.childElementCount && !currentSubsection.rail.childElementCount) {
+        return;
+      }
+
+      currentSubsection.subsection.classList.toggle(
+        "margin-notes-subsection-has-rail",
+        currentSubsection.rail.childElementCount > 0,
+      );
+      body.appendChild(currentSubsection.subsection);
+    };
+
+    blocks.forEach((block) => {
+      if (block.tagName === "H3") {
+        commitSubsection();
+        currentSubsection = createMarginNotesSubsection(block);
+        return;
+      }
+
+      if (block.tagName === "HR") {
+        commitSubsection();
+        block.classList.add("margin-notes-divider");
+        body.appendChild(block);
+        currentSubsection = createMarginNotesSubsection();
+        return;
+      }
+
+      if (block.tagName === "H4") {
+        block.classList.add("margin-notes-minor-title");
+      }
+
+      if (isMarginNotesRailBlock(block)) {
+        block.classList.add("margin-notes-rail-note");
+        currentSubsection.rail.appendChild(block);
+        return;
+      }
+
+      block.classList.add("margin-notes-flow-block");
+      currentSubsection.main.appendChild(block);
+    });
+
+    commitSubsection();
+
+    if (body.children.length) {
+      section.appendChild(body);
+    }
+
+    fragment.appendChild(section);
+  }
+
+  root.innerHTML = "";
+  root.appendChild(fragment);
+}
+
+function getMarginNoteLayoutKey(note) {
+  return sanitizeBlockToken(note?.dataset?.mdBlockId || "", "");
+}
+
+function resetMarginNoteInlineLayout(note) {
+  if (!note?.style) {
+    return;
+  }
+
+  note.style.removeProperty("position");
+  note.style.removeProperty("left");
+  note.style.removeProperty("top");
+  note.style.removeProperty("width");
+  note.style.removeProperty("max-width");
+  note.style.removeProperty("min-height");
+  note.style.removeProperty("margin");
+  note.style.removeProperty("z-index");
+  note.classList.remove("is-margin-note-layout-active");
+  note.removeAttribute("data-margin-note-managed");
+}
+
+function clearManagedMarginNoteSubsection(subsection) {
+  if (!subsection?.querySelectorAll) {
+    return;
+  }
+
+  const grid = subsection.querySelector(":scope > .margin-notes-subsection-grid");
+  const rail = subsection.querySelector(":scope > .margin-notes-subsection-grid > .margin-notes-subsection-rail");
+  if (!rail) {
+    return;
+  }
+
+  subsection.classList.remove("is-margin-note-layout-managed");
+  grid?.style.removeProperty("--margin-notes-rail-width");
+  rail.classList.remove("is-margin-note-layout-managed");
+  rail.style.removeProperty("min-height");
+
+  Array.from(rail.querySelectorAll(":scope > .margin-notes-rail-note")).forEach((note) => {
+    resetMarginNoteInlineLayout(note);
+  });
+}
+
+function prepareMarginNoteSubsectionMetrics(subsection) {
+  if (!subsection?.querySelectorAll) {
+    return null;
+  }
+
+  clearManagedMarginNoteSubsection(subsection);
+
+  const rail = subsection.querySelector(":scope > .margin-notes-subsection-grid > .margin-notes-subsection-rail");
+  if (!rail) {
+    return null;
+  }
+
+  const notes = Array.from(rail.querySelectorAll(":scope > .margin-notes-rail-note[data-md-block-id]"));
+  if (!notes.length) {
+    return null;
+  }
+
+  const railRect = rail.getBoundingClientRect();
+  const naturalRailWidth = Math.max(1, roundNumber(railRect.width || rail.clientWidth || 0, 2));
+  const naturalRailHeight = Math.max(1, roundNumber(Math.max(rail.scrollHeight || 0, railRect.height || 0), 2));
+  rail.dataset.marginNoteBaseWidth = String(naturalRailWidth);
+  rail.dataset.marginNoteBaseHeight = String(naturalRailHeight);
+
+  notes.forEach((note) => {
+    const rect = note.getBoundingClientRect();
+    note.dataset.marginNoteBaseTop = String(roundNumber(note.offsetTop || 0, 2));
+    note.dataset.marginNoteBaseWidth = String(roundNumber(rect.width || note.offsetWidth || 0, 2));
+  });
+
+  return {
+    notes,
+    rail,
+    naturalRailHeight,
+    naturalRailWidth,
+  };
+}
+
+function applyManagedMarginNoteSubsection(subsection, marginNoteLayouts = {}, options = {}) {
+  const normalizedLayouts = normalizeMarginNoteLayouts(marginNoteLayouts);
+  const metrics = prepareMarginNoteSubsectionMetrics(subsection);
+
+  if (!metrics) {
+    return false;
+  }
+
+  const { notes, rail, naturalRailHeight, naturalRailWidth } = metrics;
+  const grid = subsection.querySelector(":scope > .margin-notes-subsection-grid");
+  const shouldManage = options.force === true || notes.some((note) => normalizedLayouts[getMarginNoteLayoutKey(note)]);
+
+  if (!shouldManage) {
+    return false;
+  }
+
+  subsection.classList.add("is-margin-note-layout-managed");
+  rail.classList.add("is-margin-note-layout-managed");
+
+  let maxBottom = naturalRailHeight;
+  let maxRight = naturalRailWidth;
+
+  notes.forEach((note) => {
+    const blockId = getMarginNoteLayoutKey(note);
+    const layout = normalizeMarginNoteLayoutEntry(normalizedLayouts[blockId]);
+    const baseTop = Number.parseFloat(note.dataset.marginNoteBaseTop || "0") || 0;
+    const baseWidth = Number.parseFloat(note.dataset.marginNoteBaseWidth || "0") || note.getBoundingClientRect().width || naturalRailWidth;
+    const top = Math.max(0, roundNumber(baseTop + layout.y, 2));
+    const width = layout.width > 0 ? layout.width : Math.max(1, roundNumber(baseWidth, 2));
+
+    note.style.position = "absolute";
+    note.style.left = `${layout.x}px`;
+    note.style.top = `${top}px`;
+    note.style.width = `${width}px`;
+    note.style.maxWidth = "none";
+    note.style.margin = "0";
+    note.style.zIndex = "1";
+
+    if (layout.minHeight > 0) {
+      note.style.minHeight = `${layout.minHeight}px`;
+    } else {
+      note.style.removeProperty("min-height");
+    }
+
+    note.dataset.marginNoteManaged = "true";
+  });
+
+  notes.forEach((note) => {
+    const left = Number.parseFloat(note.style.left || "0") || 0;
+    const top = Number.parseFloat(note.style.top || "0") || 0;
+    const rect = note.getBoundingClientRect();
+    maxRight = Math.max(maxRight, left + rect.width);
+    maxBottom = Math.max(maxBottom, top + rect.height);
+  });
+
+  grid?.style.setProperty("--margin-notes-rail-width", `${Math.max(naturalRailWidth, roundNumber(maxRight, 2))}px`);
+  rail.style.minHeight = `${Math.max(naturalRailHeight, roundNumber(maxBottom, 2))}px`;
+  return true;
+}
+
+function applyMarginNoteLayouts(root, marginNoteLayouts = {}) {
+  if (!root?.querySelectorAll) {
+    return;
+  }
+
+  const normalizedLayouts = normalizeMarginNoteLayouts(marginNoteLayouts);
+
+  Array.from(root.querySelectorAll(".margin-notes-subsection")).forEach((subsection) => {
+    const notes = Array.from(subsection.querySelectorAll(":scope > .margin-notes-subsection-grid > .margin-notes-subsection-rail > .margin-notes-rail-note[data-md-block-id]"));
+    const hasCustomLayout = notes.some((note) => normalizedLayouts[getMarginNoteLayoutKey(note)]);
+
+    if (hasCustomLayout) {
+      applyManagedMarginNoteSubsection(subsection, normalizedLayouts);
+    } else {
+      clearManagedMarginNoteSubsection(subsection);
+    }
+  });
+}
+
+function mountMarginNoteLayoutHandles(root) {
+  if (!root?.querySelectorAll) {
+    return;
+  }
+
+  Array.from(root.querySelectorAll(".margin-note-drag-handle, .margin-note-resize-handle")).forEach((handle) => {
+    handle.remove();
+  });
+
+  Array.from(root.querySelectorAll(".margin-notes-rail-note[data-md-block-id]")).forEach((note) => {
+    const dragHandle = document.createElement("button");
+    const resizeHandle = document.createElement("button");
+
+    dragHandle.type = "button";
+    dragHandle.className = "margin-note-drag-handle";
+    dragHandle.dataset.serializationSkip = "true";
+    dragHandle.setAttribute("contenteditable", "false");
+    dragHandle.setAttribute("tabindex", "-1");
+    dragHandle.setAttribute("aria-label", "拖动边注");
+    dragHandle.title = "拖动边注";
+    dragHandle.textContent = "↕";
+
+    resizeHandle.type = "button";
+    resizeHandle.className = "margin-note-resize-handle";
+    resizeHandle.dataset.serializationSkip = "true";
+    resizeHandle.setAttribute("contenteditable", "false");
+    resizeHandle.setAttribute("tabindex", "-1");
+    resizeHandle.setAttribute("aria-label", "拖拽调整边注大小");
+    resizeHandle.title = "拖拽调整边注大小";
+    resizeHandle.textContent = "◢";
+
+    note.appendChild(dragHandle);
+    note.appendChild(resizeHandle);
+  });
+}
+
+function decorateRibbonOutlineRoles(root) {
+  root.querySelectorAll("p, li > .list-item-copy > p").forEach((paragraph) => {
+    decorateLeadingLabel(paragraph, [
+      { labels: ["主体", "客体", "内容", "条件", "例外", "注意", "结论", "记忆"], classNames: ["ribbon-outline-role"] },
+    ]);
+  });
+}
+
+function createRibbonOutlineGroup(title = null) {
+  const group = document.createElement("section");
+  group.className = "ribbon-outline-group";
+
+  if (title) {
+    title.classList.add("ribbon-outline-group-title");
+    group.appendChild(title);
+  } else {
+    group.classList.add("ribbon-outline-group-root");
+  }
+
+  const body = document.createElement("div");
+  body.className = "ribbon-outline-group-body";
+  group.appendChild(body);
+
+  return { group, body };
+}
+
+function enhanceRibbonOutlineMode(root) {
+  decorateRibbonOutlineRoles(root);
+
+  const firstParagraph = Array.from(root.children).find((element) => element.tagName === "P");
+  if (firstParagraph) {
+    firstParagraph.classList.add("ribbon-outline-lead");
+  }
+
+  const children = Array.from(root.children);
+  const fragment = document.createDocumentFragment();
+  let index = 0;
+
+  while (index < children.length) {
+    const element = children[index];
+
+    if (element.tagName !== "H2") {
+      fragment.appendChild(element);
+      index += 1;
+      continue;
+    }
+
+    const section = document.createElement("section");
+    section.className = "ribbon-outline-section";
+
+    const header = document.createElement("header");
+    header.className = "ribbon-outline-section-header";
+    element.classList.add("ribbon-outline-section-title");
+    header.appendChild(element);
+    section.appendChild(header);
+
+    const body = document.createElement("div");
+    body.className = "ribbon-outline-section-body";
+
+    const blocks = [];
+    index += 1;
+
+    while (index < children.length && !["H1", "H2"].includes(children[index].tagName)) {
+      blocks.push(children[index]);
+      index += 1;
+    }
+
+    let currentGroup = createRibbonOutlineGroup();
+
+    const commitGroup = () => {
+      if (currentGroup.body.childElementCount) {
+        body.appendChild(currentGroup.group);
+      }
+    };
+
+    blocks.forEach((block) => {
+      if (block.tagName === "H3") {
+        commitGroup();
+        currentGroup = createRibbonOutlineGroup(block);
+        return;
+      }
+
+      if (block.tagName === "HR") {
+        commitGroup();
+        block.classList.add("ribbon-outline-divider");
+        body.appendChild(block);
+        currentGroup = createRibbonOutlineGroup();
+        return;
+      }
+
+      if (block.tagName === "H4") {
+        block.classList.add("ribbon-outline-minor-title");
+      }
+
+      if (isMarginNotesRailBlock(block)) {
+        block.classList.add("ribbon-outline-note");
+      } else {
+        block.classList.add("ribbon-outline-flow-block");
+      }
+
+      currentGroup.body.appendChild(block);
+    });
+
+    commitGroup();
+
+    if (body.children.length) {
+      section.appendChild(body);
+    }
+
+    fragment.appendChild(section);
+  }
+
+  root.innerHTML = "";
+  root.appendChild(fragment);
+}
+
+function escapePatternToken(value) {
+  return String(value || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function blockStartsWithLeadingLabel(block, labels) {
+  if (!block || !Array.isArray(labels) || !labels.length) {
+    return false;
+  }
+
+  const text = String(block.textContent || "").replace(/\u00a0/g, " ").trim();
+  if (!text) {
+    return false;
+  }
+
+  const pattern = `^(?:${labels.map(escapePatternToken).join("|")})(?:[:：]|\\s)`;
+  return new RegExp(pattern).test(text);
+}
+
+const ANNOTATED_STUDY_FLOW_LABELS = Object.freeze([
+  "定义",
+  "原理",
+  "判断",
+  "步骤",
+  "路径",
+  "公式",
+  "结论",
+  "例子",
+  "场景",
+  "依据",
+  "核心",
+]);
+
+const ANNOTATED_STUDY_NOTE_LABELS = Object.freeze([
+  "提示",
+  "注意",
+  "易错",
+  "误区",
+  "记忆",
+  "联想",
+  "对比",
+  "延伸",
+  "旁批",
+]);
+
+function decorateAnnotatedStudyRoles(root) {
+  root.querySelectorAll("p, li > .list-item-copy > p").forEach((paragraph) => {
+    decorateLeadingLabel(paragraph, [
+      { labels: [...ANNOTATED_STUDY_NOTE_LABELS], classNames: ["annotated-study-role", "annotated-study-role-note"] },
+      { labels: [...ANNOTATED_STUDY_FLOW_LABELS], classNames: ["annotated-study-role", "annotated-study-role-flow"] },
+    ]);
+  });
+}
+
+function isAnnotatedStudyNoteBlock(block) {
+  if (!block || !block.tagName) {
+    return false;
+  }
+
+  if (
+    block.tagName === "BLOCKQUOTE"
+    || block.classList?.contains("note-quote")
+    || block.classList?.contains("callout-box")
+    || block.classList?.contains("brush-block")
+  ) {
+    return true;
+  }
+
+  return blockStartsWithLeadingLabel(block, ANNOTATED_STUDY_NOTE_LABELS);
+}
+
+function createAnnotatedStudyLane(title = null) {
+  const lane = document.createElement("article");
+  lane.className = "annotated-study-lane";
+
+  if (title) {
+    title.classList.add("annotated-study-lane-title");
+    lane.appendChild(title);
+  } else {
+    lane.classList.add("annotated-study-lane-root");
+  }
+
+  const shell = document.createElement("div");
+  shell.className = "annotated-study-lane-shell";
+
+  const thread = document.createElement("div");
+  thread.className = "annotated-study-lane-thread";
+  thread.setAttribute("aria-hidden", "true");
+
+  const prose = document.createElement("div");
+  prose.className = "annotated-study-lane-prose";
+
+  const notes = document.createElement("aside");
+  notes.className = "annotated-study-lane-notes";
+
+  const noteLabel = document.createElement("p");
+  noteLabel.className = "annotated-study-note-label";
+  noteLabel.textContent = "旁批";
+
+  const noteStack = document.createElement("div");
+  noteStack.className = "annotated-study-note-stack";
+
+  notes.appendChild(noteLabel);
+  notes.appendChild(noteStack);
+  shell.appendChild(thread);
+  shell.appendChild(prose);
+  shell.appendChild(notes);
+  lane.appendChild(shell);
+
+  return { lane, prose, notes, noteStack };
+}
+
+function commitAnnotatedStudyLane(container, laneState) {
+  if (!container || !laneState) {
+    return;
+  }
+
+  const hasProse = laneState.prose.childElementCount > 0;
+  const hasNotes = laneState.noteStack.childElementCount > 0;
+
+  if (!hasProse && !hasNotes) {
+    return;
+  }
+
+  laneState.lane.classList.toggle("annotated-study-lane-has-notes", hasNotes);
+  laneState.lane.classList.toggle("annotated-study-lane-notes-only", !hasProse && hasNotes);
+
+  if (!hasNotes) {
+    laneState.notes.remove();
+  }
+
+  if (!hasProse) {
+    laneState.prose.remove();
+  }
+
+  container.appendChild(laneState.lane);
+}
+
+function enhanceAnnotatedStudyMode(root) {
+  decorateAnnotatedStudyRoles(root);
+
+  const firstParagraph = Array.from(root.children).find((element) => element.tagName === "P");
+  if (firstParagraph) {
+    firstParagraph.classList.add("annotated-study-intro");
+  }
+
+  const children = Array.from(root.children);
+  const fragment = document.createDocumentFragment();
+  let index = 0;
+  let chapterIndex = 0;
+
+  while (index < children.length) {
+    const element = children[index];
+
+    if (element.tagName !== "H2") {
+      fragment.appendChild(element);
+      index += 1;
+      continue;
+    }
+
+    chapterIndex += 1;
+    const chapter = document.createElement("section");
+    chapter.className = "annotated-study-chapter";
+    chapter.dataset.annotatedStudyChapterOrder = String(chapterIndex);
+
+    const header = document.createElement("header");
+    header.className = "annotated-study-chapter-header";
+
+    const marker = document.createElement("span");
+    marker.className = "annotated-study-chapter-index";
+    marker.textContent = formatKnowledgeOrderLabel(chapterIndex - 1, "AN-");
+
+    element.classList.add("annotated-study-chapter-title");
+    header.appendChild(marker);
+    header.appendChild(element);
+    chapter.appendChild(header);
+
+    const body = document.createElement("div");
+    body.className = "annotated-study-chapter-body";
+
+    const blocks = [];
+    index += 1;
+
+    while (index < children.length && !["H1", "H2"].includes(children[index].tagName)) {
+      blocks.push(children[index]);
+      index += 1;
+    }
+
+    let currentLane = createAnnotatedStudyLane();
+
+    blocks.forEach((block) => {
+      if (block.tagName === "H3") {
+        commitAnnotatedStudyLane(body, currentLane);
+        currentLane = createAnnotatedStudyLane(block);
+        return;
+      }
+
+      if (block.tagName === "HR") {
+        commitAnnotatedStudyLane(body, currentLane);
+        block.classList.add("annotated-study-divider");
+        body.appendChild(block);
+        currentLane = createAnnotatedStudyLane();
+        return;
+      }
+
+      if (block.tagName === "H4") {
+        block.classList.add("annotated-study-minor-title");
+        currentLane.prose.appendChild(block);
+        return;
+      }
+
+      if (isAnnotatedStudyNoteBlock(block)) {
+        block.classList.add("annotated-study-note-block");
+        currentLane.noteStack.appendChild(block);
+        return;
+      }
+
+      block.classList.add("annotated-study-flow-block");
+      currentLane.prose.appendChild(block);
+    });
+
+    commitAnnotatedStudyLane(body, currentLane);
+
+    if (body.children.length) {
+      chapter.appendChild(body);
+    }
+
+    fragment.appendChild(chapter);
+  }
+
+  root.innerHTML = "";
+  root.appendChild(fragment);
+}
+
+const MEMORY_LIST_RECALL_LABELS = Object.freeze([
+  "一句话",
+  "核心",
+  "结论",
+  "口诀",
+  "记忆",
+  "必背",
+  "速记",
+]);
+
+const MEMORY_LIST_TRAP_LABELS = Object.freeze([
+  "易错",
+  "误区",
+  "注意",
+  "陷阱",
+  "警惕",
+  "混淆",
+]);
+
+const MEMORY_LIST_COMPARE_LABELS = Object.freeze([
+  "对比",
+  "区分",
+  "分类",
+  "条件",
+  "情形",
+]);
+
+const MEMORY_LIST_CHECKLIST_LABELS = Object.freeze([
+  "检查",
+  "步骤",
+  "顺序",
+  "清单",
+  "先记",
+  "再记",
+]);
+
+function decorateMemoryListRoles(root) {
+  root.querySelectorAll("p, li > .list-item-copy > p").forEach((paragraph) => {
+    decorateLeadingLabel(paragraph, [
+      { labels: [...MEMORY_LIST_RECALL_LABELS], classNames: ["memory-list-role", "memory-list-role-recall"] },
+      { labels: [...MEMORY_LIST_TRAP_LABELS], classNames: ["memory-list-role", "memory-list-role-trap"] },
+      { labels: [...MEMORY_LIST_COMPARE_LABELS], classNames: ["memory-list-role", "memory-list-role-compare"] },
+      { labels: [...MEMORY_LIST_CHECKLIST_LABELS], classNames: ["memory-list-role", "memory-list-role-checklist"] },
+    ]);
+  });
+}
+
+function isMemoryListRecallBlock(block) {
+  if (!block || !block.tagName) {
+    return false;
+  }
+
+  if (
+    block.classList?.contains("brush-block-tag")
+    || block.classList?.contains("brush-block-glow")
+    || block.classList?.contains("mindmap-card")
+  ) {
+    return true;
+  }
+
+  return blockStartsWithLeadingLabel(block, MEMORY_LIST_RECALL_LABELS);
+}
+
+function isMemoryListTrapBlock(block) {
+  if (!block || !block.tagName) {
+    return false;
+  }
+
+  if (
+    block.tagName === "BLOCKQUOTE"
+    || block.classList?.contains("note-quote")
+    || block.classList?.contains("callout-box")
+    || block.classList?.contains("brush-block-tip")
+    || block.classList?.contains("brush-block-underline")
+  ) {
+    return true;
+  }
+
+  return blockStartsWithLeadingLabel(block, MEMORY_LIST_TRAP_LABELS);
+}
+
+function isMemoryListCompareBlock(block) {
+  if (!block || !block.tagName) {
+    return false;
+  }
+
+  if (block.tagName === "TABLE") {
+    return true;
+  }
+
+  return blockStartsWithLeadingLabel(block, MEMORY_LIST_COMPARE_LABELS);
+}
+
+function isMemoryListChecklistBlock(block) {
+  if (!block || !block.tagName) {
+    return false;
+  }
+
+  if (["UL", "OL"].includes(block.tagName)) {
+    return true;
+  }
+
+  return blockStartsWithLeadingLabel(block, MEMORY_LIST_CHECKLIST_LABELS);
+}
+
+function createMemoryListBucket(kind, label) {
+  const bucket = document.createElement("section");
+  bucket.className = `memory-list-bucket memory-list-bucket-${kind}`;
+
+  const head = document.createElement("p");
+  head.className = "memory-list-bucket-label";
+  head.textContent = label;
+
+  const body = document.createElement("div");
+  body.className = "memory-list-bucket-body";
+
+  bucket.appendChild(head);
+  bucket.appendChild(body);
+  return { bucket, body };
+}
+
+function createMemoryListCell(title = null) {
+  const cell = document.createElement("article");
+  cell.className = "memory-list-cell";
+
+  if (title) {
+    title.classList.add("memory-list-cell-title");
+    cell.appendChild(title);
+  } else {
+    cell.classList.add("memory-list-cell-root");
+  }
+
+  const grid = document.createElement("div");
+  grid.className = "memory-list-cell-grid";
+
+  const buckets = {
+    core: createMemoryListBucket("core", "主记"),
+    checklist: createMemoryListBucket("checklist", "清单"),
+    compare: createMemoryListBucket("compare", "对照"),
+    trap: createMemoryListBucket("trap", "易错"),
+    recall: createMemoryListBucket("recall", "速记"),
+  };
+
+  Object.values(buckets).forEach(({ bucket }) => {
+    grid.appendChild(bucket);
+  });
+
+  cell.appendChild(grid);
+  return { cell, grid, buckets };
+}
+
+function commitMemoryListCell(container, cellState) {
+  if (!container || !cellState) {
+    return;
+  }
+
+  const activeBuckets = Object.values(cellState.buckets).filter(({ body }) => body.childElementCount > 0);
+  if (!activeBuckets.length) {
+    return;
+  }
+
+  Object.values(cellState.buckets).forEach(({ bucket, body }) => {
+    if (!body.childElementCount) {
+      bucket.remove();
+    }
+  });
+
+  cellState.cell.classList.toggle("memory-list-cell-compact", activeBuckets.length <= 2);
+  container.appendChild(cellState.cell);
+}
+
+function enhanceMemoryListMode(root) {
+  decorateMemoryListRoles(root);
+
+  const firstParagraph = Array.from(root.children).find((element) => element.tagName === "P");
+  if (firstParagraph) {
+    firstParagraph.classList.add("memory-list-opening");
+  }
+
+  const children = Array.from(root.children);
+  const fragment = document.createDocumentFragment();
+  let index = 0;
+  let boardIndex = 0;
+
+  while (index < children.length) {
+    const element = children[index];
+
+    if (element.tagName !== "H2") {
+      fragment.appendChild(element);
+      index += 1;
+      continue;
+    }
+
+    boardIndex += 1;
+    const board = document.createElement("section");
+    board.className = "memory-list-board";
+    board.dataset.memoryListBoardOrder = String(boardIndex);
+
+    const header = document.createElement("header");
+    header.className = "memory-list-board-header";
+
+    const marker = document.createElement("span");
+    marker.className = "memory-list-board-index";
+    marker.textContent = formatKnowledgeOrderLabel(boardIndex - 1, "RC-");
+
+    element.classList.add("memory-list-board-title");
+    header.appendChild(marker);
+    header.appendChild(element);
+    board.appendChild(header);
+
+    const body = document.createElement("div");
+    body.className = "memory-list-board-grid";
+
+    const blocks = [];
+    index += 1;
+
+    while (index < children.length && !["H1", "H2"].includes(children[index].tagName)) {
+      blocks.push(children[index]);
+      index += 1;
+    }
+
+    let currentCell = createMemoryListCell();
+
+    blocks.forEach((block) => {
+      if (block.tagName === "H3") {
+        commitMemoryListCell(body, currentCell);
+        currentCell = createMemoryListCell(block);
+        return;
+      }
+
+      if (block.tagName === "HR") {
+        commitMemoryListCell(body, currentCell);
+        block.classList.add("memory-list-divider");
+        body.appendChild(block);
+        currentCell = createMemoryListCell();
+        return;
+      }
+
+      if (block.tagName === "H4") {
+        block.classList.add("memory-list-minor-title");
+        currentCell.buckets.core.body.appendChild(block);
+        return;
+      }
+
+      if (isMemoryListRecallBlock(block)) {
+        block.classList.add("memory-list-block", "memory-list-block-recall");
+        currentCell.buckets.recall.body.appendChild(block);
+        return;
+      }
+
+      if (isMemoryListTrapBlock(block)) {
+        block.classList.add("memory-list-block", "memory-list-block-trap");
+        currentCell.buckets.trap.body.appendChild(block);
+        return;
+      }
+
+      if (isMemoryListCompareBlock(block)) {
+        block.classList.add("memory-list-block", "memory-list-block-compare");
+        currentCell.buckets.compare.body.appendChild(block);
+        return;
+      }
+
+      if (isMemoryListChecklistBlock(block)) {
+        block.classList.add("memory-list-block", "memory-list-block-checklist");
+        currentCell.buckets.checklist.body.appendChild(block);
+        return;
+      }
+
+      block.classList.add("memory-list-block", "memory-list-block-core");
+      currentCell.buckets.core.body.appendChild(block);
+    });
+
+    commitMemoryListCell(body, currentCell);
+
+    if (body.children.length) {
+      board.appendChild(body);
+    }
+
+    fragment.appendChild(board);
   }
 
   root.innerHTML = "";
@@ -16478,6 +18108,14 @@ function buildDistinctKnowledgeClusterSkeleton(cluster, family, clusterIndex) {
     if (body) map.appendChild(body);
     ensureDirectChild(observatory, "div", "knowledge-cluster-starfield", { ariaHidden: true, prepend: true });
     ensureDirectChild(map, "div", "knowledge-cluster-astral-orbits", { ariaHidden: true });
+  } else if (family === "compact-elegant") {
+    const folio = ensureDirectChild(cluster, "div", "knowledge-cluster-compact-folio", { prepend: true });
+    const rail = ensureDirectChild(folio, "div", "knowledge-cluster-compact-rail", { prepend: true });
+    const manuscript = ensureDirectChild(folio, "div", "knowledge-cluster-compact-manuscript");
+    if (header) rail.appendChild(header);
+    if (body) manuscript.appendChild(body);
+    ensureDirectChild(folio, "div", "knowledge-cluster-compact-notes", { ariaHidden: true, prepend: true });
+    ensureDirectChild(manuscript, "div", "knowledge-cluster-compact-guide", { ariaHidden: true });
   }
 }
 
@@ -16583,17 +18221,27 @@ function enhanceRenderedArticle(root, mode) {
     return;
   }
 
-  if (mode === "knowledge") {
+  const renderMode = getRenderMode(mode);
+
+  if (renderMode === ANNOTATED_STUDY_MODE) {
+    enhanceAnnotatedStudyMode(root);
+  } else if (renderMode === MEMORY_LIST_MODE) {
+    enhanceMemoryListMode(root);
+  } else if (renderMode === MARGIN_NOTES_MODE) {
+    enhanceMarginNotesMode(root);
+  } else if (renderMode === RIBBON_OUTLINE_MODE) {
+    enhanceRibbonOutlineMode(root);
+  } else if (renderMode === "knowledge") {
     enhanceKnowledgeMode(root);
-  } else if (mode === LECTURE_MODE) {
+  } else if (renderMode === LECTURE_MODE) {
     enhanceLectureMode(root);
-  } else if (isQuestionLikeMode(mode)) {
+  } else if (isQuestionLikeMode(renderMode)) {
     enhanceQuestionMode(root);
   } else {
     enhanceArticleMode(root);
   }
 
-  applyDistinctLayoutStructure(root, mode);
+  applyDistinctLayoutStructure(root, renderMode);
 }
 
 function downloadFile(fileName, content, mimeType) {
@@ -17092,6 +18740,10 @@ function formatLayoutPresetShortLabel(label) {
 function getLayoutPresetPreviewKind(presetId, mode) {
   const id = String(presetId || "");
 
+  if (mode === ANNOTATED_STUDY_MODE || id.includes("annotated-study-")) return ANNOTATED_STUDY_MODE;
+  if (mode === MEMORY_LIST_MODE || id.includes("memory-list-")) return MEMORY_LIST_MODE;
+  if (mode === MARGIN_NOTES_MODE || id.includes("margin-notes-")) return MARGIN_NOTES_MODE;
+  if (mode === RIBBON_OUTLINE_MODE || id.includes("ribbon-outline-")) return RIBBON_OUTLINE_MODE;
   if (isQuestionLikeMode(mode) || id.includes("question-") || id.includes("exam-")) {
     return id.includes("review") || id.includes("journal") || id.includes("autumn") ? "question-review" : "question";
   }
@@ -17102,6 +18754,7 @@ function getLayoutPresetPreviewKind(presetId, mode) {
   }
   if (mode === LECTURE_MODE || id.includes("lecture-")) return "research";
   if (id.includes("chrome") || id.includes("circuit") || id.includes("atelier")) return "blueprint";
+  if (id.includes("compact-elegant")) return "editorial";
   if (id.includes("museum") || id.includes("solar")) return "research";
   if (id.includes("prism")) return "journal";
   if (id.includes("obsidian") || id.includes("velvet")) return "editorial";
@@ -17120,6 +18773,8 @@ function getLayoutPresetPreviewKind(presetId, mode) {
 function getLayoutPresetPreviewTheme(presetId) {
   const id = String(presetId || "");
 
+  if (id.includes("annotated-study")) return "research";
+  if (id.includes("memory-list")) return "compact";
   if (id.includes("obsidian")) return "obsidian";
   if (id.includes("chrome")) return "chrome";
   if (id.includes("museum")) return "museum";
@@ -17130,6 +18785,7 @@ function getLayoutPresetPreviewTheme(presetId) {
   if (id.includes("circuit")) return "neon";
   if (id.includes("solar")) return "solar";
   if (id.includes("astral")) return "astral";
+  if (id.includes("compact-elegant")) return "compact";
   if (id.includes("botanical")) return "botanical";
   if (id.includes("lunar")) return "lunar";
   if (id.includes("blueprint")) return "blueprint";
@@ -17248,6 +18904,81 @@ function createLayoutPresetPreviewSvg(preset, mode) {
     svg.appendChild(createSvgElement("circle", { cx: 86, cy: 37, r: 2, class: "layout-preset-svg-dot" }));
     svg.appendChild(createSvgElement("rect", { x: 42, y: 16, width: 36, height: 8, rx: 4, class: "layout-preset-svg-card" }));
     line(48, 19, 18, "layout-preset-svg-accent");
+  } else if (
+    preset?.id === "knowledge-compact-elegant"
+    || preset?.id === "lecture-compact-elegant"
+    || preset?.id === "article-compact-elegant"
+  ) {
+    svg.appendChild(createSvgElement("rect", { x: 16, y: 17, width: 20, height: 42, rx: 4, class: "layout-preset-svg-ticket" }));
+    svg.appendChild(createSvgElement("rect", { x: 22, y: 22, width: 8, height: 12, rx: 2, class: "layout-preset-svg-accent" }));
+    svg.appendChild(createSvgElement("path", { d: "M26 38V54", class: "layout-preset-svg-rule" }));
+    svg.appendChild(createSvgElement("circle", { cx: 26, cy: 44, r: 2, class: "layout-preset-svg-dot-muted" }));
+    svg.appendChild(createSvgElement("rect", { x: 42, y: 18, width: 58, height: 10, rx: 5, class: "layout-preset-svg-card" }));
+    svg.appendChild(createSvgElement("rect", { x: 42, y: 33, width: 62, height: 24, rx: 5, class: "layout-preset-svg-muted" }));
+    line(48, 22, 18, "layout-preset-svg-accent");
+    line(48, 38, 40);
+    line(48, 45, 32);
+    line(48, 52, 22);
+    svg.appendChild(createSvgElement("path", { d: "M103 20V56", class: "layout-preset-svg-grid" }));
+    svg.appendChild(createSvgElement("path", { d: "M101 26H105M101 34H105M101 42H105M101 50H105", class: "layout-preset-svg-motif-line" }));
+  } else if (kind === ANNOTATED_STUDY_MODE) {
+    svg.appendChild(createSvgElement("path", { d: "M22 16V58", class: "layout-preset-svg-rule" }));
+    svg.appendChild(createSvgElement("path", { d: "M30 20H70M30 30H68M30 40H70M30 50H62", class: "layout-preset-svg-line" }));
+    card(76, 18, 26, 13, "layout-preset-svg-muted");
+    card(82, 37, 22, 16, "layout-preset-svg-card");
+    line(82, 22, 14, "layout-preset-svg-accent");
+    line(86, 42, 12);
+    line(86, 49, 10);
+    svg.appendChild(createSvgElement("path", { d: "M70 24H76M70 46H82", class: "layout-preset-svg-grid" }));
+  } else if (kind === MEMORY_LIST_MODE) {
+    card(16, 17, 42, 15, "layout-preset-svg-card");
+    card(62, 17, 42, 15, "layout-preset-svg-muted");
+    card(16, 37, 26, 18, "layout-preset-svg-ticket");
+    card(46, 37, 28, 18, "layout-preset-svg-card");
+    card(78, 37, 26, 18, "layout-preset-svg-muted");
+    line(22, 22, 18, "layout-preset-svg-accent");
+    line(68, 22, 16);
+    line(21, 43, 10);
+    line(21, 49, 12);
+    line(52, 43, 14);
+    line(52, 49, 11);
+    line(84, 43, 12);
+    line(84, 49, 9);
+  } else if (kind === MARGIN_NOTES_MODE) {
+    svg.appendChild(createSvgElement("path", { d: "M78 17V58", class: "layout-preset-svg-rule" }));
+    svg.appendChild(createSvgElement("path", { d: "M82 22H105M82 40H105", class: "layout-preset-svg-grid" }));
+    card(14, 18, 44, 10, "layout-preset-svg-card");
+    line(19, 21, 20, "layout-preset-svg-accent");
+    line(16, 34, 48);
+    line(16, 42, 42);
+    line(16, 50, 36);
+    card(84, 21, 18, 11, "layout-preset-svg-muted");
+    card(81, 39, 24, 16, "layout-preset-svg-card");
+
+    if (preset?.id === "margin-notes-ledger") {
+      svg.appendChild(createSvgElement("rect", { x: 10, y: 18, width: 10, height: 42, rx: 2, class: "layout-preset-svg-ticket" }));
+      [24, 34, 44, 54].forEach((cy) => svg.appendChild(createSvgElement("circle", { cx: 15, cy, r: 1.1, class: "layout-preset-svg-dot-muted" })));
+    } else if (preset?.id === "margin-notes-blueprint") {
+      [22, 34, 46].forEach((y) => svg.appendChild(createSvgElement("path", { d: `M12 ${y}H72`, class: "layout-preset-svg-grid" })));
+      [28, 50].forEach((x) => svg.appendChild(createSvgElement("path", { d: `M${x} 18V58`, class: "layout-preset-svg-grid" })));
+    }
+  } else if (kind === RIBBON_OUTLINE_MODE) {
+    svg.appendChild(createSvgElement("rect", { x: 14, y: 18, width: 92, height: 12, rx: 4, class: "layout-preset-svg-accent" }));
+    line(20, 22, 42, "layout-preset-svg-page");
+    card(18, 36, 18, 8, "layout-preset-svg-ticket");
+    line(40, 38, 50);
+    line(40, 45, 44);
+    card(18, 52, 22, 8, "layout-preset-svg-ticket");
+    line(44, 54, 56);
+    svg.appendChild(createSvgElement("path", { d: "M15 33H105M15 49H105", class: "layout-preset-svg-rule" }));
+
+    if (preset?.id === "ribbon-outline-spring-shoot") {
+      svg.appendChild(createSvgElement("path", { d: "M96 36C90 38 88 43 92 48C99 46 101 40 96 36Z", class: "layout-preset-svg-motif" }));
+      svg.appendChild(createSvgElement("path", { d: "M92 48C94 43 95 40 96 37", class: "layout-preset-svg-motif-line" }));
+    } else if (preset?.id === "ribbon-outline-lunar") {
+      svg.appendChild(createSvgElement("circle", { cx: 98, cy: 53, r: 5, class: "layout-preset-svg-motif" }));
+      svg.appendChild(createSvgElement("circle", { cx: 100.5, cy: 51, r: 5, class: "layout-preset-svg-cutout" }));
+    }
   } else if (kind === "blueprint") {
     [24, 44, 64, 84].forEach((x) => svg.appendChild(createSvgElement("path", { d: `M${x} 8V64`, class: "layout-preset-svg-grid" })));
     [20, 36, 52].forEach((y) => svg.appendChild(createSvgElement("path", { d: `M10 ${y}H110`, class: "layout-preset-svg-grid" })));
@@ -17587,6 +19318,7 @@ async function initPagedApp() {
   const globalFontFamilySelect = document.getElementById("globalFontFamilySelect");
   const bodyFontFamilySelect = document.getElementById("bodyFontFamilySelect");
   const headingFontFamilySelect = document.getElementById("headingFontFamilySelect");
+  const customFontImportBtn = document.getElementById("customFontImportBtn");
   const customFontInput = document.getElementById("customFontInput");
   const customFontStatus = document.getElementById("customFontStatus");
   const previewFontFamilySelect = document.getElementById("previewFontFamilySelect");
@@ -18003,6 +19735,7 @@ async function initPagedApp() {
     elementStylePresets: {},
     cardLayouts: {},
     cardOrder: [],
+    marginNoteLayouts: {},
     layoutHistoryEntries: [],
     activeElementStyleGroup: ELEMENT_STYLE_SCHEMA[0].id,
     tableLayouts: {},
@@ -18300,6 +20033,7 @@ async function initPagedApp() {
       tableLayouts: normalizeTableLayouts(state.tableLayouts),
       cardLayouts: normalizeCardLayouts(state.cardLayouts),
       cardOrder: normalizeCardOrder(state.cardOrder),
+      marginNoteLayouts: normalizeMarginNoteLayouts(state.marginNoteLayouts),
       examPageLayout: buildExamPageLayout(state.examPageLayout),
       standardPageLayout: buildStandardPageLayout(state.standardPageLayout),
     };
@@ -18423,6 +20157,7 @@ async function initPagedApp() {
     state.tableLayouts = normalizeTableLayouts(snapshot.tableLayouts);
     state.cardLayouts = normalizeCardLayouts(snapshot.cardLayouts);
     state.cardOrder = normalizeCardOrder(snapshot.cardOrder);
+    state.marginNoteLayouts = normalizeMarginNoteLayouts(snapshot.marginNoteLayouts);
     state.examPageLayout = buildExamPageLayout(snapshot.examPageLayout);
     state.standardPageLayout = buildStandardPageLayout(snapshot.standardPageLayout);
 
@@ -18674,6 +20409,8 @@ async function initPagedApp() {
   let activeCardLayoutKey = "";
   let activeCardElement = null;
   let cardDragState = null;
+  let marginNoteInteractionState = null;
+  let suppressNextMarginNoteClick = false;
 
   [
     ...articleStyleControls.map((control) => ({
@@ -18742,10 +20479,6 @@ async function initPagedApp() {
   ].forEach(initNumericScrubber);
 
   document.body.classList.add("has-compact-controls");
-
-  if (previewNote) {
-    previewNote.textContent = "按实际纸张分页预览，表格线仍可拖动调整，导出结果与当前预览一致。";
-  }
 
   function syncOptionButtons(buttons, attributeName, activeValue) {
     buttons.forEach((button) => {
@@ -19695,6 +21428,184 @@ async function initPagedApp() {
     });
   }
 
+  function getMarginNoteElementFromTarget(target) {
+    const element = target && target.nodeType === Node.ELEMENT_NODE
+      ? target
+      : target?.parentElement;
+    const note = element?.closest?.(".margin-notes-rail-note[data-md-block-id]");
+
+    return note && canvas.contains(note) ? note : null;
+  }
+
+  function buildCommittedMarginNoteLayout(note, layout, interaction) {
+    const currentRect = note?.getBoundingClientRect?.() || { width: interaction.baseWidth, height: interaction.startHeight };
+    const currentWidth = roundNumber(currentRect.width || interaction.baseWidth || 0, 0);
+    const scrollHeight = Math.max(0, roundNumber(note?.scrollHeight || 0, 0));
+    const minHeight = roundNumber(layout.minHeight || 0, 0);
+
+    return normalizeMarginNoteLayoutEntry({
+      x: Math.abs(layout.x) < 1 ? 0 : roundNumber(layout.x, 0),
+      y: Math.abs(layout.y) < 1 ? 0 : roundNumber(layout.y, 0),
+      width: Math.abs(currentWidth - interaction.baseWidth) <= 2 ? 0 : currentWidth,
+      minHeight: minHeight > scrollHeight + 2 ? minHeight : 0,
+    });
+  }
+
+  function startMarginNoteLayoutInteraction(note, handle, event, mode) {
+    if (!note || !handle || state.mode !== MARGIN_NOTES_MODE) {
+      return false;
+    }
+
+    const subsection = note.closest(".margin-notes-subsection");
+    if (!subsection) {
+      return false;
+    }
+
+    if (!applyManagedMarginNoteSubsection(subsection, state.marginNoteLayouts, { force: true })) {
+      return false;
+    }
+
+    const blockId = getMarginNoteLayoutKey(note);
+    if (!blockId) {
+      return false;
+    }
+
+    const layout = getMarginNoteLayoutEntry(state.marginNoteLayouts, blockId);
+    const rect = note.getBoundingClientRect();
+    const baseTop = Number.parseFloat(note.dataset.marginNoteBaseTop || "0") || 0;
+    const baseWidth = Number.parseFloat(note.dataset.marginNoteBaseWidth || "0") || rect.width || 0;
+
+    marginNoteInteractionState = {
+      blockId,
+      didMove: false,
+      hadExistingLayout: hasCustomMarginNoteLayout(layout),
+      handle,
+      mode,
+      note,
+      pointerId: event.pointerId,
+      startHeight: roundNumber(rect.height || note.offsetHeight || 0, 2),
+      startLayout: layout,
+      startWidth: roundNumber(rect.width || note.offsetWidth || 0, 2),
+      startX: event.clientX,
+      startY: event.clientY,
+      subsection,
+      baseTop,
+      baseWidth: roundNumber(baseWidth, 2),
+    };
+
+    note.classList.add("is-margin-note-layout-active");
+    clearCardLayoutSelection();
+    setActiveTableCellSelection(null);
+
+    try {
+      handle.setPointerCapture?.(event.pointerId);
+    } catch (_error) {
+      // Synthetic pointer events may not create an active capture target.
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    window.getSelection()?.removeAllRanges();
+    return true;
+  }
+
+  function updateMarginNoteLayoutInteraction(event) {
+    if (!marginNoteInteractionState || event.pointerId !== marginNoteInteractionState.pointerId) {
+      return;
+    }
+
+    const interaction = marginNoteInteractionState;
+    const deltaX = event.clientX - interaction.startX;
+    const deltaY = event.clientY - interaction.startY;
+    const distance = Math.hypot(deltaX, deltaY);
+
+    if (distance < 2 && !interaction.didMove) {
+      return;
+    }
+
+    interaction.didMove = true;
+
+    let nextLayout = { ...interaction.startLayout };
+
+    if (interaction.mode === "resize") {
+      nextLayout = {
+        ...nextLayout,
+        width: clampNumber(
+          interaction.startWidth + deltaX,
+          MARGIN_NOTE_LAYOUT_LIMITS.width.min,
+          MARGIN_NOTE_LAYOUT_LIMITS.width.max,
+          interaction.startWidth,
+        ),
+        minHeight: clampNumber(
+          interaction.startHeight + deltaY,
+          MARGIN_NOTE_LAYOUT_LIMITS.minHeight.min,
+          MARGIN_NOTE_LAYOUT_LIMITS.minHeight.max,
+          0,
+        ),
+      };
+    } else {
+      nextLayout = {
+        ...nextLayout,
+        x: clampNumber(
+          interaction.startLayout.x + deltaX,
+          MARGIN_NOTE_LAYOUT_LIMITS.x.min,
+          MARGIN_NOTE_LAYOUT_LIMITS.x.max,
+          MARGIN_NOTE_LAYOUT_DEFAULTS.x,
+        ),
+        y: clampNumber(
+          interaction.startLayout.y + deltaY,
+          Math.max(MARGIN_NOTE_LAYOUT_LIMITS.y.min, -interaction.baseTop),
+          MARGIN_NOTE_LAYOUT_LIMITS.y.max,
+          MARGIN_NOTE_LAYOUT_DEFAULTS.y,
+        ),
+      };
+    }
+
+    interaction.currentLayout = normalizeMarginNoteLayoutEntry(nextLayout);
+    applyManagedMarginNoteSubsection(interaction.subsection, {
+      ...normalizeMarginNoteLayouts(state.marginNoteLayouts),
+      [interaction.blockId]: interaction.currentLayout,
+    }, { force: true });
+    interaction.note.classList.add("is-margin-note-layout-active");
+
+    event.preventDefault();
+    window.getSelection()?.removeAllRanges();
+  }
+
+  function finishMarginNoteLayoutInteraction(event) {
+    if (!marginNoteInteractionState || event.pointerId !== marginNoteInteractionState.pointerId) {
+      return;
+    }
+
+    const interaction = marginNoteInteractionState;
+    marginNoteInteractionState = null;
+    interaction.note.classList.remove("is-margin-note-layout-active");
+
+    if (!interaction.didMove) {
+      if (!interaction.hadExistingLayout) {
+        clearManagedMarginNoteSubsection(interaction.subsection);
+      }
+      return;
+    }
+
+    const committedLayout = buildCommittedMarginNoteLayout(
+      interaction.note,
+      interaction.currentLayout || interaction.startLayout,
+      interaction,
+    );
+
+    state.marginNoteLayouts = setMarginNoteLayoutEntry(state.marginNoteLayouts, interaction.blockId, committedLayout);
+    saveUiState();
+    suppressNextMarginNoteClick = true;
+    event.preventDefault();
+    window.getSelection()?.removeAllRanges();
+    window.setTimeout(() => {
+      suppressNextMarginNoteClick = false;
+    }, 0);
+    renderNow();
+    flashStatus(interaction.mode === "resize" ? "已调整边注大小" : "已调整边注位置");
+  }
+
   function getDocumentOptions(title = "") {
     return {
       title,
@@ -20354,6 +22265,15 @@ async function initPagedApp() {
       return;
     }
 
+    const marginNoteHandle = event.target.closest?.(".margin-note-drag-handle, .margin-note-resize-handle");
+    if (marginNoteHandle) {
+      const note = getMarginNoteElementFromTarget(marginNoteHandle);
+      const mode = marginNoteHandle.classList.contains("margin-note-resize-handle") ? "resize" : "drag";
+      if (note && startMarginNoteLayoutInteraction(note, marginNoteHandle, event, mode)) {
+        return;
+      }
+    }
+
     const dragHandle = event.target.closest?.(".card-layout-drag-handle");
     if (dragHandle) {
       const card = getCardLayoutElementFromTarget(dragHandle);
@@ -20448,6 +22368,17 @@ async function initPagedApp() {
   }
 
   function handlePreviewClick(event) {
+    if (suppressNextMarginNoteClick) {
+      suppressNextMarginNoteClick = false;
+      event.preventDefault();
+      return;
+    }
+
+    if (event.target.closest?.(".margin-note-drag-handle, .margin-note-resize-handle")) {
+      event.preventDefault();
+      return;
+    }
+
     const clickedCard = getCardLayoutElementFromTarget(event.target);
     const targetGroup = getGroupIdForPreviewElement(event.target);
     if (clickedCard && !event.target.closest?.(".card-layout-drag-handle")) {
@@ -20735,6 +22666,7 @@ async function initPagedApp() {
       window.localStorage.setItem(STORAGE_KEYS.tableLayouts, JSON.stringify(state.tableLayouts));
       window.localStorage.setItem(STORAGE_KEYS.cardLayouts, JSON.stringify(normalizeCardLayouts(state.cardLayouts)));
       window.localStorage.setItem(STORAGE_KEYS.cardOrder, JSON.stringify(normalizeCardOrder(state.cardOrder)));
+      window.localStorage.setItem(STORAGE_KEYS.marginNoteLayouts, JSON.stringify(normalizeMarginNoteLayouts(state.marginNoteLayouts)));
       window.localStorage.setItem(STORAGE_KEYS.examPageLayout, JSON.stringify(buildExamPageLayout(state.examPageLayout)));
       window.localStorage.setItem(STORAGE_KEYS.standardPageLayout, JSON.stringify(buildStandardPageLayout(state.standardPageLayout)));
     } catch (_error) {
@@ -20776,6 +22708,7 @@ async function initPagedApp() {
     state.elementStylePresets = normalizeElementStylePresets(state.elementStylePresets);
     state.cardLayouts = normalizeCardLayouts(state.cardLayouts);
     state.cardOrder = normalizeCardOrder(state.cardOrder);
+    state.marginNoteLayouts = normalizeMarginNoteLayouts(state.marginNoteLayouts);
     enforceTypeScale(state);
     syncDynamicPrintPageStyle(state);
     const pageMetrics = getPageMetrics(state);
@@ -20948,6 +22881,12 @@ async function initPagedApp() {
       );
     }
 
+    if (previewNote) {
+      previewNote.textContent = state.mode === MARGIN_NOTES_MODE
+        ? "按实际纸张分页预览，边注可拖动调整位置和大小，导出结果与当前预览一致。"
+        : "按实际纸张分页预览，表格线仍可拖动调整，导出结果与当前预览一致。";
+    }
+
     if (exportBackgroundName) {
       exportBackgroundName.textContent = getExportBackgroundLabel(state.exportBackgroundName, state.exportBackgroundSrc);
       exportBackgroundName.title = state.exportBackgroundName || "";
@@ -20999,6 +22938,7 @@ async function initPagedApp() {
       syncMountedTableEditors(canvas);
       mountSvgMindmaps(canvas);
       mountCardDragHandles(canvas);
+      mountMarginNoteLayoutHandles(canvas);
       syncCardLayoutSelection();
       fitCardTextToFixedHeight(canvas);
       refreshActiveTableCellSelection();
@@ -21032,6 +22972,7 @@ async function initPagedApp() {
     applyCardLayouts(measureCanvas, state.cardLayouts);
     fitCardTextToFixedHeight(measureCanvas);
     applyManagedTableLayoutsToTables(measureCanvas, state);
+    applyMarginNoteLayouts(measureCanvas, state.marginNoteLayouts);
 
     canvas.dataset.mode = getRenderMode(state.mode);
     canvas.dataset.sourceMode = getSourceModeAttributeValue(state.mode);
@@ -21045,6 +22986,7 @@ async function initPagedApp() {
     applyCardLayouts(canvas, state.cardLayouts);
     applyMathLayout(canvas);
     mountCardDragHandles(canvas);
+    mountMarginNoteLayoutHandles(canvas);
     syncCardLayoutSelection();
     fitCardTextToFixedHeight(canvas);
     mountManagedTableEditors(canvas, state, saveUiState, scheduleRender);
@@ -21069,6 +23011,7 @@ async function initPagedApp() {
       syncMountedTableEditors(canvas);
       mountSvgMindmaps(canvas);
       mountCardDragHandles(canvas);
+      mountMarginNoteLayoutHandles(canvas);
       syncCardLayoutSelection();
       fitCardTextToFixedHeight(canvas);
       refreshActiveTableCellSelection();
@@ -21116,6 +23059,9 @@ async function initPagedApp() {
   previewWorkbenchRunCheck?.addEventListener("click", () => {
     runPreviewWorkbenchCheck();
   });
+  window.addEventListener("pointermove", updateMarginNoteLayoutInteraction);
+  window.addEventListener("pointerup", finishMarginNoteLayoutInteraction);
+  window.addEventListener("pointercancel", finishMarginNoteLayoutInteraction);
   window.addEventListener("pointermove", updateCardLayoutDrag);
   window.addEventListener("pointerup", finishCardLayoutDrag);
   window.addEventListener("pointercancel", finishCardLayoutDrag);
@@ -21222,6 +23168,19 @@ async function initPagedApp() {
     applyUiState({ rerender: true });
   });
 
+  customFontImportBtn?.addEventListener("click", () => {
+    if (!customFontInput || customFontInput.disabled) {
+      return;
+    }
+
+    if (typeof customFontInput.showPicker === "function") {
+      customFontInput.showPicker();
+      return;
+    }
+
+    customFontInput.click();
+  });
+
   customFontInput?.addEventListener("change", async (event) => {
     const target = event.target;
     const files = target.files;
@@ -21231,6 +23190,9 @@ async function initPagedApp() {
     }
 
     customFontInput.disabled = true;
+    if (customFontImportBtn) {
+      customFontImportBtn.disabled = true;
+    }
     updateCustomFontStatus("正在导入字体...");
 
     try {
@@ -21254,6 +23216,9 @@ async function initPagedApp() {
       flashStatus("字体导入失败，请换一个字体文件试试");
     } finally {
       customFontInput.disabled = false;
+      if (customFontImportBtn) {
+        customFontImportBtn.disabled = false;
+      }
       target.value = "";
     }
   });
@@ -21569,10 +23534,15 @@ async function initPagedApp() {
         sourceText,
         subject,
         topic,
+        modeId: state.mode,
       });
 
       textarea.value = markdown;
-      state.mode = "knowledge";
+      state.mode = sanitizeChoice(state.mode, MODE_METADATA, DEFAULT_MODE);
+      state.layoutPreset = isLayoutPresetForMode(state.layoutPreset, state.mode)
+        ? state.layoutPreset
+        : sanitizeLayoutPresetForMode(state.layoutPresetByMode[state.mode], state.mode);
+      state.layoutPresetByMode[state.mode] = state.layoutPreset;
       applyUiState();
       renderNow();
       setAiNoteStatus("已返回到 Markdown 源文档区。");
@@ -22237,6 +24207,7 @@ async function initPagedApp() {
     const savedTableLayouts = window.localStorage.getItem(STORAGE_KEYS.tableLayouts);
     const savedCardLayouts = window.localStorage.getItem(STORAGE_KEYS.cardLayouts);
     const savedCardOrder = window.localStorage.getItem(STORAGE_KEYS.cardOrder);
+    const savedMarginNoteLayouts = window.localStorage.getItem(STORAGE_KEYS.marginNoteLayouts);
     const savedLayoutHistoryEntries = window.localStorage.getItem(STORAGE_KEYS.layoutHistoryEntries);
 
     if (savedMarkdown && savedMarkdown.trim()) {
@@ -22397,6 +24368,7 @@ async function initPagedApp() {
     state.tableLayouts = normalizeTableLayouts(savedTableLayouts ? JSON.parse(savedTableLayouts) : {});
     state.cardLayouts = normalizeCardLayouts(savedCardLayouts);
     state.cardOrder = normalizeCardOrder(savedCardOrder);
+    state.marginNoteLayouts = normalizeMarginNoteLayouts(savedMarginNoteLayouts);
     state.layoutHistoryEntries = filterManualLayoutHistoryEntries(normalizeLayoutHistoryEntries(savedLayoutHistoryEntries));
   } catch (_error) {
     // Ignore storage failures in restricted browsers.
