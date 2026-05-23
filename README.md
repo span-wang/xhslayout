@@ -1,17 +1,76 @@
 # Markdown 自动排版工具
 
-一个零依赖的本地网页工具。输入 Markdown 文档后，会自动生成接近参考图风格的学习笔记排版，适合课程笔记、知识卡片、题目讲解和长图文案整理。
+一个本地运行的 Markdown 排版工具。输入 Markdown 文档后，会生成接近参考图风格的学习笔记排版，适合课程笔记、知识卡片、题目讲解和长图文案整理。
 
-## 使用方式
+> 当前项目已经不是“直接双击 `index.html` 就能完整使用”的纯静态页面工具。
+> 完整功能依赖本地 Node 服务，部分能力还依赖 MySQL、Playwright / 本地浏览器，以及可选的 AI 接口配置。
 
-1. 直接用浏览器打开 [index.html](c:\Users\panshimao\IdeaProjects\Layout_For_Xhs\index.html)。
+## 启动方式
+
+### 1. 安装依赖
+
+```bash
+npm install
+```
+
+### 2. 启动本地服务
+
+```bash
+npm start
+```
+
+默认地址：
+
+```txt
+http://127.0.0.1:3210
+```
+
+### 3. 打开页面
+
+启动服务后，用浏览器访问：
+
+- [http://127.0.0.1:3210](http://127.0.0.1:3210)
+
+## 常用命令
+
+```bash
+npm start
+npm run check:syntax
+npm run smoke:api
+```
+
+其中 `npm run smoke:api` 会在本地服务未启动时自动临时拉起 `server.js`，跑完后自动关闭。
+
+## 功能依赖说明
+
+### 基础功能
+
+以下功能只需要本地 Node 服务：
+
+- Markdown 输入与实时预览
+- 模式切换
+- 主题切换
+- 扩展语法渲染
+- 导出 HTML
+- API v1 模式模板接口
+
+### 需要额外环境的功能
+
+- **排版历史 / 元素样式预设**：依赖 MySQL 配置
+- **导出 PDF / PNG**：依赖本地 Edge / Chrome，服务端通过 Playwright 调用
+- **AI 学习笔记生成**：依赖 `LLM_API_KEY` / `OPENAI_API_KEY` 等模型配置
+- **远程访问脚本**：依赖 `scripts/` 内 PowerShell 脚本和本机环境
+
+## 使用说明
+
+1. 启动服务后打开页面。
 2. 在左侧输入或粘贴 Markdown，右侧会实时生成排版预览。
-3. 可以切换三种模式：知识卡片模式、题目模式、文章模式。
+3. 可以切换多种模式，包括知识卡片、题目模式、试卷模式、文章模式、早背完默等。
 4. 可以切换四套低饱和马卡龙配色：奶油杏、雾粉桃、鼠尾草、灰雾蓝。
-5. 可以自己调节字体大小和行距，控制知识密度。
+5. 可以调节字号、行距、分页、页面尺寸与细节样式。
 6. 可以在左侧输入框选中文本后点击笔刷按钮，自动插入重点标记语法。
 7. 可以点击“导入 Markdown”加载本地 `.md` 文件。
-8. 可以点击“导出 HTML”保存独立的排版文章，也可以点击“打印 / PDF”输出 PDF。
+8. 可以导出 HTML；若本地浏览器环境可用，还可以导出 PDF / PNG。
 
 ## 已支持的 Markdown 能力
 
@@ -98,7 +157,9 @@
 
 ## 示例文件
 
-- 示例 Markdown：[sample.md](c:\Users\panshimao\IdeaProjects\Layout_For_Xhs\sample.md)
-- 主页面：[index.html](c:\Users\panshimao\IdeaProjects\Layout_For_Xhs\index.html)
-- 样式文件：[styles.css](c:\Users\panshimao\IdeaProjects\Layout_For_Xhs\styles.css)
-- 渲染脚本：[app.js](c:\Users\panshimao\IdeaProjects\Layout_For_Xhs\app.js)
+- 示例 Markdown：[sample.md](./sample.md)
+- 主页面骨架：[index.html](./index.html)
+- 样式文件：[styles.css](./styles.css)
+- 前端渲染脚本：[app.js](./app.js)
+- 本地服务：[server.js](./server.js)
+- API 文档：[docs/api-v1.md](./docs/api-v1.md)

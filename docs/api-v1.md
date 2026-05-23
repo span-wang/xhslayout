@@ -75,7 +75,7 @@ GET /api/v1/modes
 | `highlights` | string[] | 模式亮点 |
 | `sort` | number | 排序值，越小越靠前 |
 | `enabled` | boolean | 是否启用 |
-| `renderMode` | string | 复用的排版引擎，可选 `knowledge`、`lecture`、`question`、`exam`、`article`、`margin-notes`、`annotated-study`、`ribbon-outline`、`memory-list` |
+| `renderMode` | string | 复用的排版引擎，可选 `knowledge`、`question`、`exam`、`article`、`margin-notes`、`daily-foreign-press`、`recite-dictation` |
 | `templateVersion` | string | 模板版本 |
 | `updatedAt` | string | 更新时间 |
 | `templateUrl` | string | 当前模式模板接口 |
@@ -177,7 +177,7 @@ POST /api/v1/markdown-documents
 ```json
 {
   "markdown": "# 接口测试\n\n这是一段 Markdown。",
-  "modeId": "lecture",
+  "modeId": "knowledge",
   "title": "接口测试",
   "source": "external-app",
   "metadata": {
@@ -196,8 +196,8 @@ POST /api/v1/markdown-documents
   "data": {
     "id": "doc_20260504115627_800ae428",
     "title": "接口测试",
-    "modeId": "lecture",
-    "modeName": "精读讲义",
+    "modeId": "knowledge",
+    "modeName": "知识卡片",
     "markdown": "# 接口测试\n\n这是一段 Markdown。",
     "stats": {
       "characters": 22,
@@ -262,15 +262,15 @@ data/modes/new-mode.json
 
 ```json
 {
-  "id": "case-study",
-  "name": "案例分析",
-  "title": "案例分析模式",
-  "summary": "适合案例背景、争议焦点、分析路径和结论整理。",
+  "id": "new-mode",
+  "name": "新模式",
+  "title": "新模式示例",
+  "summary": "适合按你的业务场景组织内容。",
   "highlights": ["背景清楚", "焦点突出", "结论可扫"],
   "sort": 60,
   "enabled": true,
   "renderMode": "article",
-  "templateFile": "case-study.txt",
+  "templateFile": "new-mode.txt",
   "templateVersion": "2026-05-04.1",
   "updatedAt": "2026-05-04T00:00:00.000Z",
   "placeholders": [
@@ -288,7 +288,7 @@ data/modes/new-mode.json
 路径：
 
 ```txt
-data/mode-templates/case-study.txt
+data/mode-templates/new-mode.txt
 ```
 
 模板文件只写当前模式自己的结构要求即可，不需要重复写公共语法说明。接口会自动把 `data/mode-templates/_syntax.txt` 拼到返回的 `template` 字段前面。
@@ -296,11 +296,11 @@ data/mode-templates/case-study.txt
 示例：
 
 ```txt
-案例分析模式提示词
+新模式示例提示词
 
-你是一个案例分析整理助手。请把我提供的原始资料整理成适合本项目案例分析模式的 Markdown 正文。
+你是一个文档整理助手。请把我提供的原始资料整理成适合本项目新模式示例的 Markdown 正文。
 
-整份内容只保留一个一级标题。正文优先按背景、争议焦点、分析路径和结论组织。关键结论使用金色标记，易错或易混点使用笔刷下划线标记。严禁使用三短横线分页。
+整份内容只保留一个一级标题。正文结构按你的业务需求组织。关键结论使用金色标记，易错或易混点使用笔刷下划线标记。严禁使用三短横线分页。
 
 原始资料：
 

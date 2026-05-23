@@ -3,6 +3,8 @@
   "private": true,
   "scripts": {
     "start": "node server.js",
+    "check:syntax": "node --check app.js && node --check server.js",
+    "smoke:api": "node tools/api-smoke.js --start-server",
     "remote:start": "%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe -ExecutionPolicy Bypass -File scripts/start-remote.ps1",
     "remote:named:start": "%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe -ExecutionPolicy Bypass -File scripts/start-named-remote.ps1",
     "remote:named:stop": "%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe -ExecutionPolicy Bypass -File scripts/stop-named-tunnel.ps1",

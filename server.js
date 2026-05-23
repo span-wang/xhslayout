@@ -4,6 +4,28 @@ const http = require("http");
 const mysql = require("mysql2/promise");
 const path = require("path");
 const { chromium } = require("playwright-core");
+const {
+  createHttpError,
+  parseJsonRequestBody,
+  setCorsHeaders,
+  sendHtml,
+  sendJson,
+  sendApiSuccess,
+  sendApiError,
+  redirect,
+  collectRequestBody: collectRequestBodyBase,
+} = require("./server/http");
+const { createApiV1RouteHandlers } = require("./server/routes/api-v1");
+const { createStudyNotesRequestHandler } = require("./server/routes/study-notes");
+const { createExportRouteHandlers } = require("./server/routes/export");
+const { createLayoutHistoryRequestHandler } = require("./server/routes/layout-history");
+const { createElementStylePresetsRequestHandler } = require("./server/routes/element-style-presets");
+const { createStudyNotesService } = require("./server/services/study-notes");
+const { createModeRegistryService } = require("./server/services/mode-registry");
+const { createStaticAssetsService } = require("./server/services/static-assets");
+const { createMysqlBootstrap } = require("./server/db/bootstrap");
+const { createLayoutHistoryRepository } = require("./server/repositories/layout-history");
+const { createElementStylePresetsRepository } = require("./server/repositories/element-style-presets");
 
 const HOST = "127.0.0.1";
 const PORT = Number(process.env.PORT || 3210);
@@ -53,15 +75,11 @@ const DEFAULT_MARKDOWN_MODE_ID = "knowledge";
 const MODE_ID_PATTERN = /^[a-z][a-z0-9-]{0,63}$/;
 const RENDER_MODE_IDS = new Set([
   "knowledge",
-  "lecture",
   "daily-foreign-press",
   "question",
   "exam",
   "article",
   "margin-notes",
-  "annotated-study",
-  "ribbon-outline",
-  "memory-list",
   "recite-dictation",
 ]);
 const EDGE_CANDIDATES = [
@@ -112,6 +130,10 @@ const BLOCKED_FILE_NAMES = new Set([
   "server.js",
 ]);
 
+function collectRequestBody(request) {
+  return collectRequestBodyBase(request, MAX_REQUEST_BODY_BYTES);
+}
+
 // Access password is temporarily disabled for the frontend page.
 // Restore by uncommenting this config block, the login routes, and the auth gate below.
 // const ACCESS_CONFIG = loadAccessConfig();
@@ -120,7 +142,6 @@ const BLOCKED_FILE_NAMES = new Set([
 //   .update(`${ACCESS_CONFIG.salt}:${ACCESS_CONFIG.hash}`)
 //   .digest();
 let pdfBrowserPromise = null;
-let mysqlReadyPromise = null;
 
 function buildZipCrc32Table() {
   const table = new Uint32Array(256);
@@ -344,144 +365,33 @@ function normalizeElementStylePresetPayload(preset = {}) {
   };
 }
 
-function readJsonFile(filePath) {
-  return JSON.parse(fs.readFileSync(filePath, "utf8"));
-}
-
-function normalizeModeRegistryEntry(rawEntry, filePath) {
-  if (!rawEntry || typeof rawEntry !== "object" || Array.isArray(rawEntry)) {
-    throw new Error(`Invalid mode registry entry at ${filePath}.`);
-  }
-
-  const id = sanitizeModeId(rawEntry.id);
-
-  if (!id) {
-    throw new Error(`Invalid mode id at ${filePath}.`);
-  }
-
-  const title = normalizeTextField(rawEntry.title, 80, id);
-  const name = normalizeTextField(rawEntry.name, 40, title.replace(/模式$/, "") || id);
-  const sort = Number.isFinite(Number(rawEntry.sort)) ? Number(rawEntry.sort) : 1000;
-
-  return {
-    id,
-    name,
-    title,
-    summary: normalizeTextField(rawEntry.summary, 240),
-    highlights: normalizeStringList(rawEntry.highlights),
-    sort,
-    enabled: rawEntry.enabled !== false,
-    renderMode: sanitizeRenderMode(rawEntry.renderMode || id),
-    templateFile: sanitizeTemplateFileName(rawEntry.templateFile, id),
-    templateVersion: normalizeTextField(rawEntry.templateVersion, 80, "1"),
-    updatedAt: normalizeTextField(rawEntry.updatedAt, 40, "2026-05-04T00:00:00.000Z"),
-    placeholders: normalizePlaceholders(rawEntry.placeholders),
-  };
-}
-
-function listModeRegistryEntries() {
-  if (!fs.existsSync(MODE_REGISTRY_DIR)) {
-    return [];
-  }
-
-  return fs.readdirSync(MODE_REGISTRY_DIR, { withFileTypes: true })
-    .filter((entry) => entry.isFile() && entry.name.toLowerCase().endsWith(".json"))
-    .map((entry) => normalizeModeRegistryEntry(
-      readJsonFile(path.join(MODE_REGISTRY_DIR, entry.name)),
-      path.join(MODE_REGISTRY_DIR, entry.name),
-    ))
-    .sort((left, right) => left.sort - right.sort || left.id.localeCompare(right.id));
-}
-
-function listEnabledModes() {
-  return listModeRegistryEntries().filter((mode) => mode.enabled);
-}
-
-function findModeRegistryEntry(modeId, options = {}) {
-  const id = sanitizeModeId(modeId);
-  const modes = options.includeDisabled ? listModeRegistryEntries() : listEnabledModes();
-  return modes.find((mode) => mode.id === id) || null;
-}
-
-function publicModeSummary(mode, request) {
-  return {
-    id: mode.id,
-    name: mode.name,
-    title: mode.title,
-    summary: mode.summary,
-    highlights: mode.highlights,
-    sort: mode.sort,
-    enabled: mode.enabled,
-    renderMode: mode.renderMode,
-    templateVersion: mode.templateVersion,
-    updatedAt: mode.updatedAt,
-    templateUrl: `/api/v1/modes/${encodeURIComponent(mode.id)}/markdown-template`,
-    ...(request ? {
-      templateAbsoluteUrl: new URL(
-        `/api/v1/modes/${encodeURIComponent(mode.id)}/markdown-template`,
-        getRequestOrigin(request),
-      ).toString(),
-    } : {}),
-  };
-}
-
-function readModeTemplate(mode) {
-  const templatePath = path.join(MODE_TEMPLATE_DIR, mode.templateFile);
-  const resolvedTemplateDir = path.resolve(MODE_TEMPLATE_DIR) + path.sep;
-  const resolvedTemplatePath = path.resolve(templatePath);
-
-  if (!resolvedTemplatePath.startsWith(resolvedTemplateDir)) {
-    throw new Error(`Invalid template path for mode ${mode.id}.`);
-  }
-
-  if (!fs.existsSync(resolvedTemplatePath)) {
-    throw new Error(`Missing markdown template for mode ${mode.id}.`);
-  }
-
-  return stripMarkdownExampleFences(fs.readFileSync(resolvedTemplatePath, "utf8"));
-}
-
-function readModeSyntaxTemplate() {
-  if (!fs.existsSync(MODE_SYNTAX_TEMPLATE_PATH)) {
-    throw new Error("Missing markdown syntax template.");
-  }
-
-  return stripMarkdownExampleFences(fs.readFileSync(MODE_SYNTAX_TEMPLATE_PATH, "utf8"));
-}
-
-function stripMarkdownExampleFences(value) {
-  return String(value || "")
-    .replace(/\r\n?/g, "\n")
-    .split("\n")
-    .filter((line) => !/^\s*(?:`{3,}|~{3,})\s*[a-z0-9_-]*\s*$/i.test(line))
-    .join("\n")
-    .trimEnd();
-}
-
-function buildModeTemplatePayload(mode) {
-  const syntax = readModeSyntaxTemplate();
-  const modeTemplate = readModeTemplate(mode);
-
-  return {
-    modeId: mode.id,
-    modeName: mode.name,
-    modeTitle: mode.title,
-    renderMode: mode.renderMode,
-    templateVersion: mode.templateVersion,
-    syntaxVersion: MODE_SYNTAX_VERSION,
-    updatedAt: mode.updatedAt,
-    syntax,
-    modeTemplate,
-    template: `${syntax}\n\n${mode.title}生成模板\n\n${modeTemplate}`,
-    placeholders: mode.placeholders,
-  };
-}
+const {
+  listModeRegistryEntries,
+  listEnabledModes,
+  findModeRegistryEntry,
+  publicModeSummary,
+  readModeTemplate,
+  readModeSyntaxTemplate,
+  buildModeTemplatePayload,
+} = createModeRegistryService({
+  modeRegistryDir: MODE_REGISTRY_DIR,
+  modeTemplateDir: MODE_TEMPLATE_DIR,
+  modeSyntaxTemplatePath: MODE_SYNTAX_TEMPLATE_PATH,
+  modeSyntaxVersion: MODE_SYNTAX_VERSION,
+  sanitizeModeId,
+  sanitizeRenderMode,
+  sanitizeTemplateFileName,
+  normalizeTextField,
+  normalizeStringList,
+  normalizePlaceholders,
+  getRequestOrigin,
+});
 
 function parseMarkdownDocumentPayload(rawBody, contentType) {
   const normalizedType = String(contentType || "").toLowerCase();
 
   if (!normalizedType || normalizedType.includes("application/json")) {
-    const payload = JSON.parse(rawBody || "{}");
+    const payload = parseJsonRequestBody(rawBody, "Markdown 文档请求体不是合法的 JSON。");
     return {
       markdown: normalizeMarkdownInput(payload.markdown),
       modeId: sanitizeModeId(payload.modeId || payload.mode),
@@ -518,96 +428,25 @@ function getMarkdownDocumentTitle(markdown, fallback = "未命名文档") {
   return normalizeTextField(firstHeading, 120, fallback);
 }
 
-async function handleV1ModesRequest(request, response, requestUrl) {
-  if (request.method !== "GET") {
-    sendApiError(response, 405, "Method not allowed.");
-    return;
-  }
-
-  const pathname = requestUrl.pathname;
-
-  if (pathname === "/api/v1/modes") {
-    sendApiSuccess(response, listEnabledModes().map((mode) => publicModeSummary(mode, request)));
-    return;
-  }
-
-  const templateMatch = pathname.match(/^\/api\/v1\/modes\/([^/]+)\/markdown-template$/);
-
-  if (templateMatch) {
-    const mode = findModeRegistryEntry(decodeURIComponent(templateMatch[1]));
-
-    if (!mode) {
-      sendApiError(response, 404, "Mode not found.");
-      return;
-    }
-
-    sendApiSuccess(response, buildModeTemplatePayload(mode));
-    return;
-  }
-
-  sendApiError(response, 404, "Not found.");
-}
-
-async function handleV1MarkdownTemplatesRequest(request, response) {
-  if (request.method !== "GET") {
-    sendApiError(response, 405, "Method not allowed.");
-    return;
-  }
-
-  sendApiSuccess(response, listEnabledModes().map(buildModeTemplatePayload));
-}
-
-async function handleV1MarkdownDocumentsRequest(request, response) {
-  if (request.method !== "POST") {
-    sendApiError(response, 405, "Method not allowed.");
-    return;
-  }
-
-  const rawBody = await collectRequestBody(request);
-
-  if (Buffer.byteLength(rawBody || "", "utf8") > MAX_MARKDOWN_DOCUMENT_BYTES) {
-    sendApiError(response, 413, `Markdown 文档过大，请控制在 ${MAX_MARKDOWN_DOCUMENT_BYTES} bytes 以内。`);
-    return;
-  }
-
-  let payload = null;
-
-  try {
-    payload = parseMarkdownDocumentPayload(rawBody, request.headers["content-type"]);
-  } catch (error) {
-    sendApiError(response, 400, error.message || "Invalid markdown document payload.");
-    return;
-  }
-
-  if (!payload.markdown.trim()) {
-    sendApiError(response, 400, "缺少 markdown 内容。");
-    return;
-  }
-
-  const requestedMode = payload.modeId ? findModeRegistryEntry(payload.modeId) : null;
-  const fallbackMode = findModeRegistryEntry(DEFAULT_MARKDOWN_MODE_ID) || listEnabledModes()[0] || null;
-  const mode = requestedMode || fallbackMode;
-
-  if (!mode) {
-    sendApiError(response, 500, "No enabled modes are configured.");
-    return;
-  }
-
-  const createdAt = new Date().toISOString();
-  const title = payload.title || getMarkdownDocumentTitle(payload.markdown);
-
-  sendApiSuccess(response, {
-    id: buildMarkdownDocumentId(),
-    title,
-    modeId: mode.id,
-    modeName: mode.name,
-    markdown: payload.markdown,
-    stats: getMarkdownStats(payload.markdown),
-    source: payload.source,
-    metadata: payload.metadata,
-    createdAt,
-  }, 201);
-}
+const {
+  handleV1ModesRequest,
+  handleV1MarkdownTemplatesRequest,
+  handleV1MarkdownDocumentsRequest,
+} = createApiV1RouteHandlers({
+  sendApiSuccess,
+  sendApiError,
+  collectRequestBody,
+  parseMarkdownDocumentPayload,
+  getMarkdownDocumentTitle,
+  findModeRegistryEntry,
+  listEnabledModes,
+  publicModeSummary,
+  buildModeTemplatePayload,
+  buildMarkdownDocumentId,
+  getMarkdownStats,
+  defaultMarkdownModeId: DEFAULT_MARKDOWN_MODE_ID,
+  maxMarkdownDocumentBytes: MAX_MARKDOWN_DOCUMENT_BYTES,
+});
 
 function mapLayoutHistoryRow(row = {}) {
   return {
@@ -640,388 +479,75 @@ function mapElementStylePresetRow(row = {}) {
   };
 }
 
-async function withMysqlConnection(config, callback) {
-  const connection = await mysql.createConnection({
-    host: config.host,
-    port: config.port,
-    user: config.user,
-    password: config.password,
-    database: config.database,
-    charset: config.charset,
-    connectTimeout: config.connectTimeoutMs,
-    timezone: "local",
-  });
+const {
+  withMysqlConnection,
+  getMysqlRuntimeConfig,
+  ensureMysqlReady,
+} = createMysqlBootstrap({
+  mysqlHost: MYSQL_HOST,
+  mysqlPort: MYSQL_PORT,
+  mysqlUser: MYSQL_USER,
+  mysqlPassword: MYSQL_PASSWORD,
+  mysqlDatabase: MYSQL_DATABASE,
+  mysqlCharset: MYSQL_CHARSET,
+  mysqlConnectTimeoutMs: MYSQL_CONNECT_TIMEOUT_MS,
+  quoteMysqlIdentifier,
+  layoutHistoryTable: LAYOUT_HISTORY_TABLE,
+  elementStylePresetsTable: ELEMENT_STYLE_PRESETS_TABLE,
+});
 
-  try {
-    return await callback(connection);
-  } finally {
-    await connection.end();
-  }
-}
+const {
+  listLayoutHistoryEntries,
+  upsertLayoutHistoryEntry,
+  deleteLayoutHistoryEntry,
+  clearLayoutHistoryEntries,
+} = createLayoutHistoryRepository({
+  ensureMysqlReady,
+  withMysqlConnection,
+  getMysqlRuntimeConfig,
+  quoteMysqlIdentifier,
+  normalizeLayoutHistoryEntryPayload,
+  normalizeLayoutHistorySnapshot,
+  mapLayoutHistoryRow,
+  layoutHistoryTable: LAYOUT_HISTORY_TABLE,
+  layoutHistoryMaxEntries: LAYOUT_HISTORY_MAX_ENTRIES,
+});
 
-function getMysqlRuntimeConfig(includeDatabase = true) {
-  if (!MYSQL_USER) {
-    throw new Error("Missing MYSQL_USER. Please configure MySQL credentials in .env.local.");
-  }
+const {
+  listElementStylePresets,
+  upsertElementStylePreset,
+  deleteElementStylePreset,
+  clearElementStylePresets,
+} = createElementStylePresetsRepository({
+  ensureMysqlReady,
+  withMysqlConnection,
+  getMysqlRuntimeConfig,
+  quoteMysqlIdentifier,
+  normalizeElementStylePresetPayload,
+  mapElementStylePresetRow,
+  elementStylePresetsTable: ELEMENT_STYLE_PRESETS_TABLE,
+  elementStylePresetMaxEntries: ELEMENT_STYLE_PRESET_MAX_ENTRIES,
+});
 
-  return {
-    host: MYSQL_HOST,
-    port: MYSQL_PORT,
-    user: MYSQL_USER,
-    password: MYSQL_PASSWORD,
-    database: includeDatabase ? MYSQL_DATABASE : undefined,
-    charset: MYSQL_CHARSET,
-    connectTimeoutMs: MYSQL_CONNECT_TIMEOUT_MS,
-  };
-}
+const handleLayoutHistoryRequest = createLayoutHistoryRequestHandler({
+  sendJson,
+  collectRequestBody,
+  parseJsonRequestBody,
+  listLayoutHistoryEntries,
+  upsertLayoutHistoryEntry,
+  deleteLayoutHistoryEntry,
+  clearLayoutHistoryEntries,
+});
 
-function ensureMysqlReady() {
-  if (!mysqlReadyPromise) {
-    mysqlReadyPromise = (async () => {
-      await withMysqlConnection(getMysqlRuntimeConfig(false), async (connection) => {
-        await connection.query(`
-          CREATE DATABASE IF NOT EXISTS ${quoteMysqlIdentifier(MYSQL_DATABASE)}
-          CHARACTER SET ${MYSQL_CHARSET}
-          COLLATE ${MYSQL_CHARSET}_unicode_ci
-        `);
-      });
-
-      await withMysqlConnection(getMysqlRuntimeConfig(true), async (connection) => {
-        await connection.query(`
-          CREATE TABLE IF NOT EXISTS ${quoteMysqlIdentifier(LAYOUT_HISTORY_TABLE)} (
-            id VARCHAR(64) NOT NULL,
-            name VARCHAR(120) NOT NULL DEFAULT '',
-            title VARCHAR(120) NOT NULL DEFAULT '',
-            summary VARCHAR(500) NOT NULL DEFAULT '',
-            markdown LONGTEXT NOT NULL,
-            saved_at DATETIME(3) NOT NULL,
-            source ENUM('auto','manual') NOT NULL DEFAULT 'auto',
-            snapshot_json JSON NOT NULL,
-            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-            PRIMARY KEY (id),
-            KEY idx_layout_history_saved_at (saved_at DESC)
-          ) ENGINE=InnoDB DEFAULT CHARSET=${MYSQL_CHARSET} COLLATE=${MYSQL_CHARSET}_unicode_ci
-        `);
-
-        await connection.query(`
-          CREATE TABLE IF NOT EXISTS ${quoteMysqlIdentifier(ELEMENT_STYLE_PRESETS_TABLE)} (
-            id VARCHAR(128) NOT NULL,
-            group_id VARCHAR(64) NOT NULL,
-            name VARCHAR(120) NOT NULL DEFAULT '',
-            styles_json JSON NOT NULL,
-            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-            PRIMARY KEY (id),
-            UNIQUE KEY uq_element_style_preset_group_name (group_id, name),
-            KEY idx_element_style_preset_group_updated (group_id, updated_at DESC)
-          ) ENGINE=InnoDB DEFAULT CHARSET=${MYSQL_CHARSET} COLLATE=${MYSQL_CHARSET}_unicode_ci
-        `);
-      });
-    })().catch((error) => {
-      mysqlReadyPromise = null;
-      throw error;
-    });
-  }
-
-  return mysqlReadyPromise;
-}
-
-async function listLayoutHistoryEntries() {
-  await ensureMysqlReady();
-
-  return withMysqlConnection(getMysqlRuntimeConfig(true), async (connection) => {
-    const [rows] = await connection.query(`
-      SELECT id, name, title, summary, markdown, saved_at, source, snapshot_json
-      FROM ${quoteMysqlIdentifier(LAYOUT_HISTORY_TABLE)}
-      ORDER BY saved_at DESC, updated_at DESC
-      LIMIT ${LAYOUT_HISTORY_MAX_ENTRIES}
-    `);
-    return rows.map(mapLayoutHistoryRow);
-  });
-}
-
-async function upsertLayoutHistoryEntry(entry) {
-  const normalized = normalizeLayoutHistoryEntryPayload(entry);
-
-  if (!normalized) {
-    throw new Error("Missing layout history markdown.");
-  }
-
-  await ensureMysqlReady();
-
-  return withMysqlConnection(getMysqlRuntimeConfig(true), async (connection) => {
-    const [existingRows] = await connection.query(`
-      SELECT id
-      FROM ${quoteMysqlIdentifier(LAYOUT_HISTORY_TABLE)}
-      WHERE markdown = ?
-        AND source = ?
-        AND JSON_UNQUOTE(JSON_EXTRACT(snapshot_json, '$.mode')) = ?
-        AND JSON_UNQUOTE(JSON_EXTRACT(snapshot_json, '$.layoutPreset')) = ?
-        AND JSON_UNQUOTE(JSON_EXTRACT(snapshot_json, '$.theme')) = ?
-        AND JSON_UNQUOTE(JSON_EXTRACT(snapshot_json, '$.questionAnswerLayout')) = ?
-      ORDER BY saved_at DESC, updated_at DESC
-      LIMIT 1
-    `, [
-      normalized.markdown,
-      normalized.source,
-      String(normalized.snapshot.mode || ""),
-      String(normalized.snapshot.layoutPreset || ""),
-      String(normalized.snapshot.theme || ""),
-      String(normalized.snapshot.questionAnswerLayout || ""),
-    ]);
-
-    if (existingRows.length) {
-      normalized.id = String(existingRows[0].id || normalized.id);
-    }
-
-    await connection.query(`
-      INSERT INTO ${quoteMysqlIdentifier(LAYOUT_HISTORY_TABLE)}
-        (id, name, title, summary, markdown, saved_at, source, snapshot_json)
-      VALUES (?, ?, ?, ?, ?, ?, ?, CAST(? AS JSON))
-      ON DUPLICATE KEY UPDATE
-        name = VALUES(name),
-        title = VALUES(title),
-        summary = VALUES(summary),
-        markdown = VALUES(markdown),
-        saved_at = VALUES(saved_at),
-        source = VALUES(source),
-        snapshot_json = VALUES(snapshot_json)
-    `, [
-      normalized.id,
-      normalized.name,
-      normalized.title,
-      normalized.summary,
-      normalized.markdown,
-      normalized.savedAt,
-      normalized.source,
-      JSON.stringify(normalized.snapshot),
-    ]);
-
-    await connection.query(`
-      DELETE FROM ${quoteMysqlIdentifier(LAYOUT_HISTORY_TABLE)}
-      WHERE id NOT IN (
-        SELECT id FROM (
-          SELECT id
-          FROM ${quoteMysqlIdentifier(LAYOUT_HISTORY_TABLE)}
-          ORDER BY saved_at DESC, updated_at DESC
-          LIMIT ${LAYOUT_HISTORY_MAX_ENTRIES}
-        ) AS latest_entries
-      )
-    `);
-
-    const [rows] = await connection.query(`
-      SELECT id, name, title, summary, markdown, saved_at, source, snapshot_json
-      FROM ${quoteMysqlIdentifier(LAYOUT_HISTORY_TABLE)}
-      WHERE id = ?
-      LIMIT 1
-    `, [normalized.id]);
-
-    return rows.length ? mapLayoutHistoryRow(rows[0]) : mapLayoutHistoryRow(normalized);
-  });
-}
-
-async function deleteLayoutHistoryEntry(entryId) {
-  const normalizedId = String(entryId || "").trim();
-
-  if (!normalizedId) {
-    throw new Error("Missing layout history id.");
-  }
-
-  await ensureMysqlReady();
-
-  return withMysqlConnection(getMysqlRuntimeConfig(true), async (connection) => {
-    await connection.query(`
-      DELETE FROM ${quoteMysqlIdentifier(LAYOUT_HISTORY_TABLE)}
-      WHERE id = ?
-    `, [normalizedId]);
-  });
-}
-
-async function clearLayoutHistoryEntries() {
-  await ensureMysqlReady();
-
-  return withMysqlConnection(getMysqlRuntimeConfig(true), async (connection) => {
-    await connection.query(`TRUNCATE TABLE ${quoteMysqlIdentifier(LAYOUT_HISTORY_TABLE)}`);
-  });
-}
-
-async function listElementStylePresets() {
-  await ensureMysqlReady();
-
-  return withMysqlConnection(getMysqlRuntimeConfig(true), async (connection) => {
-    const [rows] = await connection.query(`
-      SELECT id, group_id, name, styles_json, updated_at
-      FROM ${quoteMysqlIdentifier(ELEMENT_STYLE_PRESETS_TABLE)}
-      ORDER BY group_id ASC, updated_at DESC
-      LIMIT ${ELEMENT_STYLE_PRESET_MAX_ENTRIES}
-    `);
-    return rows.map(mapElementStylePresetRow);
-  });
-}
-
-async function upsertElementStylePreset(preset) {
-  const normalized = normalizeElementStylePresetPayload(preset);
-
-  if (!normalized) {
-    throw new Error("Missing element style preset group or name.");
-  }
-
-  await ensureMysqlReady();
-
-  return withMysqlConnection(getMysqlRuntimeConfig(true), async (connection) => {
-    await connection.query(`
-      INSERT INTO ${quoteMysqlIdentifier(ELEMENT_STYLE_PRESETS_TABLE)}
-        (id, group_id, name, styles_json)
-      VALUES (?, ?, ?, CAST(? AS JSON))
-      ON DUPLICATE KEY UPDATE
-        id = VALUES(id),
-        name = VALUES(name),
-        styles_json = VALUES(styles_json)
-    `, [
-      normalized.id,
-      normalized.groupId,
-      normalized.name,
-      JSON.stringify(normalized.styles),
-    ]);
-
-    await connection.query(`
-      DELETE FROM ${quoteMysqlIdentifier(ELEMENT_STYLE_PRESETS_TABLE)}
-      WHERE id NOT IN (
-        SELECT id FROM (
-          SELECT id
-          FROM ${quoteMysqlIdentifier(ELEMENT_STYLE_PRESETS_TABLE)}
-          ORDER BY updated_at DESC
-          LIMIT ${ELEMENT_STYLE_PRESET_MAX_ENTRIES}
-        ) AS latest_presets
-      )
-    `);
-
-    const [rows] = await connection.query(`
-      SELECT id, group_id, name, styles_json, updated_at
-      FROM ${quoteMysqlIdentifier(ELEMENT_STYLE_PRESETS_TABLE)}
-      WHERE id = ?
-      LIMIT 1
-    `, [normalized.id]);
-
-    return rows.length ? mapElementStylePresetRow(rows[0]) : {
-      id: normalized.id,
-      groupId: normalized.groupId,
-      name: normalized.name,
-      styles: normalized.styles,
-      updatedAt: normalized.updatedAt.getTime(),
-    };
-  });
-}
-
-async function deleteElementStylePreset(presetId) {
-  const normalizedId = String(presetId || "").trim();
-
-  if (!normalizedId) {
-    throw new Error("Missing element style preset id.");
-  }
-
-  await ensureMysqlReady();
-
-  return withMysqlConnection(getMysqlRuntimeConfig(true), async (connection) => {
-    await connection.query(`
-      DELETE FROM ${quoteMysqlIdentifier(ELEMENT_STYLE_PRESETS_TABLE)}
-      WHERE id = ?
-    `, [normalizedId]);
-  });
-}
-
-async function clearElementStylePresets() {
-  await ensureMysqlReady();
-
-  return withMysqlConnection(getMysqlRuntimeConfig(true), async (connection) => {
-    await connection.query(`TRUNCATE TABLE ${quoteMysqlIdentifier(ELEMENT_STYLE_PRESETS_TABLE)}`);
-  });
-}
-
-async function handleLayoutHistoryRequest(request, response, requestUrl) {
-  if (request.method === "GET") {
-    sendJson(response, 200, {
-      entries: await listLayoutHistoryEntries(),
-    });
-    return;
-  }
-
-  if (request.method === "POST") {
-    const rawBody = await collectRequestBody(request);
-    const payload = JSON.parse(rawBody || "{}");
-    const entry = await upsertLayoutHistoryEntry(payload.entry || payload);
-
-    sendJson(response, 200, {
-      entry,
-    });
-    return;
-  }
-
-  if (request.method === "DELETE") {
-    const entryId = String(requestUrl.searchParams.get("id") || "").trim();
-
-    if (entryId) {
-      await deleteLayoutHistoryEntry(entryId);
-      sendJson(response, 200, {
-        ok: true,
-      });
-      return;
-    }
-
-    await clearLayoutHistoryEntries();
-    sendJson(response, 200, {
-      ok: true,
-    });
-    return;
-  }
-
-  sendJson(response, 405, {
-    error: "Method not allowed.",
-  });
-}
-
-async function handleElementStylePresetsRequest(request, response, requestUrl) {
-  if (request.method === "GET") {
-    sendJson(response, 200, {
-      presets: await listElementStylePresets(),
-    });
-    return;
-  }
-
-  if (request.method === "POST") {
-    const rawBody = await collectRequestBody(request);
-    const payload = JSON.parse(rawBody || "{}");
-    const preset = await upsertElementStylePreset(payload.preset || payload);
-
-    sendJson(response, 200, {
-      preset,
-    });
-    return;
-  }
-
-  if (request.method === "DELETE") {
-    const presetId = String(requestUrl.searchParams.get("id") || "").trim();
-
-    if (presetId) {
-      await deleteElementStylePreset(presetId);
-      sendJson(response, 200, {
-        ok: true,
-      });
-      return;
-    }
-
-    await clearElementStylePresets();
-    sendJson(response, 200, {
-      ok: true,
-    });
-    return;
-  }
-
-  sendJson(response, 405, {
-    error: "Method not allowed.",
-  });
-}
+const handleElementStylePresetsRequest = createElementStylePresetsRequestHandler({
+  sendJson,
+  collectRequestBody,
+  parseJsonRequestBody,
+  listElementStylePresets,
+  upsertElementStylePreset,
+  deleteElementStylePreset,
+  clearElementStylePresets,
+});
 
 function getPublicErrorMessage(error) {
   if (!error) {
@@ -1074,61 +600,6 @@ function findBrowserExecutable() {
   }
 
   throw new Error("No local Edge/Chrome executable was found.");
-}
-
-function setCorsHeaders(response) {
-  response.setHeader("Access-Control-Allow-Origin", "*");
-  response.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
-  response.setHeader("Access-Control-Allow-Headers", "Content-Type");
-}
-
-function sendHtml(response, statusCode, html) {
-  const body = Buffer.from(String(html || ""), "utf8");
-  setCorsHeaders(response);
-  response.writeHead(statusCode, {
-    "Content-Type": "text/html; charset=utf-8",
-    "Content-Length": body.length,
-    "Cache-Control": "no-store",
-  });
-  response.end(body);
-}
-
-function sendJson(response, statusCode, payload) {
-  const body = Buffer.from(JSON.stringify(payload), "utf8");
-  setCorsHeaders(response);
-  response.writeHead(statusCode, {
-    "Content-Type": "application/json; charset=utf-8",
-    "Content-Length": body.length,
-    "Cache-Control": "no-store",
-  });
-  response.end(body);
-}
-
-function sendApiSuccess(response, data, statusCode = 200) {
-  sendJson(response, statusCode, {
-    success: true,
-    data,
-  });
-}
-
-function sendApiError(response, statusCode, message, details) {
-  sendJson(response, statusCode, {
-    success: false,
-    error: {
-      message,
-      ...(details ? { details } : {}),
-    },
-  });
-}
-
-function redirect(response, location, statusCode = 302, headers = {}) {
-  setCorsHeaders(response);
-  response.writeHead(statusCode, {
-    Location: location,
-    "Cache-Control": "no-store",
-    ...headers,
-  });
-  response.end();
 }
 
 function escapeHtml(value) {
@@ -1520,50 +991,20 @@ function shouldBypassAuth(pathname) {
     || String(pathname || "").startsWith("/vendor/katex/");
 }
 
-function isAllowedPublicPath(relativePath) {
-  const normalized = String(relativePath || "").replace(/\\/g, "/");
-  const segments = normalized.split("/").filter(Boolean);
-
-  if (!segments.length) {
-    return true;
-  }
-
-  if (segments.some((segment) => segment.startsWith("."))) {
-    return false;
-  }
-
-  if (segments.some((segment) => BLOCKED_PATH_SEGMENTS.has(segment.toLowerCase()))) {
-    return false;
-  }
-
-  const fileName = path.basename(normalized).toLowerCase();
-
-  if (BLOCKED_FILE_NAMES.has(fileName)) {
-    return false;
-  }
-
-  return true;
-}
-
-function sanitizeLocalPath(urlPath) {
-  const decodedPath = decodeURIComponent((urlPath || "/").split("?")[0]);
-  const relativePath = decodedPath === "/" ? "index.html" : decodedPath.replace(/^\/+/, "");
-  const normalized = path.normalize(relativePath);
-
-  if (normalized.startsWith("..") || path.isAbsolute(normalized) || !isAllowedPublicPath(normalized)) {
-    return null;
-  }
-
-  const absolutePath = path.join(ROOT, normalized);
-  const resolvedRoot = path.resolve(ROOT) + path.sep;
-  const resolvedPath = path.resolve(absolutePath);
-
-  if (!resolvedPath.startsWith(resolvedRoot) && resolvedPath !== path.resolve(ROOT)) {
-    return null;
-  }
-
-  return resolvedPath;
-}
+const {
+  isAllowedPublicPath,
+  sanitizeLocalPath,
+  buildStaticCacheHeaders,
+  handleStaticFile,
+} = createStaticAssetsService({
+  rootDir: ROOT,
+  blockedPathSegments: BLOCKED_PATH_SEGMENTS,
+  blockedFileNames: BLOCKED_FILE_NAMES,
+  mimeTypes: MIME_TYPES,
+  longLivedStaticExtensions: LONG_LIVED_STATIC_EXTENSIONS,
+  sendJson,
+  setCorsHeaders,
+});
 
 async function getPdfBrowser() {
   if (!pdfBrowserPromise) {
@@ -2144,36 +1585,11 @@ async function exportPngZipFromHtml(html, fileBaseName) {
   });
 }
 
-function collectRequestBody(request) {
-  return new Promise((resolve, reject) => {
-    const chunks = [];
-    let totalLength = 0;
-
-    request.on("data", (chunk) => {
-      totalLength += chunk.length;
-
-      if (totalLength > MAX_REQUEST_BODY_BYTES) {
-        reject(new Error("Request body is too large."));
-        request.destroy();
-        return;
-      }
-
-      chunks.push(chunk);
-    });
-
-    request.on("end", () => {
-      resolve(Buffer.concat(chunks).toString("utf8"));
-    });
-
-    request.on("error", reject);
-  });
-}
-
 function parseLoginPayload(rawBody, contentType) {
   const normalizedType = String(contentType || "").toLowerCase();
 
   if (normalizedType.includes("application/json")) {
-    const payload = JSON.parse(rawBody || "{}");
+    const payload = parseJsonRequestBody(rawBody, "登录请求体不是合法的 JSON。");
     return {
       password: String(payload.password || ""),
       next: normalizeNextPath(payload.next),
@@ -2207,14 +1623,6 @@ function handleLogout(request, response) {
   });
 }
 
-function normalizeGeneratedMarkdown(value) {
-  return normalizeRedundantHtmlBreaksOutsideFences(String(value || "")
-    .replace(/\r\n?/g, "\n")
-    .replace(/^```(?:markdown|md)?\s*\n/i, "")
-    .replace(/\n```\s*$/i, ""))
-    .trim();
-}
-
 function buildAttachmentContentDisposition(fileName, fallbackBaseName = "export") {
   const normalized = String(fileName || "").replace(/[\r\n]/g, "").trim() || fallbackBaseName;
   const extension = path.extname(normalized);
@@ -2233,410 +1641,43 @@ function buildAttachmentContentDisposition(fileName, fallbackBaseName = "export"
   return `attachment; filename="${asciiFileName}"; filename*=UTF-8''${encodedFileName}`;
 }
 
-function getChatCompletionText(payload) {
-  const choice = payload && Array.isArray(payload.choices) ? payload.choices[0] : null;
-  const messageContent = choice && choice.message ? choice.message.content : "";
+const {
+  callStudyNotesModel,
+} = createStudyNotesService({
+  llmApiKey: LLM_API_KEY,
+  llmChatCompletionsUrl: LLM_CHAT_COMPLETIONS_URL,
+  llmModel: LLM_MODEL,
+  llmMaxTokens: LLM_MAX_TOKENS,
+  llmTimeoutMs: LLM_TIMEOUT_MS,
+  buildPromptCacheOptions,
+  readModeSyntaxTemplate,
+  readModeTemplate,
+  fetchImpl: fetch,
+});
 
-  if (Array.isArray(messageContent)) {
-    return messageContent
-      .map((part) => {
-        if (typeof part === "string") {
-          return part;
-        }
+const handleGenerateStudyNotes = createStudyNotesRequestHandler({
+  sendJson,
+  collectRequestBody,
+  parseJsonRequestBody,
+  findModeRegistryEntry,
+  listEnabledModes,
+  callStudyNotesModel,
+  defaultMarkdownModeId: DEFAULT_MARKDOWN_MODE_ID,
+  maxStudyNotesSourceChars: MAX_STUDY_NOTES_SOURCE_CHARS,
+});
 
-        return part && typeof part.text === "string" ? part.text : "";
-      })
-      .join("");
-  }
-
-  return String(messageContent || "");
-}
-
-function renderPromptTemplate(template, values = {}) {
-  return String(template || "").replace(/\{\{\s*([a-zA-Z][a-zA-Z0-9_]*)\s*\}\}/g, (match, key) => (
-    Object.prototype.hasOwnProperty.call(values, key) ? String(values[key] == null ? "" : values[key]) : match
-  ));
-}
-
-function buildModeStudyNotesMessages({ mode, subject, topic, sourceText }) {
-  const subjectLabel = subject || "未指定学科";
-  const topicLabel = topic || mode.title || "未命名主题";
-  const syntax = readModeSyntaxTemplate();
-  const modeTemplate = readModeTemplate(mode);
-  const renderedTemplate = renderPromptTemplate(modeTemplate, {
-    sourceContent: sourceText,
-    subject: subjectLabel,
-    topic: topicLabel,
-  });
-
-  return [
-    {
-      role: "system",
-      content: [
-        "你是一个严谨的 Markdown 整理助手，擅长把原始资料改写成结构清楚、适合小红书学习笔记的内容。",
-        "只输出 Markdown 正文，不要输出解释、寒暄、脚注或来源说明。",
-        "不得编造原文没有的信息，不得改变原文结论。",
-      ].join("\n"),
-    },
-    {
-      role: "user",
-      content: [
-        `考试/学科：${subjectLabel}`,
-        `章节/主题：${topicLabel}`,
-        `目标模式：${mode.title}`,
-        "",
-        "请严格按下面的项目语法和模式模板整理内容。",
-        "",
-        "【项目 Markdown 语法】",
-        syntax,
-        "",
-        "【模式模板】",
-        renderedTemplate,
-      ].join("\n"),
-    },
-  ];
-}
-
-function buildStudyNotesMessages({ subject, topic, sourceText, mode }) {
-  if (mode) {
-    return buildModeStudyNotesMessages({
-      mode,
-      subject,
-      topic,
-      sourceText,
-    });
-  }
-
-  const subjectLabel = subject || "CPA经济法";
-  const topicLabel = topic || "第一章";
-
-  return [
-    {
-      role: "system",
-      content: [
-        "你是一名${subjectLabel}考试辅导老师，擅长将教材、各个主流机构的培训、真题等结合考试大纲整理成高密度、可背诵、适合制作知识卡片的结构化学习笔记。",
-        "只输出 Markdown 正文，不要输出解释、寒暄、脚注或来源说明。",
-      ].join("\n"),
-    },
-    {
-      role: "user",
-      content: [
-        `考试/学科：${subjectLabel}`,
-        `章节/主题：${topicLabel}`,
-        "",
-        "请生成一份结构化考试学习笔记，严格遵循以下要求。",
-        "",
-        "一、输出结构（按此顺序）",
-        `1. # ${topicLabel} 章节标题`,
-        "2. 考情概述：使用表格，包含三列：考试分值、考查形式、复习权重",
-        "3. 核心考点：至少3个，必须完整覆盖本章重点内容",
-        "4. 本章知识导图",
-        "5. 备考建议",
-        "",
-        "二、考情概述",
-        "必须使用下列表格格式：",
-        "",
-        "| 考试分值 | 考查形式 | 复习权重 |",
-        "|---|---|---|",
-        "| 待补充 | 待补充 | 待补充 |",
-        "",
-        "三、核心考点",
-        "每个考点标题必须使用二级标题，格式为：",
-        "## 考点X：考点名称 ⭐⭐",
-        "",
-        "星级标准：",
-        "- ⭐⭐⭐：高频核心，必背",
-        "- ⭐⭐：中频重要，常考",
-        "- ⭐：低频了解，偶尔出现",
-        "",
-        "每个考点内部必须严格按以下顺序输出；标签名称不可改：",
-        "",
-        "核心：用{{red:文字}}标记最核心结论。",
-        "",
-        "概念：",
-        ":::brush-mist",
-        "用简洁语言解释概念。关键概念可用{{blue:文字}}标记。",
-        ":::",
-        "",
-        "核心要素：",
-        "- 要素1",
-        "- 要素2",
-        "- 要素3",
-        "",
-        "对比/分类：",
-        "如教材中存在可比较、可分类、易混淆的内容，必须用表格呈现；如无可比内容，则省略本部分。",
-        "表格列数控制在3～5列，表头简洁，单元格内容短小。",
-        "",
-        "经典真题/母题+解析：",
-        "可根据教材内容设计典型母题，题目和解析必须紧扣教材，不得引入教材外知识。若该考点不适合出题，可省略本部分。",
-        "",
-        "易错提醒：",
-        "必须使用{{brush-underline:文字}}标记易错点，语言要短、准、适合考前提醒。",
-        "",
-        "记忆口诀/收束：",
-        "{{gold:用高度压缩的话收住该考点，适合直接背诵。}}",
-        "",
-        "四、格式规范",
-        "1. 标题层级只能使用：# 一级标题、## 二级标题、### 三级标题；禁止四级及以下标题。",
-        "2. 颜色标记仅允许使用：{{blue:文字}}、{{red:文字}}、{{green:文字}}、{{gold:文字}}、{{brush-underline:文字}}。",
-        "3. 特殊区块仅允许使用：:::brush-mist、:::brush-tag、:::mindmap、:::brush-tip。",
-        "4. 概念说明整段必须用:::brush-mist包裹。",
-        "5. 重要收束内容整段可用:::brush-tag包裹。",
-        "6. 表格仅用于对比、分类、条件关系；列数3～5列，表头简洁，单元格内容短小。",
-        "7. 每段只讲一个意思，避免长段落、重复解释、无关例子。",
-        "8. 禁止出现HTML标签、脚注、解释性开场白或结尾说明。",
-        "",
-        "五、本章知识导图",
-        "必须使用以下格式，且:::mindmap内部只能使用无序列表，不得出现表格、编号、颜色标记或解释性段落：",
-        "",
-        "本章知识导图：",
-        ":::mindmap",
-        "- 一级知识点",
-        "  - 二级知识点",
-        "  - 二级知识点",
-        "- 一级知识点",
-        "  - 二级知识点",
-        ":::",
-        "",
-        "六、备考建议",
-        "必须使用以下格式：",
-        "",
-        "备考建议：",
-        ":::brush-tip",
-        "用简洁语言说明本章复习优先级、背诵重点、易错点和做题策略。",
-        ":::",
-        "",
-        "七、生成前自检",
-        "- 是否只依据教材内容",
-        "- 是否至少包含3个核心考点",
-        "- 每个考点是否包含固定标签且顺序正确",
-        "- 星级是否符合重要程度",
-        "- 概念说明是否使用:::brush-mist",
-        "- 易错提醒是否使用{{brush-underline:文字}}",
-        "- 记忆结论是否整段使用{{gold:文字}}",
-        "- 本章知识导图是否只包含无序列表",
-        "- 是否没有HTML标签、脚注和多余说明",
-        "",
-        "【教材原文】",
-        "<<<",
-        sourceText,
-        ">>>",
-      ].join("\n"),
-    },
-  ];
-}
-
-async function callStudyNotesModel({ subject, topic, sourceText, mode }) {
-  if (!LLM_API_KEY) {
-    throw new Error("缺少 LLM_API_KEY 或 OPENAI_API_KEY。请在 .env.local 或启动命令里配置后重启服务。");
-  }
-
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), LLM_TIMEOUT_MS);
-  const promptCacheOptions = buildPromptCacheOptions();
-
-  try {
-    const response = await fetch(LLM_CHAT_COMPLETIONS_URL, {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${LLM_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: LLM_MODEL,
-        messages: buildStudyNotesMessages({ subject, topic, sourceText, mode }),
-        temperature: 0.25,
-        max_tokens: LLM_MAX_TOKENS,
-        ...promptCacheOptions,
-      }),
-      signal: controller.signal,
-    });
-
-    const responseText = await response.text();
-    let payload = {};
-
-    try {
-      payload = responseText ? JSON.parse(responseText) : {};
-    } catch (_error) {
-      payload = {};
-    }
-
-    if (!response.ok) {
-      const message = payload && payload.error && payload.error.message
-        ? payload.error.message
-        : `LLM request failed with status ${response.status}.`;
-      throw new Error(message);
-    }
-
-    return normalizeGeneratedMarkdown(getChatCompletionText(payload));
-  } catch (error) {
-    if (error && error.name === "AbortError") {
-      throw new Error("大模型请求超时。请缩短原始资料，或调大 LLM_TIMEOUT_MS。");
-    }
-
-    throw error;
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
-async function handleGenerateStudyNotes(request, response) {
-  const rawBody = await collectRequestBody(request);
-  const payload = JSON.parse(rawBody || "{}");
-  const subject = String(payload.subject || "").trim().slice(0, 80);
-  const topic = String(payload.topic || "").trim().slice(0, 120);
-  const sourceText = String(payload.sourceText || "").trim();
-  const requestedMode = findModeRegistryEntry(payload.modeId || payload.mode);
-  const fallbackMode = findModeRegistryEntry(DEFAULT_MARKDOWN_MODE_ID) || listEnabledModes()[0] || null;
-  const mode = requestedMode || fallbackMode;
-
-  if (!sourceText) {
-    sendJson(response, 400, {
-      error: "缺少原始资料。",
-    });
-    return;
-  }
-
-  if (sourceText.length > MAX_STUDY_NOTES_SOURCE_CHARS) {
-    sendJson(response, 400, {
-      error: `原始资料过长，请控制在 ${MAX_STUDY_NOTES_SOURCE_CHARS} 字以内。`,
-    });
-    return;
-  }
-
-  if (!mode) {
-    sendJson(response, 500, {
-      error: "No enabled modes are configured.",
-    });
-    return;
-  }
-
-  const markdown = await callStudyNotesModel({
-    sourceText,
-    subject,
-    topic,
-    mode,
-  });
-
-  if (!markdown) {
-    sendJson(response, 502, {
-      error: "大模型返回了空内容。",
-    });
-    return;
-  }
-
-  sendJson(response, 200, {
-    markdown,
-    modeId: mode.id,
-    modeName: mode.name,
-  });
-}
-
-async function handleExportPdf(request, response) {
-  const rawBody = await collectRequestBody(request);
-  const payload = JSON.parse(rawBody || "{}");
-  const fileName = String(payload.fileName || "export.pdf").replace(/[\\/:*?\"<>|]/g, "-");
-  const html = String(payload.html || "");
-
-  if (!html.trim()) {
-    sendJson(response, 400, {
-      error: "Missing export HTML.",
-    });
-    return;
-  }
-
-  const pdfBuffer = await exportPdfFromHtml(html);
-
-  setCorsHeaders(response);
-  response.writeHead(200, {
-    "Content-Type": "application/pdf",
-    "Content-Disposition": buildAttachmentContentDisposition(fileName, "export"),
-    "Content-Length": pdfBuffer.length,
-    "Cache-Control": "no-store",
-  });
-  response.end(pdfBuffer);
-}
-
-async function handleExportPngZip(request, response) {
-  const rawBody = await collectRequestBody(request);
-  const payload = JSON.parse(rawBody || "{}");
-  const requestedFileName = String(payload.fileName || "export.zip").replace(/[\\/:*?\"<>|]/g, "-");
-  const html = String(payload.html || "");
-
-  if (!html.trim()) {
-    sendJson(response, 400, {
-      error: "Missing export HTML.",
-    });
-    return;
-  }
-
-  const zipFileName = requestedFileName.toLowerCase().endsWith(".zip") ? requestedFileName : `${requestedFileName}.zip`;
-  const fileBaseName = zipFileName.replace(/\.zip$/i, "") || "export";
-  const result = await exportPngZipFromHtml(html, fileBaseName);
-
-  setCorsHeaders(response);
-  response.writeHead(200, {
-    "Content-Type": "application/zip",
-    "Content-Disposition": buildAttachmentContentDisposition(zipFileName, "export"),
-    "Content-Length": result.buffer.length,
-    "Cache-Control": "no-store",
-    "X-Export-Page-Count": String(result.count),
-  });
-  response.end(result.buffer);
-}
-
-function handleStaticFile(requestUrl, response) {
-  const filePath = sanitizeLocalPath(requestUrl.pathname);
-
-  if (!filePath || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
-    sendJson(response, 404, {
-      error: "Not found.",
-    });
-    return;
-  }
-
-  const extension = path.extname(filePath).toLowerCase();
-  const mimeType = MIME_TYPES[extension] || "application/octet-stream";
-  const fileBuffer = fs.readFileSync(filePath);
-  const cacheHeaders = buildStaticCacheHeaders(requestUrl, extension);
-
-  setCorsHeaders(response);
-  response.writeHead(200, {
-    "Content-Type": mimeType,
-    "Content-Length": fileBuffer.length,
-    ...cacheHeaders,
-  });
-  response.end(fileBuffer);
-}
-
-function buildStaticCacheHeaders(requestUrl, extension) {
-  if (extension === ".html") {
-    return {
-      "Cache-Control": "no-cache, max-age=0, must-revalidate",
-      "Pragma": "no-cache",
-      "Expires": "0",
-    };
-  }
-
-  if (requestUrl.searchParams.has("v") || LONG_LIVED_STATIC_EXTENSIONS.has(extension)) {
-    return {
-      "Cache-Control": "public, max-age=31536000, immutable",
-      "Surrogate-Control": "public, max-age=31536000, immutable",
-    };
-  }
-
-  if (extension === ".css" || extension === ".js" || extension === ".mjs") {
-    return {
-      "Cache-Control": "public, max-age=300, must-revalidate",
-    };
-  }
-
-  return {
-    "Cache-Control": "no-cache, max-age=0, must-revalidate",
-    "Pragma": "no-cache",
-    "Expires": "0",
-  };
-}
+const {
+  handleExportPdf,
+  handleExportPngZip,
+} = createExportRouteHandlers({
+  sendJson,
+  setCorsHeaders,
+  collectRequestBody,
+  parseJsonRequestBody,
+  buildAttachmentContentDisposition,
+  exportPdfFromHtml,
+  exportPngZipFromHtml,
+});
 
 function handleAuthenticationGate(request, response, requestUrl) {
   // Access password is temporarily disabled. Remove this return and uncomment the
@@ -2772,7 +1813,8 @@ const server = http.createServer(async (request, response) => {
       error: "Method not allowed.",
     });
   } catch (error) {
-    sendJson(response, 500, {
+    const statusCode = Number.isInteger(error && error.statusCode) ? error.statusCode : 500;
+    sendJson(response, statusCode, {
       error: getPublicErrorMessage(error),
     });
   }
