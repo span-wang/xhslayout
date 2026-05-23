@@ -11,8 +11,8 @@ const ROOT = __dirname;
 const DATA_DIR = path.join(ROOT, "data");
 const MODE_REGISTRY_DIR = path.join(DATA_DIR, "modes");
 const MODE_TEMPLATE_DIR = path.join(DATA_DIR, "mode-templates");
-const MODE_SYNTAX_TEMPLATE_PATH = path.join(MODE_TEMPLATE_DIR, "_syntax.md");
-const MODE_SYNTAX_VERSION = "2026-05-04.1";
+const MODE_SYNTAX_TEMPLATE_PATH = path.join(MODE_TEMPLATE_DIR, "_syntax.txt");
+const MODE_SYNTAX_VERSION = "2026-05-22.2";
 const ACCESS_CONFIG_PATH = path.join(ROOT, ".access-password.json");
 loadLocalEnvFile(path.join(ROOT, ".env.local"));
 loadLocalEnvFile(path.join(ROOT, ".env"));
@@ -26,6 +26,7 @@ const PDF_ASSET_READY_TIMEOUT_MS = Math.max(3000, Number(process.env.PDF_ASSET_R
 const PDF_EXPORT_SCALE = 1.5;
 const PNG_EXPORT_TIMEOUT_MS = Math.max(30000, Number(process.env.PNG_EXPORT_TIMEOUT_MS) || 180000);
 const PNG_EXPORT_DEVICE_SCALE_FACTOR = Math.max(1, Math.min(3, Number(process.env.PNG_EXPORT_DEVICE_SCALE_FACTOR) || 2));
+const RASTERIZED_PDF_JPEG_QUALITY = Math.max(40, Math.min(100, Number(process.env.RASTERIZED_PDF_JPEG_QUALITY) || 82));
 const LOGIN_PATH = "/login";
 const LOGOUT_PATH = "/logout";
 const LLM_API_KEY = process.env.LLM_API_KEY || process.env.OPENAI_API_KEY || "";
@@ -53,6 +54,7 @@ const MODE_ID_PATTERN = /^[a-z][a-z0-9-]{0,63}$/;
 const RENDER_MODE_IDS = new Set([
   "knowledge",
   "lecture",
+  "daily-foreign-press",
   "question",
   "exam",
   "article",
@@ -60,6 +62,7 @@ const RENDER_MODE_IDS = new Set([
   "annotated-study",
   "ribbon-outline",
   "memory-list",
+  "recite-dictation",
 ]);
 const EDGE_CANDIDATES = [
   "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
@@ -84,6 +87,15 @@ const MIME_TYPES = {
   ".woff": "font/woff",
   ".woff2": "font/woff2",
 };
+const LONG_LIVED_STATIC_EXTENSIONS = new Set([
+  ".bcmap",
+  ".pfb",
+  ".png",
+  ".svg",
+  ".ttf",
+  ".woff",
+  ".woff2",
+]);
 const BLOCKED_PATH_SEGMENTS = new Set([
   ".git",
   ".npm-cache",
@@ -460,7 +472,7 @@ function buildModeTemplatePayload(mode) {
     updatedAt: mode.updatedAt,
     syntax,
     modeTemplate,
-    template: `${syntax}\n\n# ${mode.title}生成模板\n\n${modeTemplate}`,
+    template: `${syntax}\n\n${mode.title}生成模板\n\n${modeTemplate}`,
     placeholders: mode.placeholders,
   };
 }
@@ -1154,9 +1166,9 @@ function sanitizeTemplateFileName(value, fallbackId) {
     !normalized
     || normalized.includes("/")
     || normalized.startsWith(".")
-    || path.extname(normalized).toLowerCase() !== ".md"
+    || path.extname(normalized).toLowerCase() !== ".txt"
   ) {
-    return `${fallbackId}.md`;
+    return `${fallbackId}.txt`;
   }
 
   return normalized;
@@ -1703,20 +1715,108 @@ async function withExportPage(html, options, callback) {
   }
 }
 
-async function exportPdfFromHtml(html) {
-  return withExportPage(html, {
-    timeoutMs: PDF_EXPORT_TIMEOUT_MS,
-    deviceScaleFactor: 1,
-  }, async (page, timeoutMs) => {
-    await page.emulateMedia({
-      media: "print",
+async function renderPdfBufferFromPage(page, timeoutMs, scale = PDF_EXPORT_SCALE) {
+  const hasInfiniteCanvas = await page.evaluate(() => {
+    const root = document.querySelector("[data-canvas-mode='infinite']");
+
+    if (!root) {
+      return false;
+    }
+
+    if (!document.getElementById("infiniteCanvasPdfStyle")) {
+      const style = document.createElement("style");
+      style.id = "infiniteCanvasPdfStyle";
+      style.textContent = `
+        @media print {
+          [data-canvas-mode='infinite'],
+          [data-canvas-mode='infinite'] .page-sheet,
+          [data-canvas-mode='infinite'] .page-sheet-frame,
+          [data-canvas-mode='infinite'] .page-sheet-body,
+          [data-canvas-mode='infinite'] .page-sheet-article {
+            height: auto !important;
+            max-height: none !important;
+            overflow: visible !important;
+            break-after: auto !important;
+            page-break-after: auto !important;
+            break-inside: auto !important;
+            page-break-inside: auto !important;
+          }
+        }
+      `;
+      document.head.appendChild(style);
+    }
+
+    return true;
+  });
+
+  await page.emulateMedia({
+    media: "print",
+  });
+
+  if (hasInfiniteCanvas) {
+    const infiniteCanvasSize = await page.evaluate(() => {
+      const root = document.querySelector("[data-canvas-mode='infinite']");
+      const sheet = root?.querySelector?.(".page-sheet") || null;
+
+      if (!root || !sheet) {
+        return null;
+      }
+
+      const rect = sheet.getBoundingClientRect();
+      const width = Math.max(1, Math.ceil(sheet.scrollWidth || sheet.offsetWidth || rect.width || 1));
+      const height = Math.max(1, Math.ceil(Math.max(
+        sheet.scrollHeight || 0,
+        sheet.offsetHeight || 0,
+        rect.height || 0,
+        root.scrollHeight || 0,
+        root.offsetHeight || 0,
+        document.body?.scrollHeight || 0,
+        document.documentElement?.scrollHeight || 0,
+      ) + 96));
+
+      return {
+        width,
+        height,
+      };
     });
+
+    if (!infiniteCanvasSize) {
+      throw new Error("Missing infinite canvas export size.");
+    }
+
+    await page.evaluate((size) => {
+      let style = document.getElementById("infiniteCanvasPdfPageStyle");
+
+      if (!style) {
+        style = document.createElement("style");
+        style.id = "infiniteCanvasPdfPageStyle";
+        document.head.appendChild(style);
+      }
+
+      style.textContent = `
+        @page {
+          size: ${Math.max(1, Number(size.width) || 1)}px ${Math.max(1, Number(size.height) || 1)}px;
+          margin: 0;
+        }
+
+        @media print {
+          html,
+          body,
+          [data-canvas-mode='infinite'] {
+            width: ${Math.max(1, Number(size.width) || 1)}px !important;
+            min-width: ${Math.max(1, Number(size.width) || 1)}px !important;
+            max-width: ${Math.max(1, Number(size.width) || 1)}px !important;
+            min-height: ${Math.max(1, Number(size.height) || 1)}px !important;
+          }
+        }
+      `;
+    }, infiniteCanvasSize);
 
     return page.pdf({
       printBackground: true,
       displayHeaderFooter: false,
       preferCSSPageSize: true,
-      scale: PDF_EXPORT_SCALE,
+      scale: 1,
       margin: {
         top: "0",
         right: "0",
@@ -1725,7 +1825,138 @@ async function exportPdfFromHtml(html) {
       },
       timeout: timeoutMs,
     });
+  }
+
+  return page.pdf({
+    printBackground: true,
+    displayHeaderFooter: false,
+    preferCSSPageSize: true,
+    scale,
+    margin: {
+      top: "0",
+      right: "0",
+      bottom: "0",
+      left: "0",
+    },
+    timeout: timeoutMs,
   });
+}
+
+function shouldFallbackToRasterizedPdfExport(html) {
+  return /class\s*=\s*["'][^"']*\bquestion-column-spread\b[^"']*["']/i.test(String(html || ""));
+}
+
+function shouldUseSinglePageRasterizedPdfExport(html) {
+  return /data-canvas-mode\s*=\s*["']infinite["']/i.test(String(html || ""));
+}
+
+function getExportDocumentTitle(html) {
+  const match = String(html || "").match(/<title>([\s\S]*?)<\/title>/i);
+  return match ? normalizeTextField(match[1], 200, "Export PDF") : "Export PDF";
+}
+
+function buildRasterizedPdfHtml(pages, documentTitle = "Export PDF") {
+  const firstPage = pages[0];
+
+  if (!firstPage) {
+    throw new Error("Missing raster export pages.");
+  }
+
+  const pageWidth = Math.max(1, Number(firstPage.width) || 1);
+  const pageHeight = Math.max(1, Number(firstPage.height) || 1);
+  const imagesHtml = pages.map((page, index) => {
+    const imageBuffer = Buffer.isBuffer(page.imageBuffer) ? page.imageBuffer : Buffer.from(page.imageBuffer || []);
+    const imageMimeType = String(page.imageMimeType || "image/png");
+    return `<img class="pdf-raster-page" src="data:${imageMimeType};base64,${imageBuffer.toString("base64")}" alt="${escapeHtml(`Page ${index + 1}`)}">`;
+  }).join("");
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>${escapeHtml(documentTitle)}</title>
+  <style>
+    @page {
+      size: ${pageWidth}px ${pageHeight}px;
+      margin: 0;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: ${pageWidth}px;
+      background: #ffffff;
+    }
+
+    .pdf-raster-export {
+      width: ${pageWidth}px;
+      margin: 0;
+      padding: 0;
+    }
+
+    .pdf-raster-page {
+      display: block;
+      width: ${pageWidth}px;
+      height: ${pageHeight}px;
+      margin: 0;
+      break-after: page;
+      page-break-after: always;
+    }
+
+    .pdf-raster-page:last-child {
+      break-after: auto;
+      page-break-after: auto;
+    }
+  </style>
+</head>
+<body>
+  <main class="pdf-raster-export">${imagesHtml}</main>
+</body>
+</html>`;
+}
+
+async function exportRasterizedPdfFromHtml(html, options = {}) {
+  const pages = await withExportPage(html, {
+    timeoutMs: PNG_EXPORT_TIMEOUT_MS,
+    deviceScaleFactor: PNG_EXPORT_DEVICE_SCALE_FACTOR,
+  }, async (page) => captureExportPages(page, {
+    imageType: options.imageType === "png" ? "png" : "jpeg",
+    quality: options.imageType === "png" ? undefined : RASTERIZED_PDF_JPEG_QUALITY,
+  }));
+  const rasterizedHtml = buildRasterizedPdfHtml(pages, getExportDocumentTitle(html));
+
+  return withExportPage(rasterizedHtml, {
+    timeoutMs: PDF_EXPORT_TIMEOUT_MS,
+    deviceScaleFactor: 1,
+  }, async (page, timeoutMs) => renderPdfBufferFromPage(page, timeoutMs, 1));
+}
+
+async function exportDirectPdfFromHtml(html) {
+  return withExportPage(html, {
+    timeoutMs: PDF_EXPORT_TIMEOUT_MS,
+    deviceScaleFactor: 1,
+  }, async (page, timeoutMs) => renderPdfBufferFromPage(page, timeoutMs));
+}
+
+async function exportPdfFromHtml(html) {
+  if (shouldUseSinglePageRasterizedPdfExport(html)) {
+    await closePdfBrowser();
+    return exportRasterizedPdfFromHtml(html, {
+      imageType: "png",
+    });
+  }
+
+  try {
+    return await exportDirectPdfFromHtml(html);
+  } catch (error) {
+    if (!shouldFallbackToRasterizedPdfExport(html)) {
+      throw error;
+    }
+
+    await closePdfBrowser();
+    return exportRasterizedPdfFromHtml(html);
+  }
 }
 
 function getZipCrc32(bytes) {
@@ -1840,10 +2071,15 @@ function buildZipBuffer(entries) {
   return Buffer.concat(chunks);
 }
 
-async function captureExportPages(page) {
+async function captureExportPages(page, options = {}) {
   await page.emulateMedia({
     media: "screen",
   });
+
+  const imageType = options.imageType === "jpeg" ? "jpeg" : "png";
+  const quality = imageType === "jpeg"
+    ? Math.max(40, Math.min(100, Number(options.quality) || RASTERIZED_PDF_JPEG_QUALITY))
+    : null;
 
   const pageInfos = await page.evaluate(() => {
     return Array.from(document.querySelectorAll(".page-sheet")).map((element, index) => {
@@ -1869,14 +2105,16 @@ async function captureExportPages(page) {
       throw new Error(`Missing export page at index ${info.index}.`);
     }
 
-    const pngBuffer = await handle.screenshot({
-      type: "png",
+    const imageBuffer = await handle.screenshot({
+      type: imageType,
+      quality: quality == null ? undefined : quality,
       omitBackground: false,
     });
     await handle.dispose();
     results.push({
       ...info,
-      pngBuffer,
+      imageBuffer,
+      imageMimeType: imageType === "jpeg" ? "image/jpeg" : "image/png",
     });
   }
 
@@ -1895,7 +2133,7 @@ async function exportPngZipFromHtml(html, fileBaseName) {
     for (const info of pages) {
       entries.push({
         name: `${fileBaseName}-${String(info.index + 1).padStart(digitWidth, "0")}.png`,
-        data: info.pngBuffer,
+        data: info.imageBuffer,
       });
     }
 
@@ -2036,7 +2274,7 @@ function buildModeStudyNotesMessages({ mode, subject, topic, sourceText }) {
       role: "system",
       content: [
         "你是一个严谨的 Markdown 整理助手，擅长把原始资料改写成结构清楚、适合小红书学习笔记的内容。",
-        "只输出 Markdown 正文，不要输出解释、寒暄、脚注、来源说明或代码围栏。",
+        "只输出 Markdown 正文，不要输出解释、寒暄、脚注或来源说明。",
         "不得编造原文没有的信息，不得改变原文结论。",
       ].join("\n"),
     },
@@ -2077,7 +2315,7 @@ function buildStudyNotesMessages({ subject, topic, sourceText, mode }) {
       role: "system",
       content: [
         "你是一名${subjectLabel}考试辅导老师，擅长将教材、各个主流机构的培训、真题等结合考试大纲整理成高密度、可背诵、适合制作知识卡片的结构化学习笔记。",
-        "只输出 Markdown 正文，不要输出解释、寒暄、脚注、来源说明或代码围栏。",
+        "只输出 Markdown 正文，不要输出解释、寒暄、脚注或来源说明。",
       ].join("\n"),
     },
     {
@@ -2360,17 +2598,44 @@ function handleStaticFile(requestUrl, response) {
   const extension = path.extname(filePath).toLowerCase();
   const mimeType = MIME_TYPES[extension] || "application/octet-stream";
   const fileBuffer = fs.readFileSync(filePath);
+  const cacheHeaders = buildStaticCacheHeaders(requestUrl, extension);
 
   setCorsHeaders(response);
   response.writeHead(200, {
     "Content-Type": mimeType,
     "Content-Length": fileBuffer.length,
-    "Cache-Control": "no-store",
-    "Pragma": "no-cache",
-    "Expires": "0",
-    "Surrogate-Control": "no-store",
+    ...cacheHeaders,
   });
   response.end(fileBuffer);
+}
+
+function buildStaticCacheHeaders(requestUrl, extension) {
+  if (extension === ".html") {
+    return {
+      "Cache-Control": "no-cache, max-age=0, must-revalidate",
+      "Pragma": "no-cache",
+      "Expires": "0",
+    };
+  }
+
+  if (requestUrl.searchParams.has("v") || LONG_LIVED_STATIC_EXTENSIONS.has(extension)) {
+    return {
+      "Cache-Control": "public, max-age=31536000, immutable",
+      "Surrogate-Control": "public, max-age=31536000, immutable",
+    };
+  }
+
+  if (extension === ".css" || extension === ".js" || extension === ".mjs") {
+    return {
+      "Cache-Control": "public, max-age=300, must-revalidate",
+    };
+  }
+
+  return {
+    "Cache-Control": "no-cache, max-age=0, must-revalidate",
+    "Pragma": "no-cache",
+    "Expires": "0",
+  };
 }
 
 function handleAuthenticationGate(request, response, requestUrl) {

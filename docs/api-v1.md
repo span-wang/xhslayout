@@ -99,6 +99,8 @@ GET /api/v1/modes/knowledge/markdown-template
 - 当前模式的结构要求
 - `{{sourceContent}}` 原始资料占位符
 
+其中公共语法说明已包含 `:::answer-block`，适合把 `答案 / 解析 / 计算步骤 / 选项辨析 / 易错` 这类内容稳定收进同一答案解析块。
+
 ### 响应示例
 
 ```json
@@ -110,11 +112,11 @@ GET /api/v1/modes/knowledge/markdown-template
     "modeTitle": "知识卡片模式",
     "renderMode": "knowledge",
     "templateVersion": "2026-05-04.1",
-    "syntaxVersion": "2026-05-04.1",
+    "syntaxVersion": "2026-05-14.1",
     "updatedAt": "2026-05-04T00:00:00.000Z",
-    "syntax": "# 本项目 Markdown 输出规则\n...",
+    "syntax": "本项目输出要求\n...",
     "modeTemplate": "你是一个文档整理助手...",
-    "template": "# 本项目 Markdown 输出规则\n...\n# 知识卡片模式生成模板\n...",
+    "template": "本项目输出要求\n...\n知识卡片模式生成模板\n...",
     "placeholders": [
       {
         "key": "sourceContent",
@@ -155,7 +157,7 @@ GET /api/v1/markdown-templates
       "modeId": "knowledge",
       "modeName": "知识卡片",
       "templateVersion": "2026-05-04.1",
-      "syntaxVersion": "2026-05-04.1",
+      "syntaxVersion": "2026-05-14.1",
       "template": "# 本项目 Markdown 输出规则\n..."
     }
   ]
@@ -222,6 +224,28 @@ POST /api/v1/markdown-documents
 
 也支持 `Content-Type: text/markdown` 或 `text/plain` 直接提交 Markdown 正文，此时模式使用默认模式。
 
+如果外部系统要提交题目解析内容，推荐直接使用 `:::answer-block`，例如：
+
+```md
+## 单选题
+
+第1题 某题示例。
+
+:::answer-block 第1题
+答案：B
+
+解析：这里写判断依据。
+
+计算步骤：
+1. 第一步
+2. 第二步
+
+选项辨析：
+- A 错因
+- B 正确
+:::
+```
+
 ## 新增模式方法
 
 新增模式只需要增加两个文件。
@@ -246,7 +270,7 @@ data/modes/new-mode.json
   "sort": 60,
   "enabled": true,
   "renderMode": "article",
-  "templateFile": "case-study.md",
+  "templateFile": "case-study.txt",
   "templateVersion": "2026-05-04.1",
   "updatedAt": "2026-05-04T00:00:00.000Z",
   "placeholders": [
@@ -264,22 +288,19 @@ data/modes/new-mode.json
 路径：
 
 ```txt
-data/mode-templates/case-study.md
+data/mode-templates/case-study.txt
 ```
 
-模板文件只写当前模式自己的结构要求即可，不需要重复写公共语法说明。接口会自动把 `data/mode-templates/_syntax.md` 拼到返回的 `template` 字段前面。
+模板文件只写当前模式自己的结构要求即可，不需要重复写公共语法说明。接口会自动把 `data/mode-templates/_syntax.txt` 拼到返回的 `template` 字段前面。
 
 示例：
 
-```md
-你是一个案例分析整理助手。请把我提供的原始资料整理成适合本项目【案例分析模式】的 Markdown。
+```txt
+案例分析模式提示词
 
-结构要求：
+你是一个案例分析整理助手。请把我提供的原始资料整理成适合本项目案例分析模式的 Markdown 正文。
 
-1. 使用 `#` 写案例主题。
-2. 使用 `## 背景`、`## 争议焦点`、`## 分析路径`、`## 结论` 组织内容。
-3. 关键结论使用 `{{gold:文字}}`。
-4. 易错或易混点使用 `{{brush-underline:文字}}`。
+整份内容只保留一个一级标题。正文优先按背景、争议焦点、分析路径和结论组织。关键结论使用金色标记，易错或易混点使用笔刷下划线标记。严禁使用三短横线分页。
 
 原始资料：
 

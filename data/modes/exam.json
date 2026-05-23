@@ -11,9 +11,9 @@
   "sort": 40,
   "enabled": true,
   "renderMode": "exam",
-  "templateFile": "exam.md",
-  "templateVersion": "2026-05-04.1",
-  "updatedAt": "2026-05-04T00:00:00.000Z",
+  "templateFile": "exam.txt",
+  "templateVersion": "2026-05-22.1",
+  "updatedAt": "2026-05-22T00:00:00.000Z",
   "placeholders": [
     {
       "key": "sourceContent",

@@ -1,0 +1,24 @@
+{
+  "id": "daily-foreign-press",
+  "name": "外刊精读",
+  "title": "外刊精读模式",
+  "summary": "按导读、精读、词汇、句法和练习组织每日外刊内容，适合高完成度学习版面。",
+  "highlights": [
+    "分区清楚",
+    "精读稳定",
+    "发布友好"
+  ],
+  "sort": 25,
+  "enabled": true,
+  "renderMode": "daily-foreign-press",
+  "templateFile": "daily-foreign-press.txt",
+  "templateVersion": "2026-05-22.1",
+  "updatedAt": "2026-05-22T00:00:00.000Z",
+  "placeholders": [
+    {
+      "key": "sourceContent",
+      "label": "原始资料",
+      "required": true
+    }
+  ]
+}

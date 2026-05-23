@@ -1,0 +1,24 @@
+{
+  "id": "recite-dictation",
+  "name": "早背完默",
+  "title": "早背完默模式",
+  "summary": "同一单元先看完整早背，再看关键词挖空的晚默，适合按句默写训练。",
+  "highlights": [
+    "上下对照",
+    "原句挖空",
+    "默写友好"
+  ],
+  "sort": 104,
+  "enabled": true,
+  "renderMode": "recite-dictation",
+  "templateFile": "recite-dictation.txt",
+  "templateVersion": "2026-05-22.3",
+  "updatedAt": "2026-05-22T00:00:00.000Z",
+  "placeholders": [
+    {
+      "key": "sourceContent",
+      "label": "原始资料",
+      "required": true
+    }
+  ]
+}

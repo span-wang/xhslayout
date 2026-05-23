@@ -11,9 +11,9 @@
   "sort": 50,
   "enabled": true,
   "renderMode": "article",
-  "templateFile": "article.md",
-  "templateVersion": "2026-05-04.1",
-  "updatedAt": "2026-05-04T00:00:00.000Z",
+  "templateFile": "article.txt",
+  "templateVersion": "2026-05-22.1",
+  "updatedAt": "2026-05-22T00:00:00.000Z",
   "placeholders": [
     {
       "key": "sourceContent",

@@ -11,9 +11,9 @@
   "sort": 56,
   "enabled": true,
   "renderMode": "annotated-study",
-  "templateFile": "annotated-study.md",
-  "templateVersion": "2026-05-12.1",
-  "updatedAt": "2026-05-12T00:00:00.000Z",
+  "templateFile": "annotated-study.txt",
+  "templateVersion": "2026-05-22.1",
+  "updatedAt": "2026-05-22T00:00:00.000Z",
   "placeholders": [
     {
       "key": "sourceContent",

@@ -6,6 +6,8 @@ const STORAGE_KEYS = {
   standardPageLayout: "layout-for-xhs-standard-page-layout",
   pageLayoutVersion: "layout-for-xhs-page-layout-version",
   questionAnswerLayout: "layout-for-xhs-question-answer-layout",
+  questionTwoColumn: "layout-for-xhs-question-two-column",
+  reciteDictationViewMode: "layout-for-xhs-recite-dictation-view-mode",
   bodyFontFamily: "layout-for-xhs-body-font-family",
   headingFontFamily: "layout-for-xhs-heading-font-family",
   paragraphAlign: "layout-for-xhs-paragraph-align",
@@ -41,6 +43,10 @@ const STORAGE_KEYS = {
   pageMarginLeft: "layout-for-xhs-page-margin-left",
   pageHeaderEnabled: "layout-for-xhs-page-header-enabled",
   pageHeaderText: "layout-for-xhs-page-header-text",
+  footerLogoText: "layout-for-xhs-footer-logo-text",
+  footerLogoSubtext: "layout-for-xhs-footer-logo-subtext",
+  footerLogoImageSrc: "layout-for-xhs-footer-logo-image-src",
+  footerLogoImageName: "layout-for-xhs-footer-logo-image-name",
   watermarkEnabled: "layout-for-xhs-watermark-enabled",
   watermarkText: "layout-for-xhs-watermark-text",
   watermarkOpacity: "layout-for-xhs-watermark-opacity",
@@ -56,7 +62,9 @@ const STORAGE_KEYS = {
   tableLayouts: "layout-for-xhs-table-layouts",
   cardLayouts: "layout-for-xhs-card-layouts",
   cardOrder: "layout-for-xhs-card-order",
+  cardOrderScope: "layout-for-xhs-card-order-scope",
   marginNoteLayouts: "layout-for-xhs-margin-note-layouts",
+  marginNotePlacementMode: "layout-for-xhs-margin-note-placement-mode",
   typographyVersion: "layout-for-xhs-typography-version",
   layoutHistoryEntries: "layout-for-xhs-layout-history-entries",
 };
@@ -94,6 +102,19 @@ const DEFAULT_MODE_METADATA = Object.freeze({
     ],
     sort: 20,
     renderMode: "lecture",
+  },
+  "daily-foreign-press": {
+    id: "daily-foreign-press",
+    name: "外刊精读",
+    title: "外刊精读模式",
+    summary: "按导读、精读、词汇、句法和练习组织每日外刊内容，适合高完成度学习版面。",
+    highlights: [
+      "分区清楚",
+      "精读稳定",
+      "发布友好",
+    ],
+    sort: 25,
+    renderMode: "daily-foreign-press",
   },
   question: {
     id: "question",
@@ -186,6 +207,19 @@ const DEFAULT_MODE_METADATA = Object.freeze({
     sort: 60,
     renderMode: "knowledge",
   },
+  mindmap: {
+    id: "mindmap",
+    name: "思维导图",
+    title: "思维导图模式",
+    summary: "固定 A3 横向宽度，纵向随内容延展，适合整张不分页的知识脑图。",
+    highlights: [
+      "A3 横向",
+      "无限画布",
+      "不分页",
+    ],
+    sort: 65,
+    renderMode: "knowledge",
+  },
   "case-study": {
     id: "case-study",
     name: "案例拆解",
@@ -250,6 +284,19 @@ const DEFAULT_MODE_METADATA = Object.freeze({
     ],
     sort: 102,
     renderMode: "memory-list",
+  },
+  "recite-dictation": {
+    id: "recite-dictation",
+    name: "早背完默",
+    title: "早背完默模式",
+    summary: "同一单元先看完整早背，再看关键词挖空的晚默，适合按句默写训练。",
+    highlights: [
+      "上下对照",
+      "原句挖空",
+      "默写友好",
+    ],
+    sort: 104,
+    renderMode: "recite-dictation",
   },
 });
 let MODE_METADATA = { ...DEFAULT_MODE_METADATA };
@@ -401,6 +448,18 @@ const MODE_LAYOUT_PRESETS = Object.freeze({
       id: "lecture-compact-elegant",
       label: "紧凑雅排讲义",
       summary: "章签分节、边注留痕和高密度纵向节奏，适合 A4 精读冲刺",
+    }),
+  ]),
+  "daily-foreign-press": Object.freeze([
+    Object.freeze({
+      id: "daily-foreign-press-news-desk",
+      label: "晨刊精读",
+      summary: "刊头导读、模块分栏和练习收束，适合稳定的每日外刊精读版面",
+    }),
+    Object.freeze({
+      id: "daily-foreign-press-briefing-book",
+      label: "精读手册",
+      summary: "更像学习手册的页眉、条目和模块节奏，适合讲义与收藏",
     }),
   ]),
   "margin-notes": Object.freeze([
@@ -768,6 +827,18 @@ const MODE_LAYOUT_PRESETS = Object.freeze({
       summary: "一页多格、短句高密，适合最后阶段压缩背诵",
     }),
   ]),
+  "recite-dictation": Object.freeze([
+    Object.freeze({
+      id: "recite-dictation-study-sheet",
+      label: "对照默写页",
+      summary: "上半区完整早背，下半区关键词挖空，适合逐单元对照默写",
+    }),
+    Object.freeze({
+      id: "recite-dictation-ruled-box",
+      label: "方框默写页",
+      summary: "更清晰的上下方框和挖空下划线，适合打印后直接默写",
+    }),
+  ]),
   article: Object.freeze([
     Object.freeze({
       id: "article-editorial",
@@ -893,13 +964,15 @@ const MODE_LAYOUT_PRESETS = Object.freeze({
 });
 
 const DEFAULT_LAYOUT_PRESET_BY_MODE = Object.freeze({
-  knowledge: "knowledge-index",
+  knowledge: "knowledge-central-editorial",
   lecture: "lecture-snowpeak",
+  "daily-foreign-press": "daily-foreign-press-news-desk",
   "margin-notes": "margin-notes-manuscript",
   "annotated-study": "annotated-study-atlas-margin",
   "ribbon-outline": "ribbon-outline-band",
   question: "question-proof",
   "memory-list": "memory-list-recall-grid",
+  "recite-dictation": "recite-dictation-study-sheet",
   article: "article-editorial",
 });
 
@@ -1017,10 +1090,13 @@ const TABLE_SKIP_TOKEN = "{{table-skip}}";
 const DEFAULT_THEME = "oat";
 const DEFAULT_MODE = "knowledge";
 const LECTURE_MODE = "lecture";
+const DAILY_FOREIGN_PRESS_MODE = "daily-foreign-press";
 const MARGIN_NOTES_MODE = "margin-notes";
 const ANNOTATED_STUDY_MODE = "annotated-study";
 const RIBBON_OUTLINE_MODE = "ribbon-outline";
 const MEMORY_LIST_MODE = "memory-list";
+const RECITE_DICTATION_MODE = "recite-dictation";
+const MINDMAP_MODE = "mindmap";
 const EXAM_MODE = "exam";
 const QUESTION_STYLE_MODE = "question";
 const QUESTION_ANSWER_LAYOUTS = Object.freeze({
@@ -1034,6 +1110,22 @@ const QUESTION_ANSWER_LAYOUTS = Object.freeze({
   }),
 });
 const DEFAULT_QUESTION_ANSWER_LAYOUT = "inline";
+const DEFAULT_QUESTION_TWO_COLUMN = false;
+const RECITE_DICTATION_VIEW_MODES = Object.freeze({
+  compare: Object.freeze({
+    label: "对照",
+    summary: "同页上半区看早背，下半区看挖空晚默",
+  }),
+  source: Object.freeze({
+    label: "仅早背",
+    summary: "只展示完整早背内容",
+  }),
+  dictation: Object.freeze({
+    label: "仅晚默",
+    summary: "只展示关键词挖空后的默写内容",
+  }),
+});
+const DEFAULT_RECITE_DICTATION_VIEW_MODE = "compare";
 const DEFAULT_BODY_FONT_FAMILY = "sans";
 const DEFAULT_HEADING_FONT_FAMILY = "sans";
 const DEFAULT_PARAGRAPH_ALIGN = "left";
@@ -1076,8 +1168,20 @@ const EXAM_PAGE_LAYOUT_DEFAULTS = Object.freeze({
   pageMarginBottom: 18,
   pageMarginLeft: 16,
 });
+const MINDMAP_CANVAS_LAYOUT_DEFAULTS = Object.freeze({
+  pageWidth: 420,
+  pageHeight: 297,
+  pageMarginTop: 16,
+  pageMarginRight: 16,
+  pageMarginBottom: 18,
+  pageMarginLeft: 16,
+});
 const DEFAULT_PAGE_HEADER_ENABLED = true;
 const DEFAULT_PAGE_HEADER_TEXT = "";
+const DEFAULT_FOOTER_LOGO_TEXT = "慢炖知识铺";
+const DEFAULT_FOOTER_LOGO_SUBTEXT = "SLOW STEW KNOWLEDGE SHOP";
+const DEFAULT_FOOTER_LOGO_IMAGE_SRC = "";
+const DEFAULT_FOOTER_LOGO_IMAGE_NAME = "";
 const DEFAULT_WATERMARK_ENABLED = false;
 const DEFAULT_WATERMARK_TEXT = "CONFIDENTIAL";
 const DEFAULT_WATERMARK_OPACITY = 0.12;
@@ -1085,9 +1189,11 @@ const DEFAULT_EXPORT_BACKGROUND_SRC = "";
 const DEFAULT_EXPORT_BACKGROUND_NAME = "";
 const DEFAULT_PDF_IGNORE_BACKGROUND = false;
 const DEFAULT_PAGINATION_STRATEGY = "split-first";
+const DEFAULT_MARGIN_NOTE_PLACEMENT_MODE = "inline";
 const PAGE_LAYOUT_STORAGE_VERSION = "2026-05-exam-a3-standard-a4-v3";
 const TYPOGRAPHY_BASELINE_VERSION = "2026-04-controlled-readable-scale";
 const MAX_PERSISTED_BACKGROUND_LENGTH = 1500000;
+const MAX_PERSISTED_FOOTER_LOGO_LENGTH = 400000;
 const CUSTOM_FONT_DB_NAME = "layout-for-xhs-custom-fonts";
 const CUSTOM_FONT_DB_VERSION = 1;
 const CUSTOM_FONT_STORE_NAME = "fonts";
@@ -1102,6 +1208,16 @@ const PAGINATION_STRATEGIES = Object.freeze({
   "block-first": Object.freeze({
     label: "整块优先",
     summary: "越线后先尝试整块换页，整块仍放不下再分割。",
+  }),
+});
+const MARGIN_NOTE_PLACEMENT_MODES = Object.freeze({
+  inline: Object.freeze({
+    label: "边栏嵌入",
+    summary: "恢复右侧边栏，正文按边栏收窄。",
+  }),
+  floating: Object.freeze({
+    label: "浮动覆盖",
+    summary: "像 Word 浮动对象，正文拉满，边注悬浮。",
   }),
 });
 const LEGACY_COMPACT_DEFAULTS = Object.freeze({
@@ -1140,8 +1256,9 @@ const READABLE_TYPOGRAPHY_BASELINE = Object.freeze({
 });
 const PAGE_HEADER_HEIGHT_MM = 6;
 const PAGE_HEADER_GAP_MM = 2;
-const PAGE_LAYOUT_FIT_TOLERANCE_PX = 2;
-const PAGE_LAYOUT_SAFETY_PX = 4;
+const PAGE_LAYOUT_FIT_TOLERANCE_PX = 0;
+const EXAM_PAGE_LAYOUT_FIT_TOLERANCE_PX = 2;
+const PAGE_LAYOUT_SAFETY_PX = 3;
 const PAGE_FOOTER_LOGO_HEIGHT_PX = 30;
 const PAGE_FOOTER_LOGO_GAP_PX = 4;
 const EXAM_PAGE_COLUMN_COUNT = 2;
@@ -1158,6 +1275,10 @@ const QUESTION_PAGINATION_FRAGMENT_START_CLASSES = Object.freeze([
   "question-answer-item-fragment-start",
   "question-answer-item-fragment-heading",
   "question-answer-box-fragment-start",
+]);
+const DAILY_FOREIGN_PRESS_PAGINATION_FRAGMENT_END_CLASSES = Object.freeze([
+  "daily-foreign-press-board-fragment-end",
+  "daily-foreign-press-source-unit-fragment-end",
 ]);
 const MIN_TABLE_COLUMN_WIDTH = 72;
 const MAX_TABLE_ROW_HEIGHT = 320;
@@ -1391,6 +1512,8 @@ const ARTICLE_STYLE_CONTROLS = [
     min: 0,
     max: 24,
     defaultValue: DEFAULT_FONT_SIZE,
+    zeroIsDefault: true,
+    formatValue: formatDefaultablePixelValue,
   },
   {
     key: "heading1Size",
@@ -1401,6 +1524,8 @@ const ARTICLE_STYLE_CONTROLS = [
     min: 0,
     max: 64,
     defaultValue: DEFAULT_HEADING1_SIZE,
+    zeroIsDefault: true,
+    formatValue: formatDefaultablePixelValue,
   },
   {
     key: "heading2Size",
@@ -1411,6 +1536,8 @@ const ARTICLE_STYLE_CONTROLS = [
     min: 0,
     max: 42,
     defaultValue: DEFAULT_HEADING2_SIZE,
+    zeroIsDefault: true,
+    formatValue: formatDefaultablePixelValue,
   },
   {
     key: "heading3Size",
@@ -1421,6 +1548,8 @@ const ARTICLE_STYLE_CONTROLS = [
     min: 0,
     max: 34,
     defaultValue: DEFAULT_HEADING3_SIZE,
+    zeroIsDefault: true,
+    formatValue: formatDefaultablePixelValue,
   },
   {
     key: "heading4Size",
@@ -1431,6 +1560,8 @@ const ARTICLE_STYLE_CONTROLS = [
     min: 0,
     max: 28,
     defaultValue: DEFAULT_HEADING4_SIZE,
+    zeroIsDefault: true,
+    formatValue: formatDefaultablePixelValue,
   },
   {
     key: "tableFontSize",
@@ -1441,6 +1572,8 @@ const ARTICLE_STYLE_CONTROLS = [
     min: 0,
     max: 22,
     defaultValue: DEFAULT_TABLE_FONT_SIZE,
+    zeroIsDefault: true,
+    formatValue: formatDefaultablePixelValue,
   },
   {
     key: "accentFontSize",
@@ -1451,6 +1584,8 @@ const ARTICLE_STYLE_CONTROLS = [
     min: 0,
     max: 24,
     defaultValue: DEFAULT_ACCENT_FONT_SIZE,
+    zeroIsDefault: true,
+    formatValue: formatDefaultablePixelValue,
   },
   {
     key: "mindmapNodeWidth",
@@ -1852,6 +1987,16 @@ const BODY_ELEMENT_STYLE_FIELD_MAPPINGS = Object.freeze({
   spaceAfter: Object.freeze([["list", "spaceAfter"], ["callout", "spaceAfter"]]),
 });
 
+const GLOBAL_STYLE_CONTROL_ELEMENT_SOURCES = Object.freeze({
+  fontSize: Object.freeze({ groupId: "paragraph", fieldKey: "fontSize" }),
+  heading1Size: Object.freeze({ groupId: "heading1", fieldKey: "fontSize" }),
+  heading2Size: Object.freeze({ groupId: "heading2", fieldKey: "fontSize" }),
+  heading3Size: Object.freeze({ groupId: "heading3", fieldKey: "fontSize" }),
+  heading4Size: Object.freeze({ groupId: "heading4", fieldKey: "fontSize" }),
+  tableFontSize: Object.freeze({ groupId: "table", fieldKey: "fontSize" }),
+  accentFontSize: Object.freeze({ groupId: "label", fieldKey: "fontSize", transformValue: (nextValue) => nextValue + 1 }),
+});
+
 const CARD_LAYOUT_DEFAULTS = Object.freeze({
   width: 0,
   height: 0,
@@ -1874,9 +2019,9 @@ const MARGIN_NOTE_LAYOUT_DEFAULTS = Object.freeze({
   minHeight: 0,
 });
 const MARGIN_NOTE_LAYOUT_LIMITS = Object.freeze({
-  x: Object.freeze({ min: 0, max: 280, defaultValue: MARGIN_NOTE_LAYOUT_DEFAULTS.x }),
-  y: Object.freeze({ min: -960, max: 2400, defaultValue: MARGIN_NOTE_LAYOUT_DEFAULTS.y }),
-  width: Object.freeze({ min: 96, max: 360, defaultValue: MARGIN_NOTE_LAYOUT_DEFAULTS.width }),
+  x: Object.freeze({ min: -520, max: 680, defaultValue: MARGIN_NOTE_LAYOUT_DEFAULTS.x }),
+  y: Object.freeze({ min: -1600, max: 3200, defaultValue: MARGIN_NOTE_LAYOUT_DEFAULTS.y }),
+  width: Object.freeze({ min: 96, max: 560, defaultValue: MARGIN_NOTE_LAYOUT_DEFAULTS.width }),
   minHeight: Object.freeze({ min: 0, max: 960, defaultValue: MARGIN_NOTE_LAYOUT_DEFAULTS.minHeight }),
 });
 const MARGIN_NOTE_LAYOUT_MAX_ENTRIES = 320;
@@ -2132,19 +2277,25 @@ const EXPORT_STYLE_FALLBACK = `
 const PDF_EXPORT_API_URL = "/api/export-pdf";
 const PNG_ZIP_EXPORT_API_URL = "/api/export-png-zip";
 const MODE_REGISTRY_API_URL = "/api/v1/modes";
+const MARKDOWN_TEMPLATES_API_URL = "/api/v1/markdown-templates";
 const MARKDOWN_DOCUMENTS_API_URL = "/api/v1/markdown-documents";
-const PDF_EXPORT_REQUEST_TIMEOUT_MS = 120000;
+const PDF_EXPORT_REQUEST_TIMEOUT_MS = 180000;
 const PDF_EXPORT_STALL_HINT_MS = 15000;
 const PDF_INLINE_IMAGE_MAX_DIMENSION = 2200;
 const PDF_INLINE_IMAGE_JPEG_QUALITY = 0.86;
 const PDF_INLINE_IMAGE_OPTIMIZE_MIN_CHARS = 900000;
+const pdfInlineImageExportCache = new WeakMap();
 const LAYOUT_HISTORY_API_URL = "/api/layout-history";
 const ELEMENT_STYLE_PRESETS_API_URL = "/api/element-style-presets";
 const STUDY_NOTES_API_URL = "/api/generate-study-notes";
+const STATIC_ASSET_VERSION = "2026-05-19-footer-logo-v1";
 const PDF_IMPORT_MODULE_SRC = "vendor/pdfjs/pdf.min.mjs";
 const PDF_IMPORT_WORKER_SRC = "vendor/pdfjs/pdf.worker.min.mjs";
 const PDF_IMPORT_CMAP_URL = "vendor/pdfjs/cmaps/";
 const PDF_IMPORT_STANDARD_FONT_URL = "vendor/pdfjs/standard_fonts/";
+const KATEX_SCRIPT_SRC = withStaticAssetVersion("vendor/katex/katex.min.js");
+const KATEX_MHCHEM_SCRIPT_SRC = withStaticAssetVersion("vendor/katex/contrib/mhchem.min.js");
+const HTML2CANVAS_SCRIPT_SRC = withStaticAssetVersion("vendor/html2canvas.min.js");
 const PDF_IMPORT_MAX_BYTES = 80 * 1024 * 1024;
 const PDF_IMPORT_MAX_PAGES = 180;
 const PREVIEW_LOCATOR_FALLBACK_LIMIT = 18;
@@ -2160,6 +2311,16 @@ const EXAM_PREVIEW_HIGH_FILL_RATIO = 0.94;
 const EXAM_PREVIEW_SECTION_RECOMMENDATION_MIN_QUESTIONS = 6;
 const EXAM_PREVIEW_CONTINUATION_WARN_COUNT = 3;
 const EXAM_PREVIEW_PAGE_ISSUE_LIMIT = 2;
+const ASYNC_SCRIPT_LOADS = new Map();
+let katexLibraryPromise = null;
+let katexLibraryReady = false;
+let html2canvasLibraryPromise = null;
+let requestMathRendererRefresh = null;
+
+function withStaticAssetVersion(assetPath) {
+  const separator = assetPath.includes("?") ? "&" : "?";
+  return `${assetPath}${separator}v=${encodeURIComponent(STATIC_ASSET_VERSION)}`;
+}
 
 let cachedExportStyles = "";
 
@@ -2256,6 +2417,45 @@ function normalizeBackgroundName(value, fallback = "") {
   return String(value == null ? fallback : value).trim();
 }
 
+function normalizeFooterLogoCopy(value, maxLength, fallback = "") {
+  const normalized = String(value == null ? fallback : value).replace(/\s+/g, " ").trim();
+
+  if (!normalized) {
+    return fallback;
+  }
+
+  return normalized.length > maxLength ? `${normalized.slice(0, Math.max(1, maxLength - 1))}…` : normalized;
+}
+
+function resolveFooterLogoOptions(options = {}) {
+  let footerLogoText = normalizeFooterLogoCopy(options.footerLogoText, 40, "");
+  const footerLogoSubtext = normalizeFooterLogoCopy(options.footerLogoSubtext, 80, "");
+  const footerLogoImageSrc = normalizeBackgroundSource(options.footerLogoImageSrc, DEFAULT_FOOTER_LOGO_IMAGE_SRC);
+  const footerLogoImageName = footerLogoImageSrc
+    ? normalizeBackgroundName(options.footerLogoImageName, DEFAULT_FOOTER_LOGO_IMAGE_NAME)
+    : DEFAULT_FOOTER_LOGO_IMAGE_NAME;
+
+  if (!footerLogoText && !footerLogoSubtext && !footerLogoImageSrc) {
+    return {
+      footerLogoText: DEFAULT_FOOTER_LOGO_TEXT,
+      footerLogoSubtext: DEFAULT_FOOTER_LOGO_SUBTEXT,
+      footerLogoImageSrc: DEFAULT_FOOTER_LOGO_IMAGE_SRC,
+      footerLogoImageName: DEFAULT_FOOTER_LOGO_IMAGE_NAME,
+    };
+  }
+
+  if (!footerLogoText && !footerLogoImageSrc) {
+    footerLogoText = DEFAULT_FOOTER_LOGO_TEXT;
+  }
+
+  return {
+    footerLogoText,
+    footerLogoSubtext,
+    footerLogoImageSrc,
+    footerLogoImageName,
+  };
+}
+
 function clampLayoutHistoryText(value, maxLength, fallback = "") {
   const normalized = String(value == null ? fallback : value).replace(/\s+/g, " ").trim();
   if (!normalized) {
@@ -2307,6 +2507,16 @@ function sanitizeLayoutHistorySnapshot(snapshot = {}) {
   const safeBackgroundSrc = exportBackgroundSrc && exportBackgroundSrc.length <= MAX_PERSISTED_BACKGROUND_LENGTH
     ? exportBackgroundSrc
     : DEFAULT_EXPORT_BACKGROUND_SRC;
+  const footerLogoImageSrc = normalizeBackgroundSource(snapshot.footerLogoImageSrc, DEFAULT_FOOTER_LOGO_IMAGE_SRC);
+  const safeFooterLogoImageSrc = footerLogoImageSrc && footerLogoImageSrc.length <= MAX_PERSISTED_FOOTER_LOGO_LENGTH
+    ? footerLogoImageSrc
+    : DEFAULT_FOOTER_LOGO_IMAGE_SRC;
+  const footerLogoOptions = resolveFooterLogoOptions({
+    footerLogoText: snapshot.footerLogoText,
+    footerLogoSubtext: snapshot.footerLogoSubtext,
+    footerLogoImageSrc: safeFooterLogoImageSrc,
+    footerLogoImageName: snapshot.footerLogoImageName,
+  });
   const mode = sanitizeChoice(snapshot.mode, MODE_METADATA, DEFAULT_MODE);
   const layoutPresetByMode = normalizeLayoutPresetByMode(snapshot.layoutPresetByMode);
   const layoutPreset = isLayoutPresetForMode(snapshot.layoutPreset, mode)
@@ -2345,6 +2555,17 @@ function sanitizeLayoutHistorySnapshot(snapshot = {}) {
       QUESTION_ANSWER_LAYOUTS,
       DEFAULT_QUESTION_ANSWER_LAYOUT,
     ),
+    questionTwoColumn: normalizeBoolean(snapshot.questionTwoColumn, DEFAULT_QUESTION_TWO_COLUMN),
+    reciteDictationViewMode: sanitizeChoice(
+      snapshot.reciteDictationViewMode,
+      RECITE_DICTATION_VIEW_MODES,
+      DEFAULT_RECITE_DICTATION_VIEW_MODE,
+    ),
+    marginNotePlacementMode: sanitizeChoice(
+      snapshot.marginNotePlacementMode,
+      MARGIN_NOTE_PLACEMENT_MODES,
+      DEFAULT_MARGIN_NOTE_PLACEMENT_MODE,
+    ),
     layoutPreset,
     layoutPresetByMode,
     bodyFontFamily: sanitizeChoice(snapshot.bodyFontFamily, FONT_FAMILY_OPTIONS, DEFAULT_BODY_FONT_FAMILY),
@@ -2355,11 +2576,16 @@ function sanitizeLayoutHistorySnapshot(snapshot = {}) {
     tableLayouts: normalizeTableLayouts(snapshot.tableLayouts || {}),
     cardLayouts: normalizeCardLayouts(snapshot.cardLayouts || {}),
     cardOrder: normalizeCardOrder(snapshot.cardOrder || []),
+    cardOrderScope: sanitizeBlockToken(snapshot.cardOrderScope, ""),
     marginNoteLayouts: normalizeMarginNoteLayouts(snapshot.marginNoteLayouts || {}),
     examPageLayout,
     standardPageLayout,
     pageHeaderEnabled: normalizeBoolean(snapshot.pageHeaderEnabled, DEFAULT_PAGE_HEADER_ENABLED),
     pageHeaderText: String(snapshot.pageHeaderText == null ? DEFAULT_PAGE_HEADER_TEXT : snapshot.pageHeaderText),
+    footerLogoText: footerLogoOptions.footerLogoText,
+    footerLogoSubtext: footerLogoOptions.footerLogoSubtext,
+    footerLogoImageSrc: footerLogoOptions.footerLogoImageSrc,
+    footerLogoImageName: footerLogoOptions.footerLogoImageName,
     watermarkEnabled: normalizeBoolean(snapshot.watermarkEnabled, DEFAULT_WATERMARK_ENABLED),
     watermarkText: String(snapshot.watermarkText == null ? DEFAULT_WATERMARK_TEXT : snapshot.watermarkText),
     exportBackgroundSrc: safeBackgroundSrc,
@@ -2464,6 +2690,16 @@ function getExportBackgroundLabel(name, src) {
   return src ? "已上传背景" : "未上传";
 }
 
+function getFooterLogoImageLabel(name, src) {
+  const normalizedName = normalizeBackgroundName(name, "");
+
+  if (normalizedName) {
+    return normalizedName;
+  }
+
+  return src ? "已上传图片" : "未上传";
+}
+
 function persistExportBackgroundStorage(state) {
   if (typeof window === "undefined" || !window.localStorage) {
     return;
@@ -2482,6 +2718,30 @@ function persistExportBackgroundStorage(state) {
     try {
       window.localStorage.removeItem(STORAGE_KEYS.exportBackgroundSrc);
       window.localStorage.removeItem(STORAGE_KEYS.exportBackgroundName);
+    } catch (_nestedError) {
+      // Ignore storage failures in restricted browsers.
+    }
+  }
+}
+
+function persistFooterLogoStorage(state) {
+  if (typeof window === "undefined" || !window.localStorage) {
+    return;
+  }
+
+  try {
+    if (!state.footerLogoImageSrc || state.footerLogoImageSrc.length > MAX_PERSISTED_FOOTER_LOGO_LENGTH) {
+      window.localStorage.removeItem(STORAGE_KEYS.footerLogoImageSrc);
+      window.localStorage.removeItem(STORAGE_KEYS.footerLogoImageName);
+      return;
+    }
+
+    window.localStorage.setItem(STORAGE_KEYS.footerLogoImageSrc, state.footerLogoImageSrc);
+    window.localStorage.setItem(STORAGE_KEYS.footerLogoImageName, state.footerLogoImageName || "");
+  } catch (_error) {
+    try {
+      window.localStorage.removeItem(STORAGE_KEYS.footerLogoImageSrc);
+      window.localStorage.removeItem(STORAGE_KEYS.footerLogoImageName);
     } catch (_nestedError) {
       // Ignore storage failures in restricted browsers.
     }
@@ -2580,6 +2840,153 @@ function readFileAsArrayBuffer(file) {
     reader.onerror = () => reject(new Error("读取文件失败，请重试。"));
     reader.readAsArrayBuffer(file);
   });
+}
+
+function loadScriptAsset(src, options = {}) {
+  const test = typeof options.test === "function" ? options.test : null;
+  const errorMessage = String(options.errorMessage || "Script failed to load.");
+
+  if (test && test()) {
+    return Promise.resolve(test());
+  }
+
+  if (ASYNC_SCRIPT_LOADS.has(src)) {
+    return ASYNC_SCRIPT_LOADS.get(src);
+  }
+
+  if (typeof document === "undefined") {
+    return Promise.reject(new Error(errorMessage));
+  }
+
+  const promise = new Promise((resolve, reject) => {
+    const finalize = () => {
+      if (test && !test()) {
+        reject(new Error(errorMessage));
+        return;
+      }
+
+      resolve(test ? test() : true);
+    };
+    const resolvedSrc = typeof window !== "undefined"
+      ? new URL(src, window.location.href).href
+      : src;
+    const existingScript = Array.from(document.scripts).find((script) => {
+      try {
+        return script.src && new URL(script.src, window.location.href).href === resolvedSrc;
+      } catch (_error) {
+        return false;
+      }
+    });
+
+    if (existingScript) {
+      if (existingScript.dataset.loadState === "ready") {
+        finalize();
+        return;
+      }
+
+      const handleError = () => reject(new Error(errorMessage));
+      existingScript.addEventListener("load", finalize, { once: true });
+      existingScript.addEventListener("error", handleError, { once: true });
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = src;
+    script.async = true;
+    script.dataset.loadState = "loading";
+    script.addEventListener("load", () => {
+      script.dataset.loadState = "ready";
+      finalize();
+    }, { once: true });
+    script.addEventListener("error", () => {
+      script.dataset.loadState = "error";
+      reject(new Error(errorMessage));
+    }, { once: true });
+    (document.head || document.body || document.documentElement).appendChild(script);
+  });
+
+  ASYNC_SCRIPT_LOADS.set(src, promise);
+  promise.catch(() => {
+    if (ASYNC_SCRIPT_LOADS.get(src) === promise) {
+      ASYNC_SCRIPT_LOADS.delete(src);
+    }
+  });
+  return promise;
+}
+
+async function loadKatexLibrary() {
+  if (katexLibraryReady) {
+    return getKatexRenderer();
+  }
+
+  if (typeof window === "undefined") {
+    throw new Error("公式渲染库只能在浏览器中加载。");
+  }
+
+  if (!katexLibraryPromise) {
+    katexLibraryPromise = (async () => {
+      await loadScriptAsset(KATEX_SCRIPT_SRC, {
+        test: () => Boolean(window.katex && typeof window.katex.renderToString === "function"),
+        errorMessage: "公式渲染库加载失败，请刷新页面后重试。",
+      });
+      await loadScriptAsset(KATEX_MHCHEM_SCRIPT_SRC, {
+        errorMessage: "化学公式扩展加载失败，请刷新页面后重试。",
+      });
+
+      const renderer = getKatexRenderer();
+
+      if (!renderer || typeof renderer.renderToString !== "function") {
+        throw new Error("公式渲染库加载失败，请刷新页面后重试。");
+      }
+
+      katexLibraryReady = true;
+      return renderer;
+    })();
+    katexLibraryPromise.catch(() => {
+      katexLibraryPromise = null;
+      katexLibraryReady = false;
+    });
+  }
+
+  return katexLibraryPromise;
+}
+
+function scheduleKatexLibraryLoad() {
+  if (katexLibraryReady) {
+    return;
+  }
+
+  loadKatexLibrary()
+    .then(() => {
+      if (typeof requestMathRendererRefresh === "function") {
+        requestMathRendererRefresh();
+      }
+    })
+    .catch(() => {});
+}
+
+async function loadHtml2CanvasLibrary() {
+  const existingLibrary = typeof window !== "undefined" ? window.html2canvas : null;
+
+  if (typeof existingLibrary === "function") {
+    return existingLibrary;
+  }
+
+  if (typeof window === "undefined") {
+    throw new Error("PNG 导出库只能在浏览器中加载。");
+  }
+
+  if (!html2canvasLibraryPromise) {
+    html2canvasLibraryPromise = loadScriptAsset(HTML2CANVAS_SCRIPT_SRC, {
+      test: () => typeof window.html2canvas === "function",
+      errorMessage: "PNG 导出库加载失败，请刷新页面后重试。",
+    }).then(() => window.html2canvas);
+    html2canvasLibraryPromise.catch(() => {
+      html2canvasLibraryPromise = null;
+    });
+  }
+
+  return html2canvasLibraryPromise;
 }
 
 async function loadPdfJsLibrary() {
@@ -3745,6 +4152,104 @@ async function requestModeRegistry() {
   return normalizeModeRegistryEntries(entries);
 }
 
+function normalizeModeTemplateEntry(entry) {
+  if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+    return null;
+  }
+
+  const modeId = String(entry.modeId || entry.id || "").trim();
+
+  if (!/^[a-z][a-z0-9-]{0,63}$/.test(modeId)) {
+    return null;
+  }
+
+  const fallback = MODE_METADATA[modeId] || DEFAULT_MODE_METADATA[modeId] || DEFAULT_MODE_METADATA[DEFAULT_MODE];
+
+  return {
+    modeId,
+    modeName: String(entry.modeName || fallback?.name || fallback?.title || modeId).trim(),
+    modeTitle: String(entry.modeTitle || fallback?.title || fallback?.name || modeId).trim(),
+    renderMode: sanitizeChoice(entry.renderMode || fallback?.renderMode || modeId, DEFAULT_MODE_METADATA, "article"),
+    templateVersion: String(entry.templateVersion || fallback?.templateVersion || "").trim(),
+    syntaxVersion: String(entry.syntaxVersion || "").trim(),
+    updatedAt: String(entry.updatedAt || "").trim(),
+    syntax: String(entry.syntax || "").replace(/\r\n?/g, "\n").trim(),
+    modeTemplate: String(entry.modeTemplate || "").replace(/\r\n?/g, "\n").trim(),
+    template: String(entry.template || "").replace(/\r\n?/g, "\n").trim(),
+  };
+}
+
+function normalizeModeTemplateEntries(entries) {
+  const normalized = Array.isArray(entries)
+    ? entries.map(normalizeModeTemplateEntry).filter(Boolean)
+    : [];
+
+  return normalized.reduce((result, entry) => {
+    result[entry.modeId] = entry;
+    return result;
+  }, {});
+}
+
+async function requestModeTemplates() {
+  const response = await fetch(MARKDOWN_TEMPLATES_API_URL, {
+    method: "GET",
+    cache: "no-store",
+    headers: {
+      "Accept": "application/json",
+    },
+  });
+
+  let payload = null;
+
+  try {
+    payload = await response.json();
+  } catch (_error) {
+    // Ignore non-JSON error bodies.
+  }
+
+  if (!response.ok) {
+    const message = payload?.error?.message || payload?.error || `加载提示词失败，状态码 ${response.status}`;
+    throw new Error(message);
+  }
+
+  const entries = Array.isArray(payload?.data) ? payload.data : payload?.templates;
+  return normalizeModeTemplateEntries(entries);
+}
+
+async function requestModeTemplate(modeId) {
+  const resolvedModeId = sanitizeChoice(modeId, MODE_METADATA, DEFAULT_MODE);
+  const fallbackUrl = `/api/v1/modes/${encodeURIComponent(resolvedModeId)}/markdown-template`;
+  const requestUrl = MODE_METADATA[resolvedModeId]?.templateUrl || fallbackUrl;
+  const response = await fetch(requestUrl, {
+    method: "GET",
+    cache: "no-store",
+    headers: {
+      "Accept": "application/json",
+    },
+  });
+
+  let payload = null;
+
+  try {
+    payload = await response.json();
+  } catch (_error) {
+    // Ignore non-JSON error bodies.
+  }
+
+  if (!response.ok) {
+    const message = payload?.error?.message || payload?.error || `加载提示词失败，状态码 ${response.status}`;
+    throw new Error(message);
+  }
+
+  const entry = normalizeModeTemplateEntry(payload?.data || payload?.template || payload);
+
+  if (!entry) {
+    throw new Error("接口没有返回可用的提示词模板。");
+  }
+
+  return entry;
+}
+
 async function loadRemoteModeRegistry() {
   try {
     MODE_METADATA = await requestModeRegistry();
@@ -3754,6 +4259,37 @@ async function loadRemoteModeRegistry() {
   }
 
   return MODE_METADATA;
+}
+
+async function copyTextToClipboard(text) {
+  const value = String(text || "");
+
+  if (!value) {
+    throw new Error("没有可复制的提示词内容。");
+  }
+
+  if (navigator?.clipboard?.writeText) {
+    await navigator.clipboard.writeText(value);
+    return;
+  }
+
+  const helper = document.createElement("textarea");
+  helper.value = value;
+  helper.setAttribute("readonly", "readonly");
+  helper.style.position = "fixed";
+  helper.style.opacity = "0";
+  helper.style.pointerEvents = "none";
+  document.body.appendChild(helper);
+  helper.focus();
+  helper.select();
+
+  try {
+    if (!document.execCommand("copy")) {
+      throw new Error("当前浏览器不支持复制，请手动复制。");
+    }
+  } finally {
+    helper.remove();
+  }
 }
 
 function getModeDisplayName(modeId) {
@@ -3781,6 +4317,9 @@ function getSourceModeValue(valueOrOptions) {
 function getSourceModeAttributeValue(mode) {
   const sourceMode = sanitizeChoice(mode, MODE_METADATA, DEFAULT_MODE);
   const renderMode = getModeRenderMode(sourceMode);
+  if (sourceMode === MINDMAP_MODE) {
+    return MINDMAP_MODE;
+  }
   return renderMode === EXAM_MODE ? EXAM_MODE : sourceMode;
 }
 
@@ -3790,6 +4329,33 @@ function getLayoutPresetsForMode(mode) {
   if (renderMode === EXAM_MODE) {
     return MODE_LAYOUT_PRESETS[QUESTION_STYLE_MODE] || [];
   }
+  if (renderMode === DAILY_FOREIGN_PRESS_MODE) {
+    const ownPresets = MODE_LAYOUT_PRESETS[DAILY_FOREIGN_PRESS_MODE] || [];
+    const articlePresets = MODE_LAYOUT_PRESETS.article || [];
+    const seen = new Set();
+    return [...ownPresets, ...articlePresets].filter((preset) => {
+      if (!preset?.id || seen.has(preset.id)) {
+        return false;
+      }
+      seen.add(preset.id);
+      return true;
+    });
+  }
+  return MODE_LAYOUT_PRESETS[renderMode] || MODE_LAYOUT_PRESETS[DEFAULT_MODE] || [];
+}
+
+function getLayoutPresetPickerPresets(mode) {
+  const resolvedMode = sanitizeChoice(mode, MODE_METADATA, DEFAULT_MODE);
+  const renderMode = getModeRenderMode(resolvedMode);
+
+  if (renderMode === DAILY_FOREIGN_PRESS_MODE) {
+    return MODE_LAYOUT_PRESETS[DAILY_FOREIGN_PRESS_MODE] || [];
+  }
+
+  if (renderMode === EXAM_MODE) {
+    return MODE_LAYOUT_PRESETS[QUESTION_STYLE_MODE] || [];
+  }
+
   return MODE_LAYOUT_PRESETS[renderMode] || MODE_LAYOUT_PRESETS[DEFAULT_MODE] || [];
 }
 
@@ -3897,6 +4463,62 @@ function getKatexRenderer() {
   return null;
 }
 
+const MATH_BLANK_TOKEN_PATTERN = /\{\{blank:([^{}]+)\}\}/g;
+const MATH_BLANK_MIN_WIDTH_EM = 1.8;
+const MATH_BLANK_MAX_WIDTH_EM = 28;
+const MATH_BLANK_DEFAULT_WIDTH_EM = 2.4;
+
+function formatMathBlankWidth(value) {
+  return String(Number(value.toFixed(2)));
+}
+
+function getMathBlankLengthWidthEm(length) {
+  const match = String(length?.css || "").trim().match(/^(\d+(?:\.\d+)?)(ch|px|em|rem)$/);
+
+  if (!match) {
+    return null;
+  }
+
+  const value = Number(match[1]);
+  const unit = match[2];
+  let width = value;
+
+  if (unit === "ch") {
+    width = value * 0.62;
+  } else if (unit === "px") {
+    width = value / 16;
+  }
+
+  return clampNumber(width, MATH_BLANK_MIN_WIDTH_EM, MATH_BLANK_MAX_WIDTH_EM, MATH_BLANK_DEFAULT_WIDTH_EM);
+}
+
+function estimateMathBlankWidthEm(content) {
+  const text = decodeHtmlEntities(String(content || "")).replace(/\s+/g, " ").trim();
+  let width = 0;
+
+  Array.from(text).forEach((char) => {
+    if (/\s/.test(char)) {
+      width += 0.4;
+    } else if (/[\u0000-\u007f]/.test(char)) {
+      width += 0.62;
+    } else {
+      width += 1;
+    }
+  });
+
+  return clampNumber(width || MATH_BLANK_DEFAULT_WIDTH_EM, MATH_BLANK_MIN_WIDTH_EM, MATH_BLANK_MAX_WIDTH_EM, MATH_BLANK_DEFAULT_WIDTH_EM);
+}
+
+function renderMathBlankPlaceholder(content) {
+  const blank = parseBlankInlineContent(content);
+  const width = getMathBlankLengthWidthEm(blank.length) || estimateMathBlankWidthEm(blank.content);
+  return `{\\underline{\\hspace{${formatMathBlankWidth(width)}em}}}`;
+}
+
+function normalizeMathRenderSource(source) {
+  return String(source || "").replace(MATH_BLANK_TOKEN_PATTERN, (_match, content) => renderMathBlankPlaceholder(content));
+}
+
 function renderMathContent(source, displayMode = false) {
   const latex = String(source || "").trim();
 
@@ -3907,7 +4529,7 @@ function renderMathContent(source, displayMode = false) {
   const renderer = getKatexRenderer();
   if (renderer && typeof renderer.renderToString === "function") {
     try {
-      return renderer.renderToString(latex, {
+      return renderer.renderToString(normalizeMathRenderSource(latex), {
         displayMode: Boolean(displayMode),
         throwOnError: false,
         strict: "ignore",
@@ -3918,6 +4540,7 @@ function renderMathContent(source, displayMode = false) {
     }
   }
 
+  scheduleKatexLibraryLoad();
   return `<code class="math-source">${escapeHtml(latex)}</code>`;
 }
 
@@ -4046,6 +4669,26 @@ function readLatexCommandGroup(source, startIndex, commandName) {
   };
 }
 
+function canRenderPaddedInlineMath(source) {
+  return /\\[A-Za-z]+|[_^{}=<>+\-*/]/.test(String(source || ""));
+}
+
+function shouldRenderBracketedInlineMath(source) {
+  const latex = String(source || "").trim();
+
+  if (!latex) {
+    return false;
+  }
+
+  if (canRenderPaddedInlineMath(latex)) {
+    return true;
+  }
+
+  return /^\\[A-Za-z]+$/.test(latex)
+    || /^[a-z]\d*$/.test(latex)
+    || /^[-+]?\d+(?:\.\d+)?$/.test(latex);
+}
+
 function tokenizeInlineMath(source, mathTokens) {
   let output = "";
   let index = 0;
@@ -4069,7 +4712,7 @@ function tokenizeInlineMath(source, mathTokens) {
       const endIndex = findUnescapedDelimiter(source, "\\]", index + 2);
       if (endIndex !== -1) {
         const latex = source.slice(index + 2, endIndex).trim();
-        if (latex) {
+        if (shouldRenderBracketedInlineMath(latex)) {
           const token = `${INLINE_MATH_PLACEHOLDER_PREFIX}${mathTokens.length}%%`;
           mathTokens.push(renderMathInline(latex));
           output += token;
@@ -4092,19 +4735,19 @@ function tokenizeInlineMath(source, mathTokens) {
     }
 
     if (source[index] === "$" && source[index + 1] !== "$" && !isEscapedAt(source, index)) {
-      const nextChar = source[index + 1] || "";
-      if (nextChar && !/\s/.test(nextChar)) {
-        const endIndex = findUnescapedDelimiter(source, "$", index + 1);
-        const previousChar = endIndex > index ? source[endIndex - 1] : "";
-        if (endIndex !== -1 && previousChar && !/\s/.test(previousChar)) {
-          const latex = source.slice(index + 1, endIndex).trim();
-          if (latex) {
-            const token = `${INLINE_MATH_PLACEHOLDER_PREFIX}${mathTokens.length}%%`;
-            mathTokens.push(renderMathInline(latex));
-            output += token;
-            index = endIndex + 1;
-            continue;
-          }
+      const endIndex = findUnescapedDelimiter(source, "$", index + 1);
+      if (endIndex !== -1) {
+        const rawLatex = source.slice(index + 1, endIndex);
+        const latex = rawLatex.trim();
+        const firstChar = rawLatex[0] || "";
+        const lastChar = rawLatex[rawLatex.length - 1] || "";
+        const hasTightDelimiters = Boolean(firstChar && lastChar && !/\s/.test(firstChar) && !/\s/.test(lastChar));
+        if (latex && (hasTightDelimiters || canRenderPaddedInlineMath(latex))) {
+          const token = `${INLINE_MATH_PLACEHOLDER_PREFIX}${mathTokens.length}%%`;
+          mathTokens.push(renderMathInline(latex));
+          output += token;
+          index = endIndex + 1;
+          continue;
         }
       }
     }
@@ -4121,7 +4764,10 @@ function getDisplayMathFence(trimmed) {
     return { open: "$$", close: "$$" };
   }
 
-  if (trimmed.startsWith("\\[")) {
+  // Treat \[...\] as display math only when it is a standalone fence or
+  // a single-line fenced formula. This avoids misreading option labels like
+  // \[A\] followed by prose as a block formula opener.
+  if (trimmed === "\\[" || (trimmed.startsWith("\\[") && trimmed.endsWith("\\]"))) {
     return { open: "\\[", close: "\\]" };
   }
 
@@ -4435,6 +5081,66 @@ function extractLeadingBlockDirectives(text) {
   };
 }
 
+const STRUCTURED_FIELD_LABELS = Object.freeze([
+  "栏目",
+  "来源",
+  "作者",
+  "日期",
+  "难度",
+  "阅读时间",
+  "背景",
+  "提示",
+  "原文",
+  "重点词",
+  "词注",
+  "边注",
+  "翻译",
+  "原句",
+  "拆解",
+  "句法",
+  "难点",
+  "表达",
+  "用法",
+  "迁移",
+  "仿写",
+  "练习",
+  "释义",
+  "观点",
+  "复盘",
+]);
+
+function stripLeadingStrongLabelMarkup(text) {
+  return String(text || "")
+    .replace(/^<(?:strong|b)>\s*([^<]+?)\s*[:：]?\s*<\/(?:strong|b)>\s*/i, "$1：")
+    .replace(/^\*\*\s*([^*]+?)\s*\*\*\s*/i, "$1 ")
+    .replace(/^__\s*([^_]+?)\s*__\s*/i, "$1 ");
+}
+
+function startsStructuredFieldLabel(text) {
+  const normalized = stripLeadingStrongLabelMarkup(String(text || "")).trim();
+  if (!normalized) {
+    return false;
+  }
+
+  const pattern = `^(?:${STRUCTURED_FIELD_LABELS.map(escapePatternToken).join("|")})(?:[:：])`;
+  return new RegExp(pattern).test(normalized);
+}
+
+function startsParagraphSectionLabel(text) {
+  const normalized = stripLeadingStrongLabelMarkup(String(text || "")).trim();
+  if (!normalized) {
+    return false;
+  }
+
+  return /^第[一二三四五六七八九十百千万\d]+段\s*(?:[（(][^）)]*[）)])?\s*[:：]/.test(normalized);
+}
+
+function getStructuredFieldLabel(text) {
+  const normalized = stripLeadingStrongLabelMarkup(String(text || "")).trim();
+  const match = normalized.match(/^([^:：]+)(?:[:：])/);
+  return match ? match[1].trim() : "";
+}
+
 function shouldBreakListContinuation(lines, index, baseIndent) {
   const raw = String(lines[index] || "");
 
@@ -4449,6 +5155,10 @@ function shouldBreakListContinuation(lines, index, baseIndent) {
     return false;
   }
 
+  if (startsStructuredFieldLabel(text) || startsParagraphSectionLabel(text)) {
+    return true;
+  }
+
   const nextRaw = String(lines[index + 1] || "");
 
   if (!nextRaw.trim() || getIndent(nextRaw) !== baseIndent || !getListMatch(nextRaw)) {
@@ -4459,6 +5169,7 @@ function shouldBreakListContinuation(lines, index, baseIndent) {
 }
 
 function createMarkdownRenderContext(options = {}) {
+  const sourceMode = sanitizeChoice(options.sourceMode ?? options.mode, MODE_METADATA, DEFAULT_MODE);
   return {
     tableSignatureCounts: options.tableSignatureCounts || Object.create(null),
     blockTracker: options.blockTracker || {
@@ -4466,6 +5177,7 @@ function createMarkdownRenderContext(options = {}) {
       ids: Object.create(null),
     },
     lineOffset: Number.isFinite(Number(options.lineOffset)) ? Number(options.lineOffset) : 0,
+    sourceMode,
   };
 }
 
@@ -4493,6 +5205,8 @@ function normalizeMarkdownRenderContext(context = {}) {
     context.lineOffset = 0;
   }
 
+  context.sourceMode = sanitizeChoice(context.sourceMode ?? context.mode, MODE_METADATA, DEFAULT_MODE);
+
   return context;
 }
 
@@ -4502,6 +5216,7 @@ function createChildRenderContext(context, lineOffset) {
     tableSignatureCounts: parent.tableSignatureCounts,
     blockTracker: parent.blockTracker,
     lineOffset: Number.isFinite(Number(lineOffset)) ? Number(lineOffset) : parent.lineOffset,
+    sourceMode: parent.sourceMode,
   };
 }
 
@@ -4845,6 +5560,25 @@ function clampNumber(value, min, max, fallback) {
   return Math.min(max, Math.max(min, number));
 }
 
+function getEffectiveNumericControlValue(control, value) {
+  const normalizedValue = clampNumber(value, control.min, control.max, control.defaultValue);
+  return control.zeroIsDefault && normalizedValue <= 0 ? control.defaultValue : normalizedValue;
+}
+
+function getControlConfigByKey(controlKey) {
+  return [
+    ...ARTICLE_STYLE_CONTROLS,
+    ...ARTICLE_PARAGRAPH_CONTROLS,
+    ...HEADING_LINE_HEIGHT_CONTROLS,
+    ...HEADING_SPACE_CONTROLS,
+  ].find((control) => control.key === controlKey) || null;
+}
+
+function getEffectiveGlobalControlValue(controlKey, value) {
+  const control = getControlConfigByKey(controlKey);
+  return control ? getEffectiveNumericControlValue(control, value) : value;
+}
+
 function migrateLegacyCompactValue(rawValue, legacyValue, nextValue) {
   if (rawValue == null) {
     return rawValue;
@@ -4933,7 +5667,7 @@ function getElementStyleSourceValue(source, groupId, field) {
   }
 
   const mappedKey = topLevelMappings[groupId]?.[field.key];
-  return mappedKey && source[mappedKey] != null ? source[mappedKey] : field.defaultValue;
+  return mappedKey && source[mappedKey] != null ? getEffectiveGlobalControlValue(mappedKey, source[mappedKey]) : field.defaultValue;
 }
 
 function getElementStyleDefaults(source = {}) {
@@ -5138,13 +5872,25 @@ function applyElementStyleProperties(target, elementStyles) {
 
 function syncElementStylesFromGlobalControl(elementStyles, controlKey, value) {
   const nextStyles = normalizeElementStyles(elementStyles);
+  const effectiveValue = getEffectiveGlobalControlValue(controlKey, value);
   const mappings = {
-    fontSize: [["paragraph", "fontSize"], ["list", "fontSize"], ["callout", "fontSize"]],
+    fontSize: [
+      ["paragraph", "fontSize"],
+      ["list", "fontSize"],
+      ["callout", "fontSize"],
+      ["image", "captionFontSize", (nextValue) => nextValue - 1],
+      ["code", "fontSize", (nextValue) => nextValue - 1],
+      ["mindmap", "nodeFontSize", (nextValue) => nextValue - 1],
+    ],
     heading1Size: [["heading1", "fontSize"]],
     heading2Size: [["heading2", "fontSize"]],
     heading3Size: [["heading3", "fontSize"]],
     heading4Size: [["heading4", "fontSize"]],
     tableFontSize: [["table", "fontSize"]],
+    accentFontSize: [
+      ["label", "fontSize", (nextValue) => nextValue - 1],
+      ["question", "labelFontSize", (nextValue) => nextValue - 1],
+    ],
     lineHeight: [["paragraph", "lineHeight"], ["list", "lineHeight"], ["callout", "lineHeight"]],
     paragraphSpacing: [["paragraph", "spaceAfter"], ["list", "spaceAfter"], ["callout", "spaceAfter"], ["table", "spaceAfter"], ["card", "spaceAfter"]],
     blockInnerSpacing: [["card", "gap"]],
@@ -5159,13 +5905,14 @@ function syncElementStylesFromGlobalControl(elementStyles, controlKey, value) {
     headingSpaceH4: [["heading4", "spaceBefore"]],
   };
 
-  (mappings[controlKey] || []).forEach(([groupId, fieldKey]) => {
+  (mappings[controlKey] || []).forEach(([groupId, fieldKey, transformValue]) => {
     const field = getElementStyleField(groupId, fieldKey);
     if (!field) {
       return;
     }
 
-    nextStyles[groupId][fieldKey] = clampNumber(value, field.min, field.max, field.defaultValue);
+    const nextValue = typeof transformValue === "function" ? transformValue(effectiveValue) : effectiveValue;
+    nextStyles[groupId][fieldKey] = clampNumber(nextValue, field.min, field.max, field.defaultValue);
   });
 
   return nextStyles;
@@ -5184,6 +5931,39 @@ function syncBodyElementStylePeers(elementStyles, fieldKey, value) {
   });
 
   return elementStyles;
+}
+
+function syncGlobalStyleControlsFromElementStyles(target) {
+  if (!target) {
+    return target;
+  }
+
+  const normalizedStyles = normalizeElementStyles(target.elementStyles);
+
+  Object.entries(GLOBAL_STYLE_CONTROL_ELEMENT_SOURCES).forEach(([controlKey, source]) => {
+    const control = getControlConfigByKey(controlKey);
+    const field = getElementStyleField(source.groupId, source.fieldKey);
+    const rawValue = normalizedStyles[source.groupId]?.[source.fieldKey];
+
+    if (!control || !field || rawValue == null) {
+      return;
+    }
+
+    const normalizedValue = normalizeElementStyleFieldValue(field, rawValue);
+    const nextValue = typeof source.transformValue === "function"
+      ? source.transformValue(normalizedValue)
+      : normalizedValue;
+
+    target[controlKey] = clampNumber(nextValue, control.min, control.max, control.defaultValue);
+  });
+
+  return target;
+}
+
+function isGlobalStyleControlElementSource(groupId, fieldKey = "") {
+  return Object.values(GLOBAL_STYLE_CONTROL_ELEMENT_SOURCES).some((source) => (
+    source.groupId === groupId && (!fieldKey || source.fieldKey === fieldKey)
+  ));
 }
 
 function normalizeMarginNoteLayoutEntry(rawValue = {}) {
@@ -5341,6 +6121,36 @@ function normalizeCardOrder(rawValue) {
       return true;
     })
     .slice(0, CARD_LAYOUT_MAX_ENTRIES);
+}
+
+function buildCardOrderScope(root, mode = "") {
+  const keys = getCardLayoutTargets(root)
+    .map((card) => {
+      const key = getCardLayoutKey(card);
+      if (!key) {
+        return "";
+      }
+
+      const sourceRange = card.dataset?.mdSourceRange
+        || card.querySelector?.("[data-md-source-range]")?.dataset?.mdSourceRange
+        || "";
+      const text = String(card.textContent || "")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 240);
+
+      return `${key}:${sourceRange}:${createTextIdentityToken(text)}`;
+    })
+    .filter(Boolean);
+
+  if (!keys.length) {
+    return "";
+  }
+
+  return hashStableToken([
+    sanitizeBlockToken(mode, "card"),
+    ...keys,
+  ].join("|"));
 }
 
 function setCardLayoutEntry(cardLayouts, cardKey, patch) {
@@ -5568,6 +6378,10 @@ function formatLineHeight(value) {
 
 function formatPixelValue(value) {
   return `${Math.round(Number(value) || 0)} px`;
+}
+
+function formatDefaultablePixelValue(value) {
+  return Number(value) <= 0 ? "默认" : formatPixelValue(value);
 }
 
 function formatDecimalPixelValue(value) {
@@ -6109,6 +6923,17 @@ function resolveArticleOptions(options = {}) {
       QUESTION_ANSWER_LAYOUTS,
       DEFAULT_QUESTION_ANSWER_LAYOUT,
     ),
+    questionTwoColumn: normalizeBoolean(options.questionTwoColumn, DEFAULT_QUESTION_TWO_COLUMN),
+    marginNotePlacementMode: sanitizeChoice(
+      options.marginNotePlacementMode,
+      MARGIN_NOTE_PLACEMENT_MODES,
+      DEFAULT_MARGIN_NOTE_PLACEMENT_MODE,
+    ),
+    reciteDictationViewMode: sanitizeChoice(
+      options.reciteDictationViewMode,
+      RECITE_DICTATION_VIEW_MODES,
+      DEFAULT_RECITE_DICTATION_VIEW_MODE,
+    ),
     layoutPreset: sanitizeLayoutPresetForMode(options.layoutPreset, sourceMode),
     bodyFontFamily: sanitizeChoice(options.bodyFontFamily, FONT_FAMILY_OPTIONS, DEFAULT_BODY_FONT_FAMILY),
     headingFontFamily: sanitizeChoice(options.headingFontFamily, FONT_FAMILY_OPTIONS, DEFAULT_HEADING_FONT_FAMILY),
@@ -6118,7 +6943,7 @@ function resolveArticleOptions(options = {}) {
   };
 
   ARTICLE_STYLE_CONTROLS.forEach((control) => {
-    resolved[control.key] = clampNumber(options[control.key], control.min, control.max, control.defaultValue);
+    resolved[control.key] = getEffectiveNumericControlValue(control, options[control.key]);
   });
   ARTICLE_PARAGRAPH_CONTROLS.forEach((control) => {
     resolved[control.key] = clampNumber(options[control.key], control.min, control.max, control.defaultValue);
@@ -6134,6 +6959,7 @@ function resolveArticleOptions(options = {}) {
   resolved.elementStyles = resolveElementStyles(options, resolved);
   resolved.cardLayouts = normalizeCardLayouts(options.cardLayouts);
   resolved.cardOrder = normalizeCardOrder(options.cardOrder);
+  resolved.cardOrderScope = sanitizeBlockToken(options.cardOrderScope, "");
   return resolved;
 }
 
@@ -6168,6 +6994,9 @@ function applyArticleStyleProperties(target, options, articleWidth) {
   target.dataset.sourceMode = resolved.sourceModeAttribute;
   target.dataset.layoutPreset = resolved.layoutPreset;
   target.dataset.questionAnswerLayout = resolved.questionAnswerLayout;
+  target.dataset.questionTwoColumn = String(resolved.questionTwoColumn);
+  target.dataset.marginNotePlacementMode = resolved.marginNotePlacementMode;
+  target.dataset.reciteDictationViewMode = resolved.reciteDictationViewMode;
 
   ARTICLE_STYLE_CONTROLS.forEach((control) => {
     target.style.setProperty(control.cssVar, `${resolved[control.key]}px`);
@@ -6204,6 +7033,9 @@ function getArticleExportOptions(state) {
     theme: state.theme,
     mode: state.mode,
     questionAnswerLayout: state.questionAnswerLayout,
+    questionTwoColumn: state.questionTwoColumn,
+    marginNotePlacementMode: state.marginNotePlacementMode,
+    reciteDictationViewMode: state.reciteDictationViewMode,
     layoutPreset: state.layoutPreset,
     bodyFontFamily: state.bodyFontFamily,
     headingFontFamily: state.headingFontFamily,
@@ -6213,6 +7045,7 @@ function getArticleExportOptions(state) {
     elementStyles: normalizeElementStyles(state.elementStyles),
     cardLayouts: normalizeCardLayouts(state.cardLayouts),
     cardOrder: normalizeCardOrder(state.cardOrder),
+    cardOrderScope: sanitizeBlockToken(state.cardOrderScope, ""),
   };
 
   ARTICLE_STYLE_CONTROLS.forEach((control) => {
@@ -6235,6 +7068,10 @@ function isQuestionLikeMode(mode) {
   const resolvedMode = sanitizeChoice(mode, MODE_METADATA, DEFAULT_MODE);
   const renderMode = getModeRenderMode(resolvedMode);
   return renderMode === QUESTION_STYLE_MODE || renderMode === EXAM_MODE;
+}
+
+function isMindmapSourceMode(mode) {
+  return sanitizeChoice(mode, MODE_METADATA, DEFAULT_MODE) === MINDMAP_MODE;
 }
 
 function getRenderMode(mode) {
@@ -6305,6 +7142,17 @@ function buildStandardPageLayout(source = {}) {
   };
 }
 
+function buildMindmapCanvasLayout(source = {}) {
+  return {
+    pageWidth: MINDMAP_CANVAS_LAYOUT_DEFAULTS.pageWidth,
+    pageHeight: MINDMAP_CANVAS_LAYOUT_DEFAULTS.pageHeight,
+    pageMarginTop: clampNumber(source.pageMarginTop, 0, 36, MINDMAP_CANVAS_LAYOUT_DEFAULTS.pageMarginTop),
+    pageMarginRight: clampNumber(source.pageMarginRight, 0, 32, MINDMAP_CANVAS_LAYOUT_DEFAULTS.pageMarginRight),
+    pageMarginBottom: clampNumber(source.pageMarginBottom, 0, 36, MINDMAP_CANVAS_LAYOUT_DEFAULTS.pageMarginBottom),
+    pageMarginLeft: clampNumber(source.pageMarginLeft, 0, 32, MINDMAP_CANVAS_LAYOUT_DEFAULTS.pageMarginLeft),
+  };
+}
+
 function isA3LikePageLayout(source = {}) {
   const pageWidth = Number(source.pageWidth);
   const pageHeight = Number(source.pageHeight);
@@ -6347,6 +7195,8 @@ function buildStoredStandardPageLayout(source = {}, storageVersion = PAGE_LAYOUT
 }
 
 function resolvePageOptions(options = {}) {
+  const footerLogoOptions = resolveFooterLogoOptions(options);
+
   return {
     pageWidth: clampNumber(options.pageWidth, 148, 420, DEFAULT_PAGE_WIDTH),
     pageHeight: clampNumber(options.pageHeight, 210, 420, DEFAULT_PAGE_HEIGHT),
@@ -6356,6 +7206,10 @@ function resolvePageOptions(options = {}) {
     pageMarginLeft: clampNumber(options.pageMarginLeft, 0, 32, DEFAULT_PAGE_MARGIN_LEFT),
     pageHeaderEnabled: normalizeBoolean(options.pageHeaderEnabled, DEFAULT_PAGE_HEADER_ENABLED),
     pageHeaderText: String(options.pageHeaderText == null ? DEFAULT_PAGE_HEADER_TEXT : options.pageHeaderText).trim(),
+    footerLogoText: footerLogoOptions.footerLogoText,
+    footerLogoSubtext: footerLogoOptions.footerLogoSubtext,
+    footerLogoImageSrc: footerLogoOptions.footerLogoImageSrc,
+    footerLogoImageName: footerLogoOptions.footerLogoImageName,
     watermarkEnabled: normalizeBoolean(options.watermarkEnabled, DEFAULT_WATERMARK_ENABLED),
     watermarkText: String(options.watermarkText == null ? DEFAULT_WATERMARK_TEXT : options.watermarkText).trim(),
     watermarkOpacity: clampNumber(options.watermarkOpacity, 0, 0.24, DEFAULT_WATERMARK_OPACITY),
@@ -6380,6 +7234,10 @@ function getPageLayoutOptions(state) {
     pageMarginLeft: state.pageMarginLeft,
     pageHeaderEnabled: state.pageHeaderEnabled,
     pageHeaderText: state.pageHeaderText,
+    footerLogoText: state.footerLogoText,
+    footerLogoSubtext: state.footerLogoSubtext,
+    footerLogoImageSrc: state.footerLogoImageSrc,
+    footerLogoImageName: state.footerLogoImageName,
     watermarkEnabled: state.watermarkEnabled,
     watermarkText: state.watermarkText,
     watermarkOpacity: state.watermarkOpacity,
@@ -7658,6 +8516,49 @@ function decoratePageHeaderShell(header, family, headerText, pageLabel) {
   }
 }
 
+function applyPageFooterBranding(footer, options = {}) {
+  if (!footer) {
+    return;
+  }
+
+  const resolved = resolveFooterLogoOptions(options);
+  const logoCard = document.createElement("div");
+  const title = document.createElement("span");
+
+  footer.replaceChildren();
+  footer.dataset.hasCustomLogoImage = String(Boolean(resolved.footerLogoImageSrc));
+
+  logoCard.className = "page-sheet-footer-logo-card";
+  logoCard.dataset.hasImage = String(Boolean(resolved.footerLogoImageSrc));
+
+  if (resolved.footerLogoImageSrc) {
+    const logoMark = document.createElement("span");
+    const logoImage = document.createElement("img");
+
+    logoMark.className = "page-sheet-footer-logo-mark";
+    logoImage.src = resolved.footerLogoImageSrc;
+    logoImage.alt = "";
+    logoImage.decoding = "async";
+    logoMark.appendChild(logoImage);
+    logoCard.appendChild(logoMark);
+  }
+
+  if (resolved.footerLogoText) {
+    title.className = "page-sheet-footer-logo-title";
+    title.textContent = resolved.footerLogoText;
+    logoCard.appendChild(title);
+  }
+
+  footer.appendChild(logoCard);
+
+  if (resolved.footerLogoSubtext) {
+    const subtitle = document.createElement("div");
+    subtitle.className = "page-sheet-footer-subtitle";
+    subtitle.textContent = resolved.footerLogoSubtext;
+    footer.appendChild(subtitle);
+  }
+}
+
 function createPaginatedPage(options, pageNumber, documentTitle) {
   const resolved = getResolvedDocumentOptions(options);
   const sourceMode = getSourceModeValue(options);
@@ -7671,6 +8572,8 @@ function createPaginatedPage(options, pageNumber, documentTitle) {
   page.className = "page-sheet";
   page.dataset.pageNumber = String(pageNumber);
   page.dataset.sourceMode = sourceModeAttribute;
+  page.dataset.questionTwoColumn = String(resolved.questionTwoColumn);
+  page.dataset.reciteDictationViewMode = resolved.reciteDictationViewMode;
   page.dataset.layoutPreset = resolved.layoutPreset;
   page.dataset.layoutFamily = getLayoutPresetFamilyKey(resolved.layoutPreset);
   applyPageShellStyleProperties(page, resolved);
@@ -7686,7 +8589,9 @@ function createPaginatedPage(options, pageNumber, documentTitle) {
 
   frame.className = "page-sheet-frame";
   footer.className = "page-sheet-footer";
+  footer.dataset.serializationSkip = "true";
   footer.setAttribute("aria-hidden", "true");
+  applyPageFooterBranding(footer, resolved);
 
   if (resolved.pageHeaderEnabled) {
     const header = document.createElement("header");
@@ -7705,6 +8610,10 @@ function createPaginatedPage(options, pageNumber, documentTitle) {
   }
 
   body.className = "page-sheet-body";
+  body.dataset.mode = resolved.mode;
+  body.dataset.sourceMode = sourceModeAttribute;
+  body.dataset.reciteDictationViewMode = resolved.reciteDictationViewMode;
+  body.dataset.questionTwoColumn = String(resolved.questionTwoColumn);
   article.className = "article-canvas page-sheet-article";
   article.dataset.mode = resolved.mode;
   article.dataset.sourceMode = sourceModeAttribute;
@@ -7731,6 +8640,8 @@ function getPaginatedArticleHeightLimit(pageContext, fallbackPx) {
 
   const pageRect = pageContext.page.getBoundingClientRect();
   const articleRect = pageContext.article.getBoundingClientRect();
+  const body = pageContext.page.querySelector?.(":scope > .page-sheet-frame > .page-sheet-body") || null;
+  const bodyRect = body?.getBoundingClientRect?.() || null;
   const resolved = pageContext.resolved || {};
   const pageHeightPx = mmToPx(resolved.pageHeight || DEFAULT_PAGE_HEIGHT);
   const bottomMarginPx = mmToPx(resolved.pageMarginBottom || DEFAULT_PAGE_MARGIN_BOTTOM);
@@ -7740,12 +8651,44 @@ function getPaginatedArticleHeightLimit(pageContext, fallbackPx) {
     ? Math.max(0, footerLogoBottomPx + PAGE_FOOTER_LOGO_HEIGHT_PX + PAGE_FOOTER_LOGO_GAP_PX - bottomMarginPx)
     : 0;
   const measuredLimit = pageContentBottom - articleRect.top - PAGE_LAYOUT_SAFETY_PX - footerLogoReservePx;
+  const bodyLimit = bodyRect
+    ? bodyRect.bottom - articleRect.top - PAGE_LAYOUT_SAFETY_PX
+    : measuredLimit;
+  const effectiveLimit = Math.min(measuredLimit, bodyLimit);
 
-  if (!Number.isFinite(measuredLimit) || measuredLimit <= 0) {
+  if (!Number.isFinite(effectiveLimit) || effectiveLimit <= 0) {
     return fallbackPx;
   }
 
-  return Math.max(1, measuredLimit);
+  return Math.max(1, effectiveLimit);
+}
+
+function getPaginatedArticleContentHeight(article) {
+  if (!article) {
+    return 0;
+  }
+
+  const articleRect = article.getBoundingClientRect?.();
+  const rectHeight = articleRect?.height || 0;
+
+  if (!articleRect || !article.children?.length) {
+    return rectHeight || article.scrollHeight || 0;
+  }
+
+  const childHeights = Array.from(article.children || []).map((child) => {
+    const childRect = child.getBoundingClientRect?.();
+
+    if (!childRect) {
+      return 0;
+    }
+
+    const childStyle = window.getComputedStyle ? window.getComputedStyle(child) : null;
+    const marginBottom = Number.parseFloat(childStyle?.marginBottom || "0") || 0;
+    return Math.max(0, childRect.bottom - articleRect.top + marginBottom);
+  });
+  const measuredChildrenHeight = childHeights.length ? Math.max(...childHeights) : 0;
+
+  return Math.max(rectHeight, measuredChildrenHeight);
 }
 
 function shouldUseExamColumnPagination(sourceRoot, options = {}) {
@@ -7755,6 +8698,57 @@ function shouldUseExamColumnPagination(sourceRoot, options = {}) {
     isModeRenderedAs(sourceMode, EXAM_MODE)
     && sourceRoot?.classList?.contains("question-body-layout")
   );
+}
+
+function shouldUseInfiniteMindmapCanvas(options = {}) {
+  return isMindmapSourceMode(getSourceModeValue(options));
+}
+
+function buildInfiniteMindmapPreview(sourceRoot, options = {}, documentTitle = "") {
+  const resolved = getResolvedDocumentOptions({
+    ...options,
+    ...buildMindmapCanvasLayout(options),
+    pageHeaderEnabled: false,
+  });
+  const sourceModeAttribute = getSourceModeAttributeValue(MINDMAP_MODE);
+  const pageMetrics = getPageMetrics(resolved);
+  const preview = document.createElement("div");
+  const pageContext = createPaginatedPage(resolved, 1, documentTitle);
+  const sourceClassNames = sourceRoot?.classList ? Array.from(sourceRoot.classList) : [];
+
+  preview.className = "live-preview-canvas page-preview infinite-mindmap-preview";
+  preview.dataset.mode = resolved.mode;
+  preview.dataset.sourceMode = sourceModeAttribute;
+  preview.dataset.layoutPreset = resolved.layoutPreset;
+  preview.dataset.questionAnswerLayout = resolved.questionAnswerLayout;
+  preview.dataset.reciteDictationViewMode = resolved.reciteDictationViewMode;
+  preview.dataset.canvasMode = "infinite";
+  applyPageBackgroundStyleProperties(preview, resolved);
+
+  pageContext.page.classList.add("infinite-canvas-sheet");
+  pageContext.page.dataset.canvasMode = "infinite";
+  pageContext.page.dataset.sourceMode = sourceModeAttribute;
+  pageContext.article.classList.add(...sourceClassNames.filter((className) => (
+    className !== "article-canvas"
+    && className !== "article-measure-canvas"
+  )));
+  pageContext.article.dataset.sourceMode = sourceModeAttribute;
+  pageContext.article.dataset.marginNoteLayoutScope = sourceRoot?.dataset?.marginNoteLayoutScope || "";
+
+  collectPaginatedBlocks(sourceRoot)
+    .filter((block) => !isManualPageBreakBlock(block))
+    .forEach((block) => {
+      pageContext.article.appendChild(block);
+      applyMathLayout(block);
+    });
+
+  preview.appendChild(pageContext.page);
+
+  return {
+    element: preview,
+    pageCount: 1,
+    metrics: pageMetrics,
+  };
 }
 
 function createExamColumnSpreadArticle(sourceArticle, options = {}) {
@@ -7913,12 +8907,14 @@ function buildExamColumnPaginatedPreview(sourceRoot, options = {}, documentTitle
   measurementRoot.dataset.sourceMode = sourceModeAttribute;
   measurementRoot.dataset.layoutPreset = resolved.layoutPreset;
   measurementRoot.dataset.questionAnswerLayout = resolved.questionAnswerLayout;
+  measurementRoot.dataset.reciteDictationViewMode = resolved.reciteDictationViewMode;
   workbench.appendChild(measurementRoot);
   preview.className = "live-preview-canvas page-preview";
   preview.dataset.mode = resolved.mode;
   preview.dataset.sourceMode = sourceModeAttribute;
   preview.dataset.layoutPreset = resolved.layoutPreset;
   preview.dataset.questionAnswerLayout = resolved.questionAnswerLayout;
+  preview.dataset.reciteDictationViewMode = resolved.reciteDictationViewMode;
   applyPageBackgroundStyleProperties(preview, resolved);
 
   const createPageContext = () => {
@@ -7998,7 +8994,7 @@ function buildExamColumnPaginatedPreview(sourceRoot, options = {}, documentTitle
       );
       const columnHeight = getExamColumnSpreadColumnHeight(currentPage.article, currentColumnIndex);
 
-      if (columnHeight <= columnHeightLimit + PAGE_LAYOUT_FIT_TOLERANCE_PX) {
+      if (columnHeight <= columnHeightLimit + EXAM_PAGE_LAYOUT_FIT_TOLERANCE_PX) {
         return true;
       }
 
@@ -8029,7 +9025,7 @@ function buildExamColumnPaginatedPreview(sourceRoot, options = {}, documentTitle
 
       removeFromExamColumnSpread(probeBlock);
 
-      if (columnHeight <= columnHeightLimit + PAGE_LAYOUT_FIT_TOLERANCE_PX) {
+      if (columnHeight <= columnHeightLimit + EXAM_PAGE_LAYOUT_FIT_TOLERANCE_PX) {
         return true;
       }
 
@@ -8141,6 +9137,17 @@ function shouldKeepPaginatedBlockWithNext(block) {
   return Boolean(classList && (
     classList.contains("knowledge-cluster-fragment-header")
     || classList.contains("knowledge-group-fragment-title")
+    || classList.contains("margin-notes-section-fragment-header")
+    || classList.contains("margin-notes-subsection-fragment-title")
+    || classList.contains("annotated-study-chapter-fragment-header")
+    || classList.contains("annotated-study-lane-title-fragment")
+    || classList.contains("ribbon-outline-section-fragment-header")
+    || classList.contains("ribbon-outline-group-fragment-title")
+    || classList.contains("memory-list-board-fragment-header")
+    || classList.contains("memory-list-cell-fragment-title")
+    || classList.contains("recite-dictation-sheet-fragment-header")
+    || classList.contains("daily-foreign-press-board-fragment-header")
+    || classList.contains("daily-foreign-press-source-unit-fragment-title")
     || classList.contains("knowledge-cluster-title")
     || classList.contains("knowledge-subtitle")
     || classList.contains("question-card-title")
@@ -8228,10 +9235,7 @@ function getSingleSplittableTableFromBlock(block) {
   }
 
   const table = tables[0];
-  const elementChildren = Array.from(block.children).filter((child) => (
-    !child.classList.contains("table-resize-overlay")
-    && !child.classList.contains("table-resize-handle")
-  ));
+  const elementChildren = getPaginationStructuralChildren(block);
 
   if (block.classList.contains("article-table-editor")) {
     return table;
@@ -8273,6 +9277,7 @@ function createPaginatedTableSlice(table, startRowIndex, rowCount, isLastSlice =
   }
   if (!isLastSlice) {
     slice.classList.remove("knowledge-group-fragment-end", "knowledge-cluster-fragment-end");
+    slice.classList.remove(...DAILY_FOREIGN_PRESS_PAGINATION_FRAGMENT_END_CLASSES);
   }
   slice.dataset.tableRowOffset = String(rowOffset);
   slice.dataset.tableOriginalRowCount = String(bodyRows.length);
@@ -8304,6 +9309,7 @@ function replaceTableInClonedBlock(originalBlock, originalTable, tableSlice, isL
   if (!isLastSlice) {
     blockClone.classList.remove("knowledge-group-fragment-end", "knowledge-cluster-fragment-end");
     blockClone.classList.remove(...QUESTION_PAGINATION_FRAGMENT_END_CLASSES);
+    blockClone.classList.remove(...DAILY_FOREIGN_PRESS_PAGINATION_FRAGMENT_END_CLASSES);
   }
   if (getTableBodyRowOffset(tableSlice) > 0) {
     blockClone.classList.remove(...QUESTION_PAGINATION_FRAGMENT_START_CLASSES);
@@ -8329,22 +9335,75 @@ function getPaginatedListItems(list) {
   return Array.from(list.children || []).filter((child) => child.tagName === "LI");
 }
 
+function getTextContentLength(root) {
+  return root ? String(root.textContent || "").length : 0;
+}
+
+function getListItemBody(item) {
+  return item?.querySelector?.(":scope > .list-item-body") || item || null;
+}
+
+function getListItemCopy(item) {
+  const body = getListItemBody(item);
+  return body?.querySelector?.(":scope > .list-item-copy") || null;
+}
+
+function getListItemParagraph(item) {
+  return getListItemCopy(item)?.querySelector?.(":scope > p") || null;
+}
+
+function getListItemTextContainer(item) {
+  return getListItemParagraph(item)?.querySelector?.(":scope > .list-item-text") || null;
+}
+
+function getListItemTextLength(item) {
+  return getTextContentLength(getListItemTextContainer(item));
+}
+
+function isSplittablePaginatedListItem(item) {
+  const body = getListItemBody(item);
+  const copy = getListItemCopy(item);
+  const paragraph = getListItemParagraph(item);
+  const textContainer = getListItemTextContainer(item);
+  const bodyChildren = getPaginationStructuralChildren(body);
+
+  return Boolean(
+    body
+    && copy
+    && paragraph
+    && textContainer
+    && bodyChildren.length === 1
+    && bodyChildren[0] === copy
+    && getTextContentLength(textContainer) >= PARAGRAPH_PAGINATION_MIN_TEXT_LENGTH
+  );
+}
+
 function isSplittablePaginatedList(list) {
   if (!list || !["OL", "UL"].includes(list.tagName || "")) {
     return false;
   }
 
   const classList = list.classList;
+  const items = getPaginatedListItems(list);
   return Boolean(
     classList
     && (classList.contains("note-list") || classList.contains("ordered-list") || classList.contains("bullet-list"))
-    && getPaginatedListItems(list).length > 1,
+    && (items.length > 1 || items.some(isSplittablePaginatedListItem)),
   );
 }
 
 function getPaginatedListItemOffset(list) {
   const value = Number.parseInt(list && list.dataset ? list.dataset.listItemOffset : "", 10);
   return Number.isFinite(value) && value > 0 ? value : 0;
+}
+
+function getPaginatedListItemTextOffset(list) {
+  const value = Number.parseInt(list && list.dataset ? list.dataset.listItemTextOffset : "", 10);
+  return Number.isFinite(value) && value > 0 ? value : 0;
+}
+
+function hasPaginatedListItemTextOffset(list) {
+  return Boolean(list?.dataset && Object.prototype.hasOwnProperty.call(list.dataset, "listItemTextOffset"));
 }
 
 function getSingleSplittableListFromBlock(block) {
@@ -8364,10 +9423,7 @@ function getSingleSplittableListFromBlock(block) {
   }
 
   const list = lists[0];
-  const elementChildren = Array.from(block.children || []).filter((child) => (
-    !child.classList.contains("table-resize-overlay")
-    && !child.classList.contains("table-resize-handle")
-  ));
+  const elementChildren = getPaginationStructuralChildren(block);
 
   if (elementChildren.length === 1 && (elementChildren[0] === list || elementChildren[0].contains(list))) {
     return list;
@@ -8392,9 +9448,99 @@ function createPaginatedListSlice(list, startItemIndex, itemCount, isLastSlice =
   }
   if (!isLastSlice) {
     slice.classList.remove("knowledge-group-fragment-end", "knowledge-cluster-fragment-end");
+    slice.classList.remove(...DAILY_FOREIGN_PRESS_PAGINATION_FRAGMENT_END_CLASSES);
   }
   slice.dataset.listItemOffset = String(itemOffset);
   slice.dataset.listOriginalItemCount = String(items.length);
+  return slice;
+}
+
+function createPaginatedListItemTextSlice(list, item, itemIndex, startOffset, endOffset, isLastSlice = true) {
+  const textContainer = getListItemTextContainer(item);
+  const paragraph = getListItemParagraph(item);
+  const copy = getListItemCopy(item);
+  const body = getListItemBody(item);
+  const textLength = getTextContentLength(textContainer);
+  const normalizedStart = Math.max(0, Math.min(textLength, Number(startOffset) || 0));
+  const normalizedEnd = Math.max(normalizedStart, Math.min(textLength, Number(endOffset) || textLength));
+  const slice = list.cloneNode(false);
+  const itemClone = item.cloneNode(false);
+  const bodyClone = body && body !== item ? body.cloneNode(false) : itemClone;
+  const copyClone = copy ? copy.cloneNode(false) : null;
+  const paragraphClone = paragraph ? paragraph.cloneNode(false) : null;
+  const marker = paragraph?.querySelector?.(":scope > .inline-list-marker") || null;
+  const markerClone = marker ? marker.cloneNode(true) : null;
+  const textClone = textContainer ? textContainer.cloneNode(false) : null;
+
+  if (markerClone && normalizedStart > 0) {
+    markerClone.textContent = "";
+  }
+
+  if (textContainer && textClone) {
+    const range = document.createRange();
+    const rangeStart = getRangeTextPosition(textContainer, normalizedStart);
+    const rangeEnd = getRangeTextPosition(textContainer, normalizedEnd);
+
+    range.setStart(rangeStart.node, rangeStart.offset);
+    range.setEnd(rangeEnd.node, rangeEnd.offset);
+    textClone.appendChild(range.cloneContents());
+    range.detach();
+  }
+
+  if (paragraphClone) {
+    let appendedText = false;
+
+    Array.from(paragraph.childNodes || []).forEach((node) => {
+      if (node === marker) {
+        if (markerClone) {
+          paragraphClone.appendChild(markerClone);
+        }
+        return;
+      }
+
+      if (node === textContainer) {
+        if (textClone) {
+          paragraphClone.appendChild(textClone);
+          appendedText = true;
+        }
+        return;
+      }
+
+      if (normalizedStart === 0) {
+        paragraphClone.appendChild(node.cloneNode(true));
+      }
+    });
+
+    if (!appendedText && textClone) {
+      paragraphClone.appendChild(textClone);
+    }
+  }
+
+  if (copyClone && paragraphClone) {
+    copyClone.appendChild(paragraphClone);
+  }
+
+  if (bodyClone && copyClone) {
+    bodyClone.appendChild(copyClone);
+  }
+
+  if (bodyClone !== itemClone) {
+    itemClone.appendChild(bodyClone);
+  }
+
+  slice.appendChild(itemClone);
+  slice.classList.add("article-list-page-fragment");
+  if (itemIndex > 0 || normalizedStart > 0) {
+    slice.classList.add("article-list-continuation");
+  }
+  if (!isLastSlice) {
+    slice.classList.remove("knowledge-group-fragment-end", "knowledge-cluster-fragment-end");
+    slice.classList.remove(...DAILY_FOREIGN_PRESS_PAGINATION_FRAGMENT_END_CLASSES);
+  }
+  slice.dataset.listItemOffset = String(getPaginatedListItemOffset(list) + itemIndex);
+  slice.dataset.listOriginalItemCount = String(getPaginatedListItems(list).length);
+  slice.dataset.listItemTextOffset = String(normalizedStart);
+  slice.dataset.listItemOriginalTextLength = String(textLength);
   return slice;
 }
 
@@ -8425,6 +9571,7 @@ function replaceListInClonedBlock(originalBlock, originalList, listSlice, isLast
   if (!isLastSlice) {
     blockClone.classList.remove("knowledge-group-fragment-end", "knowledge-cluster-fragment-end");
     blockClone.classList.remove(...QUESTION_PAGINATION_FRAGMENT_END_CLASSES);
+    blockClone.classList.remove(...DAILY_FOREIGN_PRESS_PAGINATION_FRAGMENT_END_CLASSES);
   }
   if (getPaginatedListItemOffset(listSlice) > 0) {
     blockClone.classList.remove(...QUESTION_PAGINATION_FRAGMENT_START_CLASSES);
@@ -8438,6 +9585,15 @@ function createPaginatedListBlockSlice(block, list, startItemIndex, itemCount, i
     block,
     list,
     createPaginatedListSlice(list, startItemIndex, itemCount, isLastSlice),
+    isLastSlice,
+  );
+}
+
+function createPaginatedListItemTextBlockSlice(block, list, item, itemIndex, startOffset, endOffset, isLastSlice = true) {
+  return replaceListInClonedBlock(
+    block,
+    list,
+    createPaginatedListItemTextSlice(list, item, itemIndex, startOffset, endOffset, isLastSlice),
     isLastSlice,
   );
 }
@@ -8457,6 +9613,18 @@ function createKeepWithNextPaginationProbeBlock(block) {
 
     if (items.length > 1) {
       return createPaginatedListBlockSlice(block, list, 0, 1, false);
+    }
+
+    if (items.length === 1 && isSplittablePaginatedListItem(items[0])) {
+      return createPaginatedListItemTextBlockSlice(
+        block,
+        list,
+        items[0],
+        0,
+        0,
+        Math.min(getListItemTextLength(items[0]), PARAGRAPH_PAGINATION_MIN_FRAGMENT_CHARS * 2),
+        false,
+      );
     }
   }
 
@@ -8492,7 +9660,7 @@ function createKeepWithNextPaginationProbeBlock(block) {
 
 function getParagraphTextLength(paragraph) {
   return paragraph && paragraph.tagName === "P"
-    ? String(paragraph.textContent || "").length
+    ? getTextContentLength(paragraph)
     : 0;
 }
 
@@ -8525,10 +9693,7 @@ function getSingleSplittableParagraphFromBlock(block) {
   }
 
   const paragraph = paragraphs[0];
-  const elementChildren = Array.from(block.children || []).filter((child) => (
-    !child.classList.contains("table-resize-overlay")
-    && !child.classList.contains("table-resize-handle")
-  ));
+  const elementChildren = getPaginationStructuralChildren(block);
 
   if (elementChildren.length === 1 && (elementChildren[0] === paragraph || elementChildren[0].contains(paragraph))) {
     return paragraph;
@@ -8543,7 +9708,7 @@ function getPaginatedParagraphOffset(paragraph) {
 }
 
 function getRangeTextPosition(root, textOffset) {
-  const totalLength = getParagraphTextLength(root);
+  const totalLength = getTextContentLength(root);
 
   if (!root || textOffset <= 0) {
     return { node: root, offset: 0 };
@@ -8619,6 +9784,8 @@ function createPaginatedParagraphSlice(paragraph, startOffset, endOffset, isLast
   }
   if (isLastSlice) {
     slice.classList.add("article-paragraph-fragment-end");
+  } else {
+    slice.classList.remove(...DAILY_FOREIGN_PRESS_PAGINATION_FRAGMENT_END_CLASSES);
   }
   slice.dataset.paragraphCharOffset = String(normalizedStart);
   slice.dataset.paragraphOriginalTextLength = String(textLength);
@@ -8652,6 +9819,7 @@ function replaceParagraphInClonedBlock(originalBlock, originalParagraph, paragra
   if (!isLastSlice) {
     blockClone.classList.remove("knowledge-group-fragment-end", "knowledge-cluster-fragment-end");
     blockClone.classList.remove(...QUESTION_PAGINATION_FRAGMENT_END_CLASSES);
+    blockClone.classList.remove(...DAILY_FOREIGN_PRESS_PAGINATION_FRAGMENT_END_CLASSES);
   }
   if (getPaginatedParagraphOffset(paragraphSlice) > 0) {
     blockClone.classList.remove(...QUESTION_PAGINATION_FRAGMENT_START_CLASSES);
@@ -8679,6 +9847,46 @@ function cloneBlockWithClasses(block, classNames = []) {
     clone.classList.add(...classNames);
   }
   return clone;
+}
+
+function isIgnoredPaginationShellChild(child) {
+  if (!child || child.nodeType !== Node.ELEMENT_NODE) {
+    return true;
+  }
+
+  const classList = child.classList;
+  return Boolean(
+    child.dataset?.serializationSkip === "true"
+    || child.getAttribute("aria-hidden") === "true"
+    || classList?.contains("table-resize-overlay")
+    || classList?.contains("table-resize-handle")
+    || classList?.contains("card-layout-drag-handle")
+    || classList?.contains("margin-note-drag-handle")
+    || classList?.contains("margin-note-resize-handle")
+    || classList?.contains("annotated-study-chapter-index")
+    || classList?.contains("annotated-study-lane-thread")
+    || classList?.contains("annotated-study-note-label")
+    || classList?.contains("memory-list-board-index")
+    || classList?.contains("memory-list-bucket-label")
+    || classList?.contains("recite-dictation-panel-head")
+  );
+}
+
+function getPaginationStructuralChildren(block) {
+  return Array.from(block?.children || []).filter((child) => !isIgnoredPaginationShellChild(child));
+}
+
+function cloneModePaginationBlock(block, classNames = []) {
+  return cloneBlockWithClasses(block, ["mode-pagination-fragment", ...classNames].filter(Boolean));
+}
+
+function pushModePaginationContentFragments(fragments, container, classNames = []) {
+  Array.from(container?.children || []).forEach((child) => {
+    const fragment = cloneModePaginationBlock(child, classNames);
+    if (fragment) {
+      fragments.push(fragment);
+    }
+  });
 }
 
 function expandKnowledgeGroupForPagination(group) {
@@ -8875,6 +10083,574 @@ function expandLectureSectionForPagination(section) {
   }
 
   return fragments;
+}
+
+function buildMarginNoteLayoutScope(markdown = "", title = "", mode = "", layoutPreset = "") {
+  const normalizedMarkdown = normalizeMarkdown(markdown);
+  const scopeSeed = [
+    String(mode || "").trim(),
+    String(layoutPreset || "").trim(),
+    String(title || extractTitle(normalizedMarkdown) || "").trim(),
+    normalizedMarkdown.replace(/\s+/g, " ").slice(0, 200),
+  ].filter(Boolean).join(" | ");
+  const token = createTextIdentityToken(scopeSeed);
+
+  return sanitizeBlockToken(token, "margin-note-doc");
+}
+
+function isFloatingMarginNotePlacementMode(value) {
+  return sanitizeChoice(value, MARGIN_NOTE_PLACEMENT_MODES, DEFAULT_MARGIN_NOTE_PLACEMENT_MODE) === "floating";
+}
+
+function getMarginNotesPaginationOrder(block, fallbackIndex = 0) {
+  const value = Number.parseInt(block?.dataset?.mdBlockIndex || "", 10);
+  return Number.isFinite(value) && value > 0 ? value : fallbackIndex;
+}
+
+function createMarginNotesSubsectionFragment(title = null) {
+  const titleClone = title ? cloneBlockWithClasses(title) : null;
+  const fragment = createMarginNotesSubsection(titleClone);
+  fragment.subsection.classList.add("margin-notes-section-fragment");
+  return fragment;
+}
+
+function hasMarginNotesSubsectionContent(subsectionParts) {
+  return Boolean(
+    subsectionParts
+    && (
+      subsectionParts.main.childElementCount > 0
+      || subsectionParts.rail.childElementCount > 0
+      || subsectionParts.subsection.querySelector(".margin-notes-subsection-title")
+    )
+  );
+}
+
+function finalizeMarginNotesSubsectionFragment(subsectionParts) {
+  if (!subsectionParts || !hasMarginNotesSubsectionContent(subsectionParts)) {
+    return null;
+  }
+
+  subsectionParts.subsection.classList.toggle(
+    "margin-notes-subsection-has-rail",
+    subsectionParts.rail.childElementCount > 0,
+  );
+  return subsectionParts.subsection;
+}
+
+function expandMarginNotesSubsectionForPagination(subsection) {
+  if (!subsection) {
+    return [];
+  }
+
+  const title = subsection.querySelector(":scope > .margin-notes-subsection-title");
+  const grid = subsection.querySelector(":scope > .margin-notes-subsection-grid");
+  const main = grid?.querySelector?.(":scope > .margin-notes-subsection-main");
+  const rail = grid?.querySelector?.(":scope > .margin-notes-subsection-rail");
+  const fragments = [];
+  const orderedEntries = [
+    ...Array.from(main?.children || []).map((block, index) => ({
+      block,
+      lane: "main",
+      order: getMarginNotesPaginationOrder(block, index + 1),
+    })),
+    ...Array.from(rail?.children || []).map((block, index) => ({
+      block,
+      lane: "rail",
+      order: getMarginNotesPaginationOrder(block, 1000 + index + 1),
+    })),
+  ].sort((left, right) => left.order - right.order);
+
+  if (title) {
+    fragments.push(cloneModePaginationBlock(title, [
+      "margin-notes-section-fragment",
+      "margin-notes-subsection-fragment-title",
+    ]));
+  }
+
+  orderedEntries.forEach(({ block, lane }) => {
+    fragments.push(cloneModePaginationBlock(block, [
+      "margin-notes-section-fragment",
+      lane === "rail" ? "margin-notes-rail-note-fragment" : "margin-notes-flow-block-fragment",
+    ]));
+  });
+
+  return fragments.filter(Boolean).length ? fragments.filter(Boolean) : [subsection.cloneNode(true)];
+}
+
+function expandMarginNotesSectionForPagination(section) {
+  if (!section) {
+    return [];
+  }
+
+  const fragments = [];
+  const header = section.querySelector(":scope > .margin-notes-section-header");
+  const body = section.querySelector(":scope > .margin-notes-section-body");
+
+  if (header) {
+    const headerFragment = document.createElement("section");
+    headerFragment.className = "margin-notes-section margin-notes-section-fragment";
+    headerFragment.appendChild(cloneBlockWithClasses(header, ["margin-notes-section-fragment-header"]));
+    fragments.push(headerFragment);
+  }
+
+  if (body) {
+    Array.from(body.children).forEach((child) => {
+      if (child.classList?.contains("margin-notes-subsection")) {
+        fragments.push(...expandMarginNotesSubsectionForPagination(child));
+        return;
+      }
+
+      const fragment = cloneBlockWithClasses(child, ["margin-notes-section-fragment"]);
+      if (fragment) {
+        fragments.push(fragment);
+      }
+    });
+  }
+
+  return fragments.length ? fragments : [section.cloneNode(true)];
+}
+
+function buildModePaginationContainer(source, className, classNames = []) {
+  const fragment = source ? source.cloneNode(false) : document.createElement("div");
+  fragment.className = className || source?.className || "";
+  if (fragment.classList && classNames.length) {
+    fragment.classList.add(...classNames);
+  }
+  return fragment;
+}
+
+function markModePaginationFragmentBoundaries(fragments, continuationClass = "mode-pagination-fragment-continuation") {
+  const filteredFragments = fragments.filter(Boolean);
+
+  filteredFragments.forEach((fragment, index) => {
+    if (!fragment.classList) {
+      return;
+    }
+
+    fragment.classList.add("mode-pagination-fragment");
+    if (index > 0) {
+      fragment.classList.add(continuationClass);
+      removePaginationFragmentIdentity(fragment);
+    }
+  });
+
+  return filteredFragments;
+}
+
+function markDailyForeignPressPaginationFragmentBoundaries(
+  fragments,
+  startClass = "daily-foreign-press-board-fragment-start",
+  endClass = "daily-foreign-press-board-fragment-end",
+) {
+  const filteredFragments = fragments.filter(Boolean);
+
+  filteredFragments.forEach((fragment, index) => {
+    if (!fragment.classList) {
+      return;
+    }
+
+    fragment.classList.add("mode-pagination-fragment");
+    if (index === 0) {
+      fragment.classList.add(startClass);
+    } else {
+      fragment.classList.add("daily-foreign-press-board-fragment-continuation");
+      removePaginationFragmentIdentity(fragment);
+    }
+
+    if (index === filteredFragments.length - 1) {
+      fragment.classList.add(endClass);
+    }
+  });
+
+  return filteredFragments;
+}
+
+function wrapAnnotatedStudyLaneContentFragment(lane, content, options = {}) {
+  const laneFragment = buildModePaginationContainer(lane, lane?.className || "annotated-study-lane", [
+    "annotated-study-lane-fragment",
+  ]);
+  const shell = document.createElement("div");
+  const sourceShell = lane?.querySelector?.(":scope > .annotated-study-lane-shell");
+
+  shell.className = sourceShell?.className || "annotated-study-lane-shell";
+  shell.classList.add("annotated-study-lane-shell-fragment");
+  shell.appendChild(content);
+  laneFragment.appendChild(shell);
+
+  if (options.title) {
+    laneFragment.insertBefore(cloneBlockWithClasses(options.title, ["annotated-study-lane-title-fragment"]), shell);
+  }
+
+  if (options.kind) {
+    laneFragment.dataset.annotatedStudyFragmentKind = options.kind;
+  }
+
+  return laneFragment;
+}
+
+function expandAnnotatedStudyLaneForPagination(lane) {
+  if (!lane) {
+    return [];
+  }
+
+  const fragments = [];
+  const title = lane.querySelector(":scope > .annotated-study-lane-title");
+  const prose = lane.querySelector(":scope > .annotated-study-lane-shell > .annotated-study-lane-prose");
+  const notes = lane.querySelector(":scope > .annotated-study-lane-shell > .annotated-study-lane-notes > .annotated-study-note-stack");
+
+  if (title) {
+    fragments.push(cloneModePaginationBlock(title, [
+      "annotated-study-chapter-fragment",
+      "annotated-study-lane-title-fragment",
+    ]));
+  }
+
+  pushModePaginationContentFragments(fragments, prose, [
+    "annotated-study-chapter-fragment",
+    "annotated-study-lane-content-fragment",
+    "annotated-study-lane-prose-content-fragment",
+  ]);
+
+  pushModePaginationContentFragments(fragments, notes, [
+    "annotated-study-chapter-fragment",
+    "annotated-study-lane-content-fragment",
+    "annotated-study-note-content-fragment",
+  ]);
+
+  return fragments.length ? fragments : [lane.cloneNode(true)];
+}
+
+function expandAnnotatedStudyChapterForPagination(chapter) {
+  if (!chapter) {
+    return [];
+  }
+
+  const fragments = [];
+  const header = chapter.querySelector(":scope > .annotated-study-chapter-header");
+  const body = chapter.querySelector(":scope > .annotated-study-chapter-body");
+
+  if (header) {
+    fragments.push(cloneBlockWithClasses(header, [
+      "annotated-study-chapter-fragment",
+      "annotated-study-chapter-fragment-header",
+    ]));
+  }
+
+  Array.from(body?.children || []).forEach((child) => {
+    if (child.classList?.contains("annotated-study-lane")) {
+      fragments.push(...expandAnnotatedStudyLaneForPagination(child));
+      return;
+    }
+
+    fragments.push(cloneBlockWithClasses(child, ["annotated-study-chapter-fragment"]));
+  });
+
+  return fragments.length ? fragments : [chapter.cloneNode(true)];
+}
+
+function expandDailyForeignPressSourceUnitForPagination(unit) {
+  if (!unit) {
+    return [];
+  }
+
+  const fragment = cloneModePaginationBlock(unit, [
+    "daily-foreign-press-board-fragment",
+    "daily-foreign-press-source-unit-fragment",
+    "daily-foreign-press-source-unit-fragment-start",
+    "daily-foreign-press-source-unit-fragment-end",
+  ]);
+  return fragment ? [fragment] : [unit.cloneNode(true)];
+}
+
+function expandDailyForeignPressSourceUnitContentForPagination(unit) {
+  if (!unit) {
+    return [];
+  }
+
+  const fragments = [];
+  const title = unit.querySelector(":scope > .daily-foreign-press-source-title");
+  const prose = unit.querySelector(":scope > .daily-foreign-press-source-shell > .daily-foreign-press-source-prose");
+  const notes = unit.querySelector(":scope > .daily-foreign-press-source-shell > .daily-foreign-press-source-notes");
+  const translations = unit.querySelector(":scope > .daily-foreign-press-source-translations");
+
+  if (title) {
+    fragments.push(cloneModePaginationBlock(title, [
+      "daily-foreign-press-board-fragment",
+      "daily-foreign-press-source-unit-fragment-title",
+    ]));
+  }
+
+  pushModePaginationContentFragments(fragments, prose, [
+    "daily-foreign-press-board-fragment",
+    "daily-foreign-press-source-prose-fragment",
+  ]);
+
+  pushModePaginationContentFragments(fragments, notes, [
+    "daily-foreign-press-board-fragment",
+    "daily-foreign-press-source-note-fragment",
+  ]);
+
+  pushModePaginationContentFragments(fragments, translations, [
+    "daily-foreign-press-board-fragment",
+    "daily-foreign-press-source-translation-fragment",
+  ]);
+
+  return fragments.length
+    ? markDailyForeignPressPaginationFragmentBoundaries(
+      fragments,
+      "daily-foreign-press-source-unit-fragment-start",
+      "daily-foreign-press-source-unit-fragment-end",
+    )
+    : [unit.cloneNode(true)];
+}
+
+function expandDailyForeignPressBoardForPagination(board) {
+  if (!board) {
+    return [];
+  }
+
+  const fragments = [];
+  const header = board.querySelector(":scope > .daily-foreign-press-board-header");
+  const body = board.querySelector(":scope > .daily-foreign-press-board-body");
+
+  if (header) {
+    fragments.push(cloneBlockWithClasses(header, [
+      "daily-foreign-press-board-fragment",
+      "daily-foreign-press-board-fragment-header",
+    ]));
+  }
+
+  Array.from(body?.children || []).forEach((child) => {
+    if (child.classList?.contains("daily-foreign-press-source-board")) {
+      Array.from(child.children || []).forEach((unit) => {
+        if (unit.classList?.contains("daily-foreign-press-source-unit")) {
+          fragments.push(...expandDailyForeignPressSourceUnitForPagination(unit));
+          return;
+        }
+
+        const fragment = cloneBlockWithClasses(unit, ["daily-foreign-press-board-fragment"]);
+        if (fragment) {
+          fragments.push(fragment);
+        }
+      });
+      return;
+    }
+
+    if (child.classList?.contains("daily-foreign-press-subsection")) {
+      const subsectionTitle = child.querySelector(":scope > .daily-foreign-press-subsection-title");
+      const subsectionBody = child.querySelector(":scope > .daily-foreign-press-subsection-body");
+
+      if (subsectionTitle) {
+        fragments.push(cloneBlockWithClasses(subsectionTitle, [
+          "daily-foreign-press-board-fragment",
+          "daily-foreign-press-subsection-fragment-title",
+        ]));
+      }
+
+      pushModePaginationContentFragments(fragments, subsectionBody, [
+        "daily-foreign-press-board-fragment",
+        "daily-foreign-press-subsection-content-fragment",
+      ]);
+      return;
+    }
+
+    const fragment = cloneBlockWithClasses(child, ["daily-foreign-press-board-fragment"]);
+    if (fragment) {
+      fragments.push(fragment);
+    }
+  });
+
+  return fragments.length
+    ? markDailyForeignPressPaginationFragmentBoundaries(fragments)
+    : [board.cloneNode(true)];
+}
+
+function expandRibbonOutlineGroupForPagination(group) {
+  if (!group) {
+    return [];
+  }
+
+  const fragments = [];
+  const title = group.querySelector(":scope > .ribbon-outline-group-title");
+  const body = group.querySelector(":scope > .ribbon-outline-group-body");
+
+  if (title) {
+    fragments.push(cloneModePaginationBlock(title, [
+      "ribbon-outline-group-fragment",
+      "ribbon-outline-group-fragment-title",
+    ]));
+  }
+
+  pushModePaginationContentFragments(fragments, body, [
+    "ribbon-outline-group-fragment",
+    "ribbon-outline-group-content-fragment",
+  ]);
+
+  return fragments.length ? fragments : [group.cloneNode(true)];
+}
+
+function expandRibbonOutlineSectionForPagination(section) {
+  if (!section) {
+    return [];
+  }
+
+  const fragments = [];
+  const header = section.querySelector(":scope > .ribbon-outline-section-header");
+  const body = section.querySelector(":scope > .ribbon-outline-section-body");
+
+  if (header) {
+    fragments.push(cloneBlockWithClasses(header, [
+      "ribbon-outline-section-fragment",
+      "ribbon-outline-section-fragment-header",
+    ]));
+  }
+
+  Array.from(body?.children || []).forEach((child) => {
+    if (child.classList?.contains("ribbon-outline-group")) {
+      fragments.push(...expandRibbonOutlineGroupForPagination(child));
+      return;
+    }
+
+    fragments.push(cloneBlockWithClasses(child, ["ribbon-outline-section-fragment"]));
+  });
+
+  return fragments.length ? fragments : [section.cloneNode(true)];
+}
+
+function createMemoryListCellShell(sourceCell, classNames = []) {
+  const cell = buildModePaginationContainer(sourceCell, sourceCell?.className || "memory-list-cell", [
+    "memory-list-cell-fragment",
+    ...classNames,
+  ]);
+  const grid = document.createElement("div");
+
+  grid.className = "memory-list-cell-grid memory-list-cell-grid-fragment";
+  cell.appendChild(grid);
+  return { cell, grid };
+}
+
+function createMemoryListBucketFragment(sourceBucket, child) {
+  const bucket = buildModePaginationContainer(sourceBucket, sourceBucket?.className || "memory-list-bucket", [
+    "memory-list-bucket-fragment",
+  ]);
+  const label = sourceBucket?.querySelector?.(":scope > .memory-list-bucket-label");
+  const sourceBody = sourceBucket?.querySelector?.(":scope > .memory-list-bucket-body");
+  const body = sourceBody ? sourceBody.cloneNode(false) : document.createElement("div");
+
+  body.classList.add("memory-list-bucket-body-fragment");
+  body.appendChild(child.cloneNode(true));
+  if (label) {
+    bucket.appendChild(label.cloneNode(true));
+  }
+  bucket.appendChild(body);
+  return bucket;
+}
+
+function expandMemoryListCellForPagination(cell) {
+  if (!cell) {
+    return [];
+  }
+
+  const fragments = [];
+  const title = cell.querySelector(":scope > .memory-list-cell-title");
+  const buckets = Array.from(cell.querySelectorAll(":scope > .memory-list-cell-grid > .memory-list-bucket"));
+
+  if (title) {
+    fragments.push(cloneModePaginationBlock(title, [
+      "memory-list-cell-fragment",
+      "memory-list-cell-fragment-title",
+    ]));
+  }
+
+  buckets.forEach((bucket) => {
+    const body = bucket.querySelector(":scope > .memory-list-bucket-body");
+    const bucketKindClass = Array.from(bucket.classList || [])
+      .find((className) => className.startsWith("memory-list-bucket-"));
+
+    pushModePaginationContentFragments(fragments, body, [
+      "memory-list-board-fragment",
+      "memory-list-content-fragment",
+      bucketKindClass ? `${bucketKindClass}-fragment` : "",
+    ]);
+  });
+
+  return fragments.length ? fragments : [cell.cloneNode(true)];
+}
+
+function expandMemoryListBoardForPagination(board) {
+  if (!board) {
+    return [];
+  }
+
+  const fragments = [];
+  const header = board.querySelector(":scope > .memory-list-board-header");
+  const grid = board.querySelector(":scope > .memory-list-board-grid");
+
+  if (header) {
+    fragments.push(cloneBlockWithClasses(header, [
+      "memory-list-board-fragment",
+      "memory-list-board-fragment-header",
+    ]));
+  }
+
+  Array.from(grid?.children || []).forEach((child) => {
+    if (child.classList?.contains("memory-list-cell")) {
+      fragments.push(...expandMemoryListCellForPagination(child));
+      return;
+    }
+
+    fragments.push(cloneBlockWithClasses(child, ["memory-list-board-fragment"]));
+  });
+
+  return fragments.length ? fragments : [board.cloneNode(true)];
+}
+
+function createReciteDictationPanelFragment(sourcePanel, child) {
+  const panel = buildModePaginationContainer(sourcePanel, sourcePanel?.className || "recite-dictation-panel", [
+    "recite-dictation-panel-fragment",
+  ]);
+  const head = sourcePanel?.querySelector?.(":scope > .recite-dictation-panel-head");
+  const sourceBody = sourcePanel?.querySelector?.(":scope > .recite-dictation-panel-body");
+  const body = sourceBody ? sourceBody.cloneNode(false) : document.createElement("div");
+
+  body.classList.add("recite-dictation-panel-body-fragment");
+  body.appendChild(child.cloneNode(true));
+  if (head) {
+    panel.appendChild(head.cloneNode(true));
+  }
+  panel.appendChild(body);
+  return panel;
+}
+
+function expandReciteDictationSheetForPagination(sheet) {
+  if (!sheet) {
+    return [];
+  }
+
+  const fragments = [];
+  const header = sheet.querySelector(":scope > .recite-dictation-sheet-header");
+  const stack = sheet.querySelector(":scope > .recite-dictation-sheet-stack");
+
+  if (header) {
+    fragments.push(cloneBlockWithClasses(header, [
+      "recite-dictation-sheet-fragment",
+      "recite-dictation-sheet-fragment-header",
+    ]));
+  }
+
+  Array.from(stack?.children || []).forEach((child) => {
+    if (!child.classList?.contains("recite-dictation-panel")) {
+      fragments.push(cloneModePaginationBlock(child, ["recite-dictation-sheet-fragment"]));
+      return;
+    }
+
+    fragments.push(cloneModePaginationBlock(child, [
+      "recite-dictation-sheet-fragment",
+      "recite-dictation-panel-fragment",
+    ]));
+  });
+
+  return fragments.length ? fragments : [sheet.cloneNode(true)];
 }
 
 function removePaginationFragmentIdentity(fragment) {
@@ -9201,15 +10977,6 @@ function expandQuestionBodyListForPagination(list) {
   });
 
   if (!hasItemFragments) {
-    if (items.length > 1) {
-      return items.map((_, itemIndex) => createPaginatedListSlice(
-        list,
-        itemIndex,
-        1,
-        itemIndex === items.length - 1,
-      ));
-    }
-
     return [list.cloneNode(true)];
   }
 
@@ -9466,6 +11233,36 @@ function collectPaginatedBlocks(sourceRoot) {
       return;
     }
 
+    if (block.classList && block.classList.contains("margin-notes-section")) {
+      blocks.push(...expandMarginNotesSectionForPagination(block));
+      return;
+    }
+
+    if (block.classList && block.classList.contains("annotated-study-chapter")) {
+      blocks.push(...expandAnnotatedStudyChapterForPagination(block));
+      return;
+    }
+
+    if (block.classList && block.classList.contains("daily-foreign-press-board")) {
+      blocks.push(...expandDailyForeignPressBoardForPagination(block));
+      return;
+    }
+
+    if (block.classList && block.classList.contains("ribbon-outline-section")) {
+      blocks.push(...expandRibbonOutlineSectionForPagination(block));
+      return;
+    }
+
+    if (block.classList && block.classList.contains("memory-list-board")) {
+      blocks.push(...expandMemoryListBoardForPagination(block));
+      return;
+    }
+
+    if (block.classList && block.classList.contains("recite-dictation-sheet")) {
+      blocks.push(...expandReciteDictationSheetForPagination(block));
+      return;
+    }
+
     blocks.push(block.cloneNode(true));
   });
 
@@ -9473,6 +11270,10 @@ function collectPaginatedBlocks(sourceRoot) {
 }
 
 function buildPaginatedPreview(sourceRoot, options = {}, documentTitle = "") {
+  if (shouldUseInfiniteMindmapCanvas(options)) {
+    return buildInfiniteMindmapPreview(sourceRoot, options, documentTitle);
+  }
+
   if (shouldUseExamColumnPagination(sourceRoot, options)) {
     return buildExamColumnPaginatedPreview(sourceRoot, options, documentTitle);
   }
@@ -9501,12 +11302,14 @@ function buildPaginatedPreview(sourceRoot, options = {}, documentTitle = "") {
   measurementRoot.dataset.sourceMode = sourceModeAttribute;
   measurementRoot.dataset.layoutPreset = resolved.layoutPreset;
   measurementRoot.dataset.questionAnswerLayout = resolved.questionAnswerLayout;
+  measurementRoot.dataset.reciteDictationViewMode = resolved.reciteDictationViewMode;
   workbench.appendChild(measurementRoot);
   preview.className = "live-preview-canvas page-preview";
   preview.dataset.mode = resolved.mode;
   preview.dataset.sourceMode = sourceModeAttribute;
   preview.dataset.layoutPreset = resolved.layoutPreset;
   preview.dataset.questionAnswerLayout = resolved.questionAnswerLayout;
+  preview.dataset.reciteDictationViewMode = resolved.reciteDictationViewMode;
   applyPageBackgroundStyleProperties(preview, resolved);
 
   const commitCurrentPage = () => {
@@ -9525,13 +11328,15 @@ function buildPaginatedPreview(sourceRoot, options = {}, documentTitle = "") {
       className !== "article-canvas"
       && className !== "article-measure-canvas"
     )));
+    currentPage.article.dataset.marginNoteLayoutScope = sourceRoot?.dataset?.marginNoteLayoutScope || "";
     measurementRoot.appendChild(currentPage.page);
     return currentPage;
   };
 
   const pageHasRoom = () => (
     currentPage
-    && currentPage.article.scrollHeight <= getPaginatedArticleHeightLimit(currentPage, pageMetrics.contentHeightPx) + PAGE_LAYOUT_FIT_TOLERANCE_PX
+    && getPaginatedArticleContentHeight(currentPage.article)
+      <= getPaginatedArticleHeightLimit(currentPage, pageMetrics.contentHeightPx) + PAGE_LAYOUT_FIT_TOLERANCE_PX
   );
 
   const canMoveOverflowBlockToNextPage = (block) => {
@@ -9636,6 +11441,64 @@ function buildPaginatedPreview(sourceRoot, options = {}, documentTitle = "") {
       } else {
         high = mid - 1;
       }
+    }
+
+    return best;
+  };
+
+  const measureListItemTextFit = (block, list, item, itemIndex, startOffset, endOffset) => {
+    if (!currentPage || endOffset <= startOffset) {
+      return false;
+    }
+
+    const textLength = getListItemTextLength(item);
+    const candidate = createPaginatedListItemTextBlockSlice(
+      block,
+      list,
+      item,
+      itemIndex,
+      startOffset,
+      endOffset,
+      endOffset >= textLength,
+    );
+
+    currentPage.article.appendChild(candidate);
+    applyMathLayout(candidate);
+    const fits = pageHasRoom();
+    candidate.remove();
+    return fits;
+  };
+
+  const findFittingListItemTextEndOffset = (block, list, item, itemIndex, startOffset) => {
+    const textLength = getListItemTextLength(item);
+    let low = startOffset + PARAGRAPH_PAGINATION_MIN_FRAGMENT_CHARS;
+    let high = textLength;
+    let best = startOffset;
+
+    if (textLength - startOffset < PARAGRAPH_PAGINATION_MIN_FRAGMENT_CHARS * 2) {
+      low = startOffset + 1;
+    }
+
+    low = Math.min(textLength, low);
+
+    while (low <= high) {
+      const mid = Math.floor((low + high) / 2);
+
+      if (measureListItemTextFit(block, list, item, itemIndex, startOffset, mid)) {
+        best = mid;
+        low = mid + 1;
+      } else {
+        high = mid - 1;
+      }
+    }
+
+    if (best <= startOffset) {
+      return best;
+    }
+
+    if (best < textLength) {
+      const minBreak = startOffset + PARAGRAPH_PAGINATION_MIN_FRAGMENT_CHARS;
+      best = getPreferredParagraphBreakOffset(getListItemTextContainer(item), startOffset, best, minBreak, best);
     }
 
     return best;
@@ -9764,13 +11627,70 @@ function buildPaginatedPreview(sourceRoot, options = {}, documentTitle = "") {
 
     const items = getPaginatedListItems(list);
 
-    if (items.length < 2) {
+    if (items.length < 2 && !items.some(isSplittablePaginatedListItem)) {
       return false;
     }
 
     if (block.isConnected) {
       block.remove();
     }
+
+    const paginateListItemText = (item, itemIndex) => {
+      if (!isSplittablePaginatedListItem(item)) {
+        return false;
+      }
+
+      const textLength = getListItemTextLength(item);
+
+      if (textLength < PARAGRAPH_PAGINATION_MIN_TEXT_LENGTH) {
+        return false;
+      }
+
+      let offset = 0;
+
+      while (offset < textLength) {
+        if (!currentPage) {
+          startNewPage();
+        }
+
+        let fittingEndOffset = findFittingListItemTextEndOffset(block, list, item, itemIndex, offset);
+
+        const hasOnlyKeepWithNextBlock = currentPage.article.childElementCount === 1
+          && shouldKeepPaginatedBlockWithNext(currentPage.article.firstElementChild);
+
+        if (fittingEndOffset <= offset && currentPage.article.childElementCount > 0 && !hasOnlyKeepWithNextBlock) {
+          commitCurrentPage();
+          startNewPage();
+          continue;
+        }
+
+        if (fittingEndOffset <= offset) {
+          fittingEndOffset = Math.min(textLength, offset + PARAGRAPH_PAGINATION_MIN_FRAGMENT_CHARS);
+        }
+
+        const isLastSlice = fittingEndOffset >= textLength;
+        const slice = createPaginatedListItemTextBlockSlice(
+          block,
+          list,
+          item,
+          itemIndex,
+          offset,
+          fittingEndOffset,
+          isLastSlice,
+        );
+
+        currentPage.article.appendChild(slice);
+        applyMathLayout(slice);
+        offset = fittingEndOffset;
+
+        if (offset < textLength) {
+          commitCurrentPage();
+          startNewPage();
+        }
+      }
+
+      return true;
+    };
 
     let itemIndex = 0;
 
@@ -9784,14 +11704,24 @@ function buildPaginatedPreview(sourceRoot, options = {}, documentTitle = "") {
       const hasOnlyKeepWithNextBlock = currentPage.article.childElementCount === 1
         && shouldKeepPaginatedBlockWithNext(currentPage.article.firstElementChild);
 
-      if (fittingItemCount === 0 && currentPage.article.childElementCount > 0 && !hasOnlyKeepWithNextBlock) {
-        commitCurrentPage();
-        startNewPage();
-        continue;
-      }
-
       if (fittingItemCount === 0) {
+        if (paginateListItemText(items[itemIndex], itemIndex)) {
+          itemIndex += 1;
+          continue;
+        }
+
+        if (currentPage.article.childElementCount > 0 && !hasOnlyKeepWithNextBlock) {
+          commitCurrentPage();
+          startNewPage();
+          continue;
+        }
+
         fittingItemCount = 1;
+      } else if (fittingItemCount === 1 && !measureListItemFit(block, list, itemIndex, 1)) {
+        if (paginateListItemText(items[itemIndex], itemIndex)) {
+          itemIndex += 1;
+          continue;
+        }
       }
 
       const isLastSlice = itemIndex + fittingItemCount >= items.length;
@@ -9865,8 +11795,27 @@ function buildPaginatedPreview(sourceRoot, options = {}, documentTitle = "") {
     return true;
   };
 
+  const paginateDailyForeignPressSourceUnitBlock = (block) => {
+    if (!block?.classList?.contains("daily-foreign-press-source-unit-fragment")) {
+      return false;
+    }
+
+    const fragments = expandDailyForeignPressSourceUnitContentForPagination(block);
+    if (fragments.length <= 1) {
+      return false;
+    }
+
+    if (block.isConnected) {
+      block.remove();
+    }
+
+    pendingBlocks.unshift(...fragments);
+    return true;
+  };
+
   const splitOverflowBlock = (block) => (
-    paginateTableBlock(block)
+    paginateDailyForeignPressSourceUnitBlock(block)
+    || paginateTableBlock(block)
     || paginateListBlock(block)
     || paginateParagraphBlock(block)
   );
@@ -10099,6 +12048,56 @@ function renderImageFigure(image, blockAttrs = "") {
   `;
 }
 
+function normalizeBlankLengthToken(rawLength) {
+  const match = String(rawLength || "").trim().toLowerCase().match(/^(\d+(?:\.\d+)?)(ch|px|em|rem)?$/);
+
+  if (!match) {
+    return null;
+  }
+
+  const unit = match[2] || "ch";
+  const min = unit === "px" ? 8 : 1;
+  const max = unit === "px" ? 960 : 80;
+  const value = clampNumber(match[1], min, max, null);
+
+  if (value == null) {
+    return null;
+  }
+
+  const normalizedValue = String(Number(value.toFixed(2)));
+
+  return {
+    token: match[2] ? `${normalizedValue}${unit}` : normalizedValue,
+    css: `${normalizedValue}${unit}`,
+  };
+}
+
+function parseBlankInlineContent(content) {
+  const source = String(content || "");
+  const match = source.match(/^(.*)\|([^|]+)$/);
+
+  if (!match) {
+    return {
+      content: source,
+      length: null,
+    };
+  }
+
+  const length = normalizeBlankLengthToken(decodeHtmlEntities(match[2]));
+
+  if (!length) {
+    return {
+      content: source,
+      length: null,
+    };
+  }
+
+  return {
+    content: match[1].replace(/\s+$/, ""),
+    length,
+  };
+}
+
 function parseInlines(text, depth = 0) {
   const codeTokens = [];
   const mathTokens = [];
@@ -10144,6 +12143,15 @@ function parseInlines(text, depth = 0) {
 
   html = html.replace(/\{\{brush-(glow|mist|underline|tag):([^}]+)\}\}/g, (_match, brush, content) => {
     return `<span class="brush-inline brush-inline-${brush}">${renderNestedInlineContent(content)}</span>`;
+  });
+
+  html = html.replace(/\{\{blank:([^}]+)\}\}/g, (_match, content) => {
+    const blank = parseBlankInlineContent(content);
+    const answer = decodeHtmlEntities(blank.content);
+    const lengthAttrs = blank.length
+      ? ` data-md-blank-length="${escapeAttribute(blank.length.token)}" style="--recite-blank-width:${escapeAttribute(blank.length.css)};"`
+      : "";
+    return `<span class="recite-blank" data-md-inline="blank" data-recite-answer="${escapeAttribute(answer)}"${lengthAttrs}><span class="recite-blank-answer">${renderNestedInlineContent(blank.content)}</span></span>`;
   });
 
   html = html.replace(/==(.+?)==/g, '<span class="brush-mark">$1</span>');
@@ -10441,10 +12449,13 @@ function renderList(lines, startIndex, baseIndent, context, options = {}) {
 
       const indent = getIndent(raw);
       const nextMatch = getListMatch(raw);
+      const rawDirectives = extractLeadingBlockDirectives(raw.trim());
+      const rawStructuredField = startsStructuredFieldLabel(rawDirectives.text || "");
 
       if (
         indent < baseIndent
         || (nextMatch && indent === baseIndent)
+        || (indent === baseIndent && rawStructuredField)
         || (indent === baseIndent && startsBlock(lines, index, baseIndent))
         || shouldBreakListContinuation(lines, index, baseIndent)
       ) {
@@ -10465,6 +12476,9 @@ function renderList(lines, startIndex, baseIndent, context, options = {}) {
 
     const itemParts = [];
     const visibleLines = itemLines.filter((line) => line.trim() || line === "");
+    while (visibleLines.length && !visibleLines[visibleLines.length - 1].trim()) {
+      visibleLines.pop();
+    }
 
     if (visibleLines.some((line) => line.trim())) {
       const { style, text: firstLine } = extractLeadingBlockTextStyleToken(visibleLines[0] || "");
@@ -11214,6 +13228,148 @@ function applyMathLayout(root = document) {
   Array.from(root.querySelectorAll(".math-block")).forEach(fitMathBlockToContainer);
 }
 
+const ANSWER_BLOCK_TYPE = "answer-block";
+const ANSWER_BLOCK_SECTION_RULES = Object.freeze([
+  Object.freeze({ kind: "answer", labels: Object.freeze(["答案", "结论", "正确答案"]) }),
+  Object.freeze({
+    kind: "analysis",
+    labels: Object.freeze(["解析", "思路", "理由", "依据", "计算步骤", "步骤", "解题步骤", "推导", "证明", "选项辨析", "选项分析"]),
+  }),
+  Object.freeze({ kind: "tip", labels: Object.freeze(["技巧", "方法", "提示"]) }),
+  Object.freeze({ kind: "trap", labels: Object.freeze(["易错", "陷阱", "误区"]) }),
+  Object.freeze({ kind: "summary", labels: Object.freeze(["总结", "复盘"]) }),
+  Object.freeze({ kind: "other", labels: Object.freeze(["补充", "备注", "说明"]) }),
+]);
+
+function trimMarkdownBoundaryLines(lines) {
+  const source = Array.isArray(lines) ? lines.slice() : [];
+  let start = 0;
+  let end = source.length;
+
+  while (start < end && !String(source[start] || "").trim()) {
+    start += 1;
+  }
+
+  while (end > start && !String(source[end - 1] || "").trim()) {
+    end -= 1;
+  }
+
+  return source.slice(start, end);
+}
+
+function getAnswerBlockSectionMeta(line) {
+  const text = String(line || "").replace(/\u00a0/g, " ").trim();
+
+  if (!text) {
+    return null;
+  }
+
+  for (const rule of ANSWER_BLOCK_SECTION_RULES) {
+    for (const label of rule.labels) {
+      const match = text.match(new RegExp(`^${escapePatternToken(label)}\\s*[:：]\\s*(.*)$`));
+
+      if (match) {
+        return {
+          kind: rule.kind,
+          label,
+          content: match[1] || "",
+        };
+      }
+    }
+  }
+
+  return null;
+}
+
+function splitAnswerBlockSections(lines) {
+  const sections = [];
+  let current = null;
+
+  const commitCurrent = () => {
+    if (!current) {
+      return;
+    }
+
+    const normalizedLines = trimMarkdownBoundaryLines(current.lines);
+
+    if (current.explicit || normalizedLines.length) {
+      sections.push({
+        kind: current.kind,
+        label: current.label,
+        lines: normalizedLines,
+        lineOffset: current.lineOffset,
+      });
+    }
+
+    current = null;
+  };
+
+  lines.forEach((rawLine, index) => {
+    const raw = String(rawLine || "");
+    const meta = getIndent(raw) === 0 ? getAnswerBlockSectionMeta(raw) : null;
+
+    if (meta) {
+      commitCurrent();
+      current = {
+        kind: meta.kind,
+        label: meta.label,
+        lines: meta.content ? [meta.content] : [],
+        lineOffset: index,
+        explicit: true,
+      };
+      return;
+    }
+
+    if (!current) {
+      current = {
+        kind: "analysis",
+        label: "解析",
+        lines: [],
+        lineOffset: index,
+        explicit: false,
+      };
+    }
+
+    current.lines.push(raw);
+  });
+
+  commitCurrent();
+  return sections;
+}
+
+function renderAnswerBlockRow(section, context) {
+  const rowContext = createChildRenderContext(
+    context,
+    normalizeMarkdownRenderContext(context).lineOffset + section.lineOffset,
+  );
+  const body = section.lines.length ? renderBlocks(section.lines, 0, 0, rowContext).html : "";
+
+  return `
+    <section class="question-answer-box-row question-answer-box-row-${escapeAttribute(section.kind)}" data-answer-block-kind="${escapeAttribute(section.kind)}" data-answer-block-label="${escapeAttribute(section.label)}">
+      <div class="question-answer-box-label content-kicker" data-serialization-skip="true" data-md-label="${escapeAttribute(section.label)}">【${escapeHtml(section.label)}】</div>
+      <div class="answer-analysis-block-row-body">${body}</div>
+    </section>
+  `;
+}
+
+function shouldRenderAnswerBlockAsSingleContainer(context) {
+  return isModeRenderedAs(normalizeMarkdownRenderContext(context).sourceMode, QUESTION_STYLE_MODE);
+}
+
+function renderAnswerBlock(title, lines, blockAttrs = "", context = createMarkdownRenderContext()) {
+  const sections = splitAnswerBlockSections(lines);
+  const content = shouldRenderAnswerBlockAsSingleContainer(context)
+    ? `<div class="answer-analysis-block-body">${sections.map((section) => renderAnswerBlockRow(section, context)).join("")}</div>`
+    : sections.map((section) => renderAnswerBlockRow(section, context)).join("");
+
+  return `
+    <section class="answer-analysis-block question-answer-box question-followup-box" data-md-block="${ANSWER_BLOCK_TYPE}"${blockAttrs}>
+      ${title ? `<p class="answer-analysis-block-title">${parseInlines(title)}</p>` : ""}
+      ${content}
+    </section>
+  `;
+}
+
 function renderCustomBlock(lines, startIndex, context, options = {}) {
   const header = lines[startIndex].trim();
   const match = header.match(/^:::(\w[\w-]*)(?:\s+(.*))?$/);
@@ -11254,6 +13410,16 @@ function renderCustomBlock(lines, startIndex, context, options = {}) {
       return { html: renderMindmapBlock(title, [], blockAttrs), nextIndex: startIndex + 1 };
     }
 
+    if (type === ANSWER_BLOCK_TYPE) {
+      return {
+        html: renderAnswerBlock(title, [], blockAttrs, createChildRenderContext(
+          context,
+          normalizeMarkdownRenderContext(context).lineOffset + startIndex + 1,
+        )),
+        nextIndex: startIndex + 1,
+      };
+    }
+
     if (isBrushBlock) {
       const brushKind = type.replace("brush-", "");
       return {
@@ -11284,6 +13450,8 @@ function renderCustomBlock(lines, startIndex, context, options = {}) {
     html = `<div class="section-stamp" data-md-block="${escapeAttribute(type)}"${blockAttrs}>${parseInlines(content)}</div>`;
   } else if (type === "mindmap") {
     html = renderMindmapBlock(title, innerLines, blockAttrs);
+  } else if (type === ANSWER_BLOCK_TYPE) {
+    html = renderAnswerBlock(title, innerLines, blockAttrs, innerContext);
   } else if (isBrushBlock) {
     const brushKind = type.replace("brush-", "");
     const body = renderBlocks(innerLines, 0, 0, innerContext).html;
@@ -11491,14 +13659,14 @@ function renderBlocks(lines, startIndex, baseIndent, context = createMarkdownRen
   };
 }
 
-function renderMarkdown(markdown) {
+function renderMarkdown(markdown, options = {}) {
   const normalized = normalizeMarkdown(markdown);
 
   if (!normalized.trim()) {
     return EMPTY_STATE_HTML;
   }
 
-  const html = renderBlocks(normalized.split("\n"), 0, 0, createMarkdownRenderContext()).html;
+  const html = renderBlocks(normalized.split("\n"), 0, 0, createMarkdownRenderContext(options)).html;
   return html || EMPTY_STATE_HTML;
 }
 
@@ -11527,6 +13695,10 @@ function serializeInlineMarkdownNode(node) {
   const element = node;
   const tagName = element.tagName;
   const classList = element.classList;
+
+  if (element.dataset?.serializationSkip === "true" || element.getAttribute("aria-hidden") === "true") {
+    return "";
+  }
 
   if (tagName === "BR") {
     return "<br>";
@@ -11591,6 +13763,12 @@ function serializeInlineMarkdownNode(node) {
     return brushKind
       ? `{{brush-${brushKind}:${serializeInlineMarkdownChildren(element)}}}`
       : serializeInlineMarkdownChildren(element);
+  }
+
+  if (classList.contains("recite-blank") || element.dataset.mdInline === "blank") {
+    const length = normalizeBlankLengthToken(element.dataset.mdBlankLength);
+    const lengthSuffix = length ? `|${length.token}` : "";
+    return `{{blank:${serializeInlineMarkdownChildren(element)}${lengthSuffix}}}`;
   }
 
   if (tagName === "STRONG") {
@@ -11686,6 +13864,68 @@ function serializeMarkdownBlockWithControl(markdown, element, indent = 0) {
   return indentMarkdownBlock(controlled, indent);
 }
 
+function isStructuralMarkdownLeadLine(line) {
+  const text = String(line || "").trim();
+
+  if (!text) {
+    return false;
+  }
+
+  return /^(?:[-*+]\s+|\d+\.\s+|>\s?|```|\$\$|:::[a-zA-Z][\w-]*|#{1,6}\s+|\|.+\||---+$)/.test(text);
+}
+
+function serializeAnswerBlockRowMarkdown(label, bodyMarkdown) {
+  const normalizedLabel = String(label || "").trim() || "解析";
+  const lines = String(bodyMarkdown || "").replace(/\r\n?/g, "\n").split("\n");
+  const firstContentIndex = lines.findIndex((line) => line.trim());
+
+  if (firstContentIndex === -1) {
+    return [`${normalizedLabel}：`];
+  }
+
+  if (isStructuralMarkdownLeadLine(lines[firstContentIndex])) {
+    return [`${normalizedLabel}：`, ...lines];
+  }
+
+  const mergedLines = lines.slice();
+  mergedLines[firstContentIndex] = `${normalizedLabel}：${mergedLines[firstContentIndex].trimStart()}`;
+  return mergedLines;
+}
+
+function serializeAnswerBlockMarkdown(element, indent = 0) {
+  const title = serializeInlineMarkdownChildren(element.querySelector(":scope > .answer-analysis-block-title")).trim();
+  const lines = [`:::${ANSWER_BLOCK_TYPE}${title ? ` ${title}` : ""}`];
+  const directRows = Array.from(element.querySelectorAll(":scope > .question-answer-box-row, :scope > .answer-analysis-block-body > .question-answer-box-row"));
+
+  if (!directRows.length) {
+    const body = element.querySelector(":scope > .answer-analysis-block-body, :scope > .answer-analysis-block-row-body");
+    const bodyMarkdown = body ? serializeBlockContainer(body, 0).join("\n\n").trim() : "";
+
+    if (bodyMarkdown) {
+      lines.push(bodyMarkdown);
+    }
+  } else {
+    directRows.forEach((row, index) => {
+      const label = String(
+        row.dataset.answerBlockLabel
+        || row.querySelector(":scope > .question-answer-box-label")?.dataset.mdLabel
+        || "",
+      ).trim() || "解析";
+      const body = row.querySelector(":scope > .answer-analysis-block-row-body");
+      const bodyMarkdown = body ? serializeBlockContainer(body, 0).join("\n\n").trim() : "";
+
+      if (index > 0) {
+        lines.push("");
+      }
+
+      lines.push(...serializeAnswerBlockRowMarkdown(label, bodyMarkdown));
+    });
+  }
+
+  lines.push(":::");
+  return serializeMarkdownBlockWithControl(lines.join("\n"), element, indent);
+}
+
 function serializeTableCellMarkdown(cell) {
   return serializeInlineMarkdownChildren(cell)
     .split(/<br>/i)
@@ -11739,6 +13979,107 @@ function serializeMindmapCardLines(element) {
   }
 
   return serializeMindmapLines(element.querySelector(":scope > .mindmap-list, :scope .mindmap-list"));
+}
+
+function normalizeWpsMindmapPlainText(value) {
+  return String(value || "")
+    .replace(/\u00a0/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function getWpsMindmapNodeLabel(node) {
+  return normalizeWpsMindmapPlainText(node?.textContent || "");
+}
+
+function getWpsMindmapTopLevelItems(card) {
+  if (!card?.querySelector) {
+    return [];
+  }
+
+  const axisListItems = Array.from(card.querySelectorAll(":scope > .mindmap-axis-shell > .mindmap-axis-list > li"));
+  if (axisListItems.length) {
+    return axisListItems;
+  }
+
+  const sideItems = Array.from(card.querySelectorAll(":scope .mindmap-side > .mindmap-list > li"));
+  if (sideItems.length) {
+    return sideItems
+      .map((item, fallbackOrder) => ({
+        item,
+        order: Number.isFinite(Number(item.dataset.mindmapOrder))
+          ? Number(item.dataset.mindmapOrder)
+          : fallbackOrder,
+      }))
+      .sort((left, right) => left.order - right.order)
+      .map((entry) => entry.item);
+  }
+
+  return Array.from(card.querySelectorAll(":scope > .mindmap-list > li"));
+}
+
+function serializeWpsMindmapItemLines(item, indent = 0) {
+  if (!item || item.tagName !== "LI") {
+    return [];
+  }
+
+  const node = item.querySelector(":scope > .mindmap-node");
+  const label = getWpsMindmapNodeLabel(node);
+  const lines = [];
+
+  if (label) {
+    lines.push(`${" ".repeat(indent)}- ${label}`);
+  }
+
+  const nestedList = item.querySelector(":scope > .mindmap-list");
+  Array.from(nestedList?.children || []).forEach((child) => {
+    lines.push(...serializeWpsMindmapItemLines(child, indent + 2));
+  });
+
+  return lines;
+}
+
+function buildWpsMindmapMarkdownFromCard(card, fallbackTitle = "") {
+  if (!card) {
+    return "";
+  }
+
+  const title = getWpsMindmapNodeLabel(card.querySelector(":scope > .mindmap-root, :scope .mindmap-root"))
+    || normalizeWpsMindmapPlainText(fallbackTitle)
+    || "思维导图";
+  const branchLines = getWpsMindmapTopLevelItems(card)
+    .flatMap((item) => serializeWpsMindmapItemLines(item, 0))
+    .filter(Boolean);
+
+  if (!branchLines.length) {
+    return title ? `# ${title}` : "";
+  }
+
+  return normalizeMarkdown([`# ${title}`, "", ...branchLines].join("\n"));
+}
+
+function getPreferredWpsMindmapCard(root) {
+  const cards = Array.from(root?.querySelectorAll?.(".mindmap-card") || []);
+
+  if (!cards.length) {
+    return null;
+  }
+
+  return cards
+    .slice()
+    .sort((left, right) => (
+      right.querySelectorAll(".mindmap-item, li").length - left.querySelectorAll(".mindmap-item, li").length
+    ))[0] || null;
+}
+
+function buildWpsMindmapMarkdownFromPreview(root, fallbackTitle = "") {
+  if (!root) {
+    return "";
+  }
+
+  const serializationRoot = cloneWithMergedPaginatedFragmentsForSerialization(root);
+  const card = getPreferredWpsMindmapCard(serializationRoot);
+  return buildWpsMindmapMarkdownFromCard(card, fallbackTitle);
 }
 
 function serializeListMarkdown(list, indent = 0) {
@@ -11897,7 +14238,14 @@ function createMergedListFromPaginatedFragments(fragments) {
   const sortedFragments = fragments
     .filter(Boolean)
     .slice()
-    .sort((leftList, rightList) => getPaginatedListItemOffset(leftList) - getPaginatedListItemOffset(rightList));
+    .sort((leftList, rightList) => {
+      const itemOffsetDelta = getPaginatedListItemOffset(leftList) - getPaginatedListItemOffset(rightList);
+      if (itemOffsetDelta) {
+        return itemOffsetDelta;
+      }
+
+      return getPaginatedListItemTextOffset(leftList) - getPaginatedListItemTextOffset(rightList);
+    });
   const firstList = sortedFragments[0];
 
   if (!firstList) {
@@ -11905,14 +14253,42 @@ function createMergedListFromPaginatedFragments(fragments) {
   }
 
   const mergedList = firstList.cloneNode(false);
+  const itemsByOffset = new Map();
 
   mergedList.classList.remove("article-list-page-fragment", "article-list-continuation");
   delete mergedList.dataset.listItemOffset;
   delete mergedList.dataset.listOriginalItemCount;
+  delete mergedList.dataset.listItemTextOffset;
+  delete mergedList.dataset.listItemOriginalTextLength;
 
   sortedFragments.forEach((fragmentList) => {
-    getPaginatedListItems(fragmentList).forEach((item) => {
-      mergedList.appendChild(item.cloneNode(true));
+    const fragmentItemOffset = getPaginatedListItemOffset(fragmentList);
+    const fragmentHasTextOffset = hasPaginatedListItemTextOffset(fragmentList);
+
+    getPaginatedListItems(fragmentList).forEach((item, itemIndex) => {
+      const textOffset = fragmentHasTextOffset ? getPaginatedListItemTextOffset(fragmentList) : 0;
+      const itemOffset = fragmentItemOffset + itemIndex;
+      const previousItem = itemsByOffset.get(itemOffset);
+      const itemClone = item.cloneNode(true);
+
+      if (!fragmentHasTextOffset || !previousItem || textOffset <= 0) {
+        mergedList.appendChild(itemClone);
+        itemsByOffset.set(itemOffset, itemClone);
+        return;
+      }
+
+      const previousText = getListItemTextContainer(previousItem);
+      const nextText = getListItemTextContainer(itemClone);
+
+      if (!previousText || !nextText) {
+        mergedList.appendChild(itemClone);
+        itemsByOffset.set(itemOffset, itemClone);
+        return;
+      }
+
+      Array.from(nextText.childNodes).forEach((node) => {
+        previousText.appendChild(node.cloneNode(true));
+      });
     });
   });
 
@@ -11949,6 +14325,146 @@ function createMergedParagraphFromPaginatedFragments(fragments) {
   return mergedParagraph;
 }
 
+function getAnswerBlockRowLabel(row) {
+  return String(
+    row?.dataset?.answerBlockLabel
+    || row?.querySelector?.(":scope > .question-answer-box-label")?.dataset?.mdLabel
+    || "",
+  ).trim();
+}
+
+function getAnswerBlockRowKind(row) {
+  return String(row?.dataset?.answerBlockKind || "").trim();
+}
+
+function createMergedAnswerBlockRowFromFragment(row) {
+  if (!row) {
+    return null;
+  }
+
+  const mergedRow = row.cloneNode(false);
+  const label = row.querySelector(":scope > .question-answer-box-label");
+  const body = row.querySelector(":scope > .answer-analysis-block-row-body");
+
+  mergedRow.classList.remove("question-answer-box-row-fragment", "question-answer-box-row-continuation");
+
+  if (label) {
+    mergedRow.appendChild(label.cloneNode(true));
+  }
+
+  if (body) {
+    const mergedBody = body.cloneNode(false);
+    Array.from(body.childNodes || []).forEach((node) => {
+      mergedBody.appendChild(node.cloneNode(true));
+    });
+    mergedRow.appendChild(mergedBody);
+  }
+
+  return mergedRow;
+}
+
+function appendAnswerBlockRowBody(targetRow, sourceRow) {
+  if (!targetRow || !sourceRow) {
+    return;
+  }
+
+  let targetBody = targetRow.querySelector(":scope > .answer-analysis-block-row-body");
+  const sourceBody = sourceRow.querySelector(":scope > .answer-analysis-block-row-body");
+
+  if (!sourceBody) {
+    return;
+  }
+
+  if (!targetBody) {
+    targetBody = sourceBody.cloneNode(false);
+    targetRow.appendChild(targetBody);
+  }
+
+  Array.from(sourceBody.childNodes || []).forEach((node) => {
+    targetBody.appendChild(node.cloneNode(true));
+  });
+}
+
+function createMergedAnswerBlockFromPaginatedFragments(fragments) {
+  const sortedFragments = fragments.filter(Boolean).slice();
+  const firstFragment = sortedFragments[0];
+
+  if (!firstFragment) {
+    return null;
+  }
+
+  const mergedBlock = firstFragment.cloneNode(false);
+  const firstTitle = firstFragment.querySelector(":scope > .answer-analysis-block-title");
+  let currentRow = null;
+
+  mergedBlock.classList.remove(
+    "question-answer-box-page-fragment",
+    "question-answer-box-fragment",
+    "question-answer-box-fragment-start",
+    "question-answer-box-fragment-end",
+    "question-pagination-fragment-continuation",
+  );
+
+  if (firstTitle) {
+    mergedBlock.appendChild(firstTitle.cloneNode(true));
+  }
+
+  sortedFragments.forEach((fragment) => {
+    Array.from(fragment.querySelectorAll(":scope > .question-answer-box-row")).forEach((row) => {
+      const label = getAnswerBlockRowLabel(row);
+      const kind = getAnswerBlockRowKind(row);
+      const shouldMergeIntoCurrent = currentRow
+        && getAnswerBlockRowLabel(currentRow) === label
+        && getAnswerBlockRowKind(currentRow) === kind;
+
+      if (shouldMergeIntoCurrent) {
+        appendAnswerBlockRowBody(currentRow, row);
+        return;
+      }
+
+      currentRow = createMergedAnswerBlockRowFromFragment(row);
+      if (currentRow) {
+        mergedBlock.appendChild(currentRow);
+      }
+    });
+  });
+
+  return mergedBlock;
+}
+
+function collectContiguousAnswerBlockFragmentGroups(root) {
+  if (!root?.querySelectorAll) {
+    return [];
+  }
+
+  const fragments = Array.from(root.querySelectorAll(".answer-analysis-block.question-answer-box-page-fragment"));
+  const groups = [];
+  let currentGroup = [];
+
+  const commitGroup = () => {
+    if (currentGroup.length) {
+      groups.push(currentGroup);
+      currentGroup = [];
+    }
+  };
+
+  fragments.forEach((fragment) => {
+    if (!currentGroup.length || fragment.classList.contains("question-answer-box-fragment-start")) {
+      commitGroup();
+      currentGroup = [fragment];
+    } else {
+      currentGroup.push(fragment);
+    }
+
+    if (fragment.classList.contains("question-answer-box-fragment-end")) {
+      commitGroup();
+    }
+  });
+
+  commitGroup();
+  return groups;
+}
+
 function cloneWithMergedPaginatedFragmentsForSerialization(root) {
   if (!root || !root.querySelectorAll) {
     return root;
@@ -11959,8 +14475,14 @@ function cloneWithMergedPaginatedFragmentsForSerialization(root) {
     "ol.article-list-page-fragment[data-md-block-id], ul.article-list-page-fragment[data-md-block-id]",
   ));
   const paginatedParagraphs = Array.from(root.querySelectorAll("p.article-paragraph-page-fragment[data-md-block-id]"));
+  const paginatedAnswerBlocks = Array.from(root.querySelectorAll(".answer-analysis-block.question-answer-box-page-fragment"));
 
-  if (paginatedTables.length < 2 && paginatedLists.length < 2 && paginatedParagraphs.length < 2) {
+  if (
+    paginatedTables.length < 2
+    && paginatedLists.length < 2
+    && paginatedParagraphs.length < 2
+    && paginatedAnswerBlocks.length < 2
+  ) {
     return root;
   }
 
@@ -12071,6 +14593,23 @@ function cloneWithMergedPaginatedFragmentsForSerialization(root) {
     });
   });
 
+  collectContiguousAnswerBlockFragmentGroups(clone).forEach((blocks) => {
+    if (blocks.length < 2) {
+      return;
+    }
+
+    const mergedBlock = createMergedAnswerBlockFromPaginatedFragments(blocks);
+
+    if (!mergedBlock) {
+      return;
+    }
+
+    blocks[0].replaceWith(mergedBlock);
+    blocks.slice(1).forEach((block) => {
+      block.dataset.serializationSkip = "true";
+    });
+  });
+
   return clone;
 }
 
@@ -12125,13 +14664,33 @@ function serializeBlockNode(node, indent = 0) {
     classList.contains("empty-state")
     || classList.contains("table-resize-overlay")
     || classList.contains("table-resize-handle")
+    || classList.contains("card-layout-drag-handle")
+    || classList.contains("margin-note-drag-handle")
+    || classList.contains("margin-note-resize-handle")
     || classList.contains("page-sheet-watermark")
     || classList.contains("page-sheet-header")
     || classList.contains("page-sheet-header-text")
     || classList.contains("page-sheet-page-number")
+    || classList.contains("page-sheet-footer")
+    || classList.contains("page-sheet-footer-logo-card")
+    || classList.contains("page-sheet-footer-logo-mark")
+    || classList.contains("page-sheet-footer-logo-title")
+    || classList.contains("page-sheet-footer-subtitle")
+    || classList.contains("annotated-study-chapter-index")
+    || classList.contains("annotated-study-lane-thread")
+    || classList.contains("annotated-study-note-label")
+    || classList.contains("memory-list-board-index")
+    || classList.contains("memory-list-bucket-label")
+    || classList.contains("recite-dictation-panel-head")
+    || classList.contains("recite-dictation-clone-block")
+    || element.getAttribute("aria-hidden") === "true"
     || element.dataset.serializationSkip === "true"
   ) {
     return "";
+  }
+
+  if (classList.contains("answer-analysis-block") || element.dataset.mdBlock === ANSWER_BLOCK_TYPE) {
+    return serializeAnswerBlockMarkdown(element, indent);
   }
 
   if (
@@ -12262,6 +14821,134 @@ function serializeEditableArticleToMarkdown(root) {
       .join("\n\n")
       .replace(/\n{3,}/g, "\n\n"),
   );
+}
+
+function getSourcePatchLineNumber(value) {
+  const number = Number.parseInt(String(value || ""), 10);
+  return Number.isFinite(number) && number > 0 ? number : 0;
+}
+
+function isUnsafePreviewSourcePatchBlock(block) {
+  if (!block || block.nodeType !== Node.ELEMENT_NODE || !block.dataset) {
+    return true;
+  }
+
+  const className = String(block.className || "");
+  return Boolean(
+    block.dataset.serializationSkip === "true"
+    || block.closest?.("[data-serialization-skip='true'], .page-sheet-header, .page-sheet-footer")
+    || /\b(?:article-table-page-fragment|article-list-page-fragment|article-paragraph-page-fragment|question-answer-box-page-fragment)\b/.test(className)
+    || /\b[\w-]*(?:fragment|continuation)[\w-]*\b/.test(className)
+  );
+}
+
+function getPreviewSourcePatchBlock(target) {
+  const base = target && target.nodeType === Node.ELEMENT_NODE ? target : target?.parentElement;
+  const block = base?.closest?.("[data-md-block-id][data-md-source-start][data-md-source-end]");
+
+  if (isUnsafePreviewSourcePatchBlock(block)) {
+    return null;
+  }
+
+  return block;
+}
+
+function collectPreviewSourcePatchBlocksFromRange(root, range, fallbackHost = null) {
+  const blocks = [];
+  const seen = new Set();
+
+  const addBlock = (block) => {
+    if (!block || isUnsafePreviewSourcePatchBlock(block)) {
+      return;
+    }
+
+    const key = `${block.dataset.mdBlockId || ""}:${block.dataset.mdSourceStart || ""}-${block.dataset.mdSourceEnd || ""}`;
+    if (!key || seen.has(key)) {
+      return;
+    }
+
+    seen.add(key);
+    blocks.push(block);
+  };
+
+  if (root && range && isRangeInsideRoot(root, range)) {
+    Array.from(root.querySelectorAll("[data-md-block-id][data-md-source-start][data-md-source-end]")).forEach((block) => {
+      try {
+        if (range.intersectsNode(block)) {
+          addBlock(block);
+        }
+      } catch (_error) {
+        // Ignore detached or browser-incompatible range checks.
+      }
+    });
+  }
+
+  if (!blocks.length) {
+    addBlock(getPreviewSourcePatchBlock(fallbackHost));
+  }
+
+  return blocks;
+}
+
+function serializeSourcePatchBlock(block) {
+  const serialized = serializeBlockNode(block.cloneNode(true), 0);
+  const markdown = Array.isArray(serialized)
+    ? serialized.filter(Boolean).join("\n\n")
+    : String(serialized || "");
+
+  return markdown.replace(/\s+$/g, "");
+}
+
+function applyPreviewSourcePatchesToMarkdown(markdown, blocks) {
+  const source = String(markdown || "").replace(/\r\n?/g, "\n");
+  const lines = source.split("\n");
+  const seen = new Set();
+  const patches = [];
+
+  (Array.isArray(blocks) ? blocks : []).forEach((block) => {
+    if (isUnsafePreviewSourcePatchBlock(block)) {
+      return;
+    }
+
+    const startLine = getSourcePatchLineNumber(block.dataset.mdSourceStart);
+    const endLine = getSourcePatchLineNumber(block.dataset.mdSourceEnd);
+    const key = `${block.dataset.mdBlockId || ""}:${startLine}-${endLine}`;
+
+    if (!startLine || !endLine || endLine < startLine || startLine > lines.length || seen.has(key)) {
+      return;
+    }
+
+    const serialized = serializeSourcePatchBlock(block);
+    if (!serialized.trim()) {
+      return;
+    }
+
+    seen.add(key);
+    patches.push({
+      startIndex: startLine - 1,
+      endIndex: Math.min(endLine, lines.length),
+      markdown: serialized,
+    });
+  });
+
+  patches.sort((left, right) => right.startIndex - left.startIndex);
+
+  let previousStart = Number.POSITIVE_INFINITY;
+  let appliedCount = 0;
+  patches.forEach((patch) => {
+    if (patch.endIndex > previousStart) {
+      return;
+    }
+
+    lines.splice(patch.startIndex, patch.endIndex - patch.startIndex, ...patch.markdown.split("\n"));
+    previousStart = patch.startIndex;
+    appliedCount += 1;
+  });
+
+  return {
+    appliedCount,
+    markdown: appliedCount ? normalizeMarkdown(lines.join("\n")) : normalizeMarkdown(source),
+  };
 }
 
 function countTrackedBlocks(root) {
@@ -13031,6 +15718,172 @@ function cleanupPreviewCloneForExport(root) {
   return root;
 }
 
+function shouldUseQuestionTwoColumnExportSpread(article) {
+  return Boolean(
+    article?.classList?.contains("question-body-layout")
+    && article?.dataset?.mode === QUESTION_STYLE_MODE
+    && article?.dataset?.sourceMode === QUESTION_STYLE_MODE
+    && normalizeBoolean(article?.dataset?.questionTwoColumn, false)
+    && !article?.classList?.contains("question-column-spread")
+  );
+}
+
+function isQuestionTwoColumnFullWidthBlock(block) {
+  if (!block?.tagName) {
+    return false;
+  }
+
+  return ["H1", "H2", "H3", "H4"].includes(block.tagName)
+    || block.classList?.contains("question-body-title")
+    || block.classList?.contains("question-answer-bank-title");
+}
+
+function getQuestionTwoColumnExportBlockIndex(articleRect, blockRect, columnCount = 2) {
+  if (!articleRect || !blockRect || columnCount <= 1) {
+    return 0;
+  }
+
+  const relativeCenter = (blockRect.left + blockRect.width / 2) - articleRect.left;
+  const columnWidth = articleRect.width / columnCount;
+  return Math.max(0, Math.min(columnCount - 1, Math.floor(relativeCenter / Math.max(1, columnWidth))));
+}
+
+function createQuestionTwoColumnExportListClone(list, items, itemOffset = 0, originalItemCount = 0) {
+  if (!list || !items.length) {
+    return null;
+  }
+
+  const clone = list.cloneNode(false);
+
+  if (clone.tagName === "OL" && itemOffset > 0) {
+    clone.start = itemOffset + 1;
+  }
+
+  clone.dataset.listItemOffset = String(itemOffset);
+  clone.dataset.listOriginalItemCount = String(originalItemCount || items.length);
+  items.forEach((item) => clone.appendChild(item));
+  return clone;
+}
+
+function appendQuestionTwoColumnExportListFragments(sourceArticle, sourceList, cloneList, columns) {
+  const sourceItems = getPaginatedListItems(sourceList);
+  const cloneItems = getPaginatedListItems(cloneList);
+
+  if (!sourceItems.length || sourceItems.length !== cloneItems.length || !columns.length) {
+    return false;
+  }
+
+  const sourceArticleRect = sourceArticle.getBoundingClientRect?.();
+  const groupedItems = Array.from({ length: columns.length }, () => []);
+  const offsets = Array.from({ length: columns.length }, () => null);
+
+  sourceItems.forEach((sourceItem, index) => {
+    const columnIndex = getQuestionTwoColumnExportBlockIndex(
+      sourceArticleRect,
+      sourceItem.getBoundingClientRect?.(),
+      columns.length,
+    );
+
+    if (offsets[columnIndex] == null) {
+      offsets[columnIndex] = index;
+    }
+
+    groupedItems[columnIndex].push(cloneItems[index]);
+  });
+
+  let appended = false;
+
+  groupedItems.forEach((items, columnIndex) => {
+    const listFragment = createQuestionTwoColumnExportListClone(
+      cloneList,
+      items,
+      offsets[columnIndex] || 0,
+      sourceItems.length,
+    );
+
+    if (!listFragment) {
+      return;
+    }
+
+    columns[columnIndex].appendChild(listFragment);
+    appended = true;
+  });
+
+  return appended;
+}
+
+function transformQuestionTwoColumnPreviewCloneForExport(sourceRoot, cloneRoot) {
+  if (!sourceRoot?.querySelectorAll || !cloneRoot?.querySelectorAll) {
+    return;
+  }
+
+  const sourceArticles = Array.from(sourceRoot.querySelectorAll(".page-sheet .article-canvas"));
+  const cloneArticles = Array.from(cloneRoot.querySelectorAll(".page-sheet .article-canvas"));
+
+  sourceArticles.forEach((sourceArticle, articleIndex) => {
+    const cloneArticle = cloneArticles[articleIndex];
+
+    if (!shouldUseQuestionTwoColumnExportSpread(sourceArticle) || !cloneArticle) {
+      return;
+    }
+
+    const sourceChildren = Array.from(sourceArticle.children || []);
+    const cloneChildren = Array.from(cloneArticle.children || []);
+
+    if (!sourceChildren.length || sourceChildren.length !== cloneChildren.length) {
+      return;
+    }
+
+    const spreadFull = document.createElement("div");
+    const spreadGrid = document.createElement("div");
+    const spreadColumns = Array.from({ length: 2 }, (_, index) => {
+      const column = document.createElement("div");
+      column.className = "question-column-spread-column";
+      column.dataset.questionColumn = String(index + 1);
+      spreadGrid.appendChild(column);
+      return column;
+    });
+    const sourceArticleRect = sourceArticle.getBoundingClientRect?.();
+
+    spreadFull.className = "question-column-spread-full";
+    spreadGrid.className = "question-column-spread-grid";
+
+    sourceChildren.forEach((sourceChild, childIndex) => {
+      const cloneChild = cloneChildren[childIndex];
+
+      if (!cloneChild) {
+        return;
+      }
+
+      if (isQuestionTwoColumnFullWidthBlock(sourceChild)) {
+        spreadFull.appendChild(cloneChild);
+        return;
+      }
+
+      if (["OL", "UL"].includes(sourceChild.tagName || "") && appendQuestionTwoColumnExportListFragments(
+        sourceArticle,
+        sourceChild,
+        cloneChild,
+        spreadColumns,
+      )) {
+        return;
+      }
+
+      const columnIndex = getQuestionTwoColumnExportBlockIndex(
+        sourceArticleRect,
+        sourceChild.getBoundingClientRect?.(),
+        spreadColumns.length,
+      );
+
+      spreadColumns[columnIndex].appendChild(cloneChild);
+    });
+
+    cloneArticle.classList.add("question-column-spread");
+    cloneArticle.replaceChildren(spreadFull, spreadGrid);
+    cloneArticle.closest(".page-sheet-body")?.classList?.add("question-column-spread-body");
+  });
+}
+
 function getEditablePreviewHost(root, target) {
   if (!root || !target) {
     return null;
@@ -13500,7 +16353,7 @@ function buildExportHtml(articleHtml, title, options = {}) {
   <style>${customFontCss ? `${customFontCss}\n` : ""}${getExportStyles()}</style>
 </head>
 <body data-theme="${escapeAttribute(resolved.theme)}">
-  <main class="article-export article-canvas" data-mode="${escapeAttribute(resolved.mode)}" data-source-mode="${escapeAttribute(resolved.sourceModeAttribute || resolved.sourceMode || resolved.mode)}" data-layout-preset="${escapeAttribute(resolved.layoutPreset)}" data-question-answer-layout="${escapeAttribute(resolved.questionAnswerLayout)}" style="${escapeAttribute(buildArticleStyleAttribute(resolved))}">
+  <main class="article-export article-canvas" data-mode="${escapeAttribute(resolved.mode)}" data-source-mode="${escapeAttribute(resolved.sourceModeAttribute || resolved.sourceMode || resolved.mode)}" data-layout-preset="${escapeAttribute(resolved.layoutPreset)}" data-question-answer-layout="${escapeAttribute(resolved.questionAnswerLayout)}" data-question-two-column="${escapeAttribute(String(resolved.questionTwoColumn))}" data-recite-dictation-view-mode="${escapeAttribute(resolved.reciteDictationViewMode)}" style="${escapeAttribute(buildArticleStyleAttribute(resolved))}">
     ${articleHtml}
   </main>
 </body>
@@ -13512,6 +16365,7 @@ function buildPagedExportHtml(pagesHtml, title, options = {}) {
   const documentTitle = typeof options.documentTitle === "string" ? options.documentTitle : title;
   const baseHref = getDocumentBaseHref();
   const customFontCss = buildCustomFontFaceCss(options.customFonts);
+  const isInfiniteMindmap = isMindmapSourceMode(resolved.sourceMode);
   const pageCss = `
     @page {
       size: ${resolved.pageWidth}mm ${resolved.pageHeight}mm;
@@ -13547,14 +16401,14 @@ function buildPagedExportHtml(pagesHtml, title, options = {}) {
     .page-export .page-sheet {
       width: calc(var(--page-width-mm, ${resolved.pageWidth}) * 1mm) !important;
       min-height: calc(var(--page-height-mm, ${resolved.pageHeight}) * 1mm) !important;
-      height: calc(var(--page-height-mm, ${resolved.pageHeight}) * 1mm) !important;
+      ${isInfiniteMindmap ? "height: auto !important;" : `height: calc(var(--page-height-mm, ${resolved.pageHeight}) * 1mm) !important;`}
       margin: 0 !important;
       border: 0 !important;
       box-shadow: none !important;
-      break-after: page;
-      page-break-after: always;
-      break-inside: avoid;
-      page-break-inside: avoid;
+      ${isInfiniteMindmap ? "break-after: auto;" : "break-after: page;"}
+      ${isInfiniteMindmap ? "page-break-after: auto;" : "page-break-after: always;"}
+      ${isInfiniteMindmap ? "break-inside: auto;" : "break-inside: avoid;"}
+      ${isInfiniteMindmap ? "page-break-inside: auto;" : "page-break-inside: avoid;"}
     }
 
     .page-export .page-sheet:last-child {
@@ -13577,7 +16431,7 @@ function buildPagedExportHtml(pagesHtml, title, options = {}) {
   <style>${pageCss}</style>
 </head>
 <body data-theme="${escapeAttribute(resolved.theme)}">
-  <main class="live-preview-canvas page-preview page-export" data-mode="${escapeAttribute(resolved.mode)}" data-source-mode="${escapeAttribute(resolved.sourceModeAttribute || resolved.sourceMode || resolved.mode)}" data-layout-preset="${escapeAttribute(resolved.layoutPreset)}" data-question-answer-layout="${escapeAttribute(resolved.questionAnswerLayout)}" style="${escapeAttribute(buildPageBackgroundStyleAttribute(resolved))}">
+  <main class="live-preview-canvas page-preview page-export${isInfiniteMindmap ? " infinite-mindmap-preview" : ""}" data-mode="${escapeAttribute(resolved.mode)}" data-source-mode="${escapeAttribute(resolved.sourceModeAttribute || resolved.sourceMode || resolved.mode)}" data-layout-preset="${escapeAttribute(resolved.layoutPreset)}" data-question-answer-layout="${escapeAttribute(resolved.questionAnswerLayout)}" data-question-two-column="${escapeAttribute(String(resolved.questionTwoColumn))}" data-recite-dictation-view-mode="${escapeAttribute(resolved.reciteDictationViewMode)}"${isInfiniteMindmap ? " data-canvas-mode=\"infinite\"" : ""} style="${escapeAttribute(buildPageBackgroundStyleAttribute(resolved))}">
     ${pagesHtml}
   </main>
 </body>
@@ -13685,6 +16539,44 @@ async function resolveImageDataUrl(image) {
   return source;
 }
 
+async function resolveOptimizedImageDataUrlForPdf(image) {
+  const source = String(image?.currentSrc || image?.src || "").trim();
+
+  if (!source) {
+    return "";
+  }
+
+  const cached = pdfInlineImageExportCache.get(image);
+
+  if (cached && cached.source === source) {
+    if (typeof cached.optimized === "string") {
+      return cached.optimized;
+    }
+
+    if (cached.promise) {
+      return cached.promise;
+    }
+  }
+
+  const promise = (async () => optimizeImageDataUrlForPdf(await resolveImageDataUrl(image)))();
+  pdfInlineImageExportCache.set(image, {
+    source,
+    promise,
+  });
+
+  try {
+    const optimized = await promise;
+    pdfInlineImageExportCache.set(image, {
+      source,
+      optimized,
+    });
+    return optimized;
+  } catch (_error) {
+    pdfInlineImageExportCache.delete(image);
+    return source;
+  }
+}
+
 async function inlineImagesForPdf(sourceRoot, cloneRoot) {
   const sourceImages = Array.from(sourceRoot.querySelectorAll("img"));
   const cloneImages = Array.from(cloneRoot.querySelectorAll("img"));
@@ -13697,7 +16589,7 @@ async function inlineImagesForPdf(sourceRoot, cloneRoot) {
     }
 
     await waitForImage(image);
-    const resolvedSource = await optimizeImageDataUrlForPdf(await resolveImageDataUrl(image));
+    const resolvedSource = await resolveOptimizedImageDataUrlForPdf(image);
 
     if (resolvedSource) {
       cloneImage.setAttribute("src", resolvedSource);
@@ -13957,6 +16849,7 @@ async function buildExportDocumentHtmlFromPreview(previewRoot, sourceCanvas, opt
   await waitForDocumentFonts(document);
   await inlineImagesForPdf(sourceCanvas, previewClone);
   await mountSvgMindmapsForDetachedRoot(previewClone);
+  transformQuestionTwoColumnPreviewCloneForExport(previewRoot, previewClone);
 
   return buildPagedExportHtml(previewClone.innerHTML, title, {
     documentTitle: title,
@@ -14016,10 +16909,10 @@ async function preparePngExportPreview(sourceCanvas, options) {
 }
 
 async function renderPageToPngBlob(page) {
-  const html2canvasLib = typeof window !== "undefined" ? window.html2canvas : null;
+  const html2canvasLib = await loadHtml2CanvasLibrary();
 
   if (typeof html2canvasLib !== "function") {
-    throw new Error("PNG export library is unavailable.");
+    throw new Error("PNG 导出库未加载，请刷新页面后重试。");
   }
 
   const rect = page.getBoundingClientRect();
@@ -15240,10 +18133,18 @@ function decorateLeadingLabel(element, rules) {
   const source = element.innerHTML.trim();
 
   for (const rule of rules) {
-    const regex = new RegExp(`^(${rule.labels.join("|")})([:：]\\s*)`);
+    const labelPattern = rule.labels.join("|");
+    const regex = new RegExp(`^(${labelPattern})([:：]\\s*)`);
+    const emphasizedRegex = new RegExp(`^(<(?:strong|b)>\\s*)(${labelPattern})([:：]\\s*)(</(?:strong|b)>)`);
 
     if (regex.test(source)) {
       element.innerHTML = source.replace(regex, `<span class="content-kicker">$1$2</span>`);
+      element.classList.add(...rule.classNames);
+      return true;
+    }
+
+    if (emphasizedRegex.test(source)) {
+      element.innerHTML = source.replace(emphasizedRegex, `<span class="content-kicker">$1$2$3$4</span>`);
       element.classList.add(...rule.classNames);
       return true;
     }
@@ -15252,13 +18153,120 @@ function decorateLeadingLabel(element, rules) {
   return false;
 }
 
-const KNOWLEDGE_BRIEF_TYPE_MAP = Object.freeze({
-  "一句话": "one-line",
-  "定义": "definition",
-  "核心规则": "core-rule",
-  "结论": "conclusion",
-  "关键词": "keywords",
-});
+const KNOWLEDGE_INLINE_ROLE_LABELS = Object.freeze([
+  "定义",
+  "规则",
+  "核心规则",
+  "步骤",
+  "对比",
+  "关键词",
+  "注意",
+  "公式",
+  "特点",
+  "例子",
+]);
+
+const KNOWLEDGE_SUPPRESSED_SECTION_LABELS = Object.freeze([
+  "一句话",
+  "结论",
+  "总结",
+  "核心",
+  "重点",
+]);
+
+function normalizeKnowledgeSectionLabel(value) {
+  return String(value || "").replace(/\s+/g, " ").trim();
+}
+
+function isKnowledgeInlineRoleLabel(value) {
+  return KNOWLEDGE_INLINE_ROLE_LABELS.includes(normalizeKnowledgeSectionLabel(value));
+}
+
+function isKnowledgeSuppressedSectionLabel(value) {
+  return KNOWLEDGE_SUPPRESSED_SECTION_LABELS.includes(normalizeKnowledgeSectionLabel(value));
+}
+
+function insertContentKicker(element, label, options = {}) {
+  if (!element || !label || element.querySelector(":scope > .content-kicker")) {
+    return false;
+  }
+
+  const kicker = document.createElement("span");
+  kicker.className = "content-kicker knowledge-inline-role-tag";
+  kicker.dataset.serializationSkip = "true";
+  kicker.dataset.mdLabel = label;
+  kicker.textContent = label;
+
+  if (options.afterMarker) {
+    const marker = element.querySelector(":scope > .inline-list-marker");
+    if (marker?.parentNode === element) {
+      marker.insertAdjacentElement("afterend", kicker);
+      return true;
+    }
+  }
+
+  element.insertBefore(kicker, element.firstChild);
+  return true;
+}
+
+function stripKnowledgeLeadingRoleLabel(block, label) {
+  const normalizedLabel = normalizeKnowledgeSectionLabel(label);
+  if (!block || !normalizedLabel) {
+    return false;
+  }
+
+  const rolePattern = new RegExp(`^(${normalizedLabel})([:：]\\s*)`);
+  const stripFromElement = (element) => {
+    if (!element?.innerHTML) {
+      return false;
+    }
+    const source = element.innerHTML.trim();
+    if (!rolePattern.test(source)) {
+      return false;
+    }
+    element.innerHTML = source.replace(rolePattern, "");
+    return true;
+  };
+
+  if (block.matches?.("p, blockquote")) {
+    return stripFromElement(block);
+  }
+
+  if (["UL", "OL"].includes(block.tagName)) {
+    const firstItemParagraph = block.querySelector(":scope > li .list-item-copy > p, :scope > li > p");
+    return stripFromElement(firstItemParagraph);
+  }
+
+  return stripFromElement(block.querySelector?.(":scope > p, :scope .list-item-copy > p"));
+}
+
+function applyKnowledgeInlineRoleLabel(block, label) {
+  const normalizedLabel = normalizeKnowledgeSectionLabel(label);
+  if (!block || !normalizedLabel) {
+    return false;
+  }
+
+  if (block.matches?.("p, blockquote")) {
+    block.classList.add("knowledge-inline-role-block");
+    return insertContentKicker(block, normalizedLabel);
+  }
+
+  if (["UL", "OL"].includes(block.tagName)) {
+    const firstItemParagraph = block.querySelector(":scope > li .list-item-copy > p, :scope > li > p");
+    if (firstItemParagraph) {
+      block.classList.add("knowledge-inline-role-list");
+      return insertContentKicker(firstItemParagraph, normalizedLabel, { afterMarker: true });
+    }
+  }
+
+  const nestedParagraph = block.querySelector?.(":scope > p, :scope .list-item-copy > p");
+  if (nestedParagraph) {
+    block.classList.add("knowledge-inline-role-block");
+    return insertContentKicker(nestedParagraph, normalizedLabel);
+  }
+
+  return false;
+}
 
 function createKnowledgeGroup(subtitle = null) {
   const group = document.createElement("section");
@@ -15267,15 +18275,6 @@ function createKnowledgeGroup(subtitle = null) {
   if (subtitle) {
     subtitle.classList.add("knowledge-subtitle");
     group.classList.add("knowledge-group-topic");
-    const subtitleText = String(subtitle.textContent || "").replace(/\s+/g, " ").trim();
-    const briefType = KNOWLEDGE_BRIEF_TYPE_MAP[subtitleText] || "";
-    if (briefType) {
-      group.classList.add("knowledge-group-brief", `knowledge-group-brief-${briefType}`);
-      group.dataset.briefType = briefType;
-      group.dataset.briefLabel = subtitleText;
-      subtitle.dataset.briefLabel = subtitleText;
-      subtitle.dataset.briefType = briefType;
-    }
     group.appendChild(subtitle);
   } else {
     group.classList.add("knowledge-group-root");
@@ -15283,10 +18282,6 @@ function createKnowledgeGroup(subtitle = null) {
 
   const content = document.createElement("div");
   content.className = "knowledge-group-content";
-  if (group.dataset.briefType) {
-    content.dataset.briefType = group.dataset.briefType;
-    content.dataset.briefLabel = group.dataset.briefLabel || "";
-  }
   group.appendChild(content);
 
   return { group, content };
@@ -15739,6 +18734,7 @@ function enhanceKnowledgeMode(root) {
   const children = Array.from(root.children);
   const fragment = document.createDocumentFragment();
   let index = 0;
+  let pendingInlineRoleLabel = "";
 
   while (index < children.length) {
     const element = children[index];
@@ -15773,10 +18769,22 @@ function enhanceKnowledgeMode(root) {
       if (currentGroup.content.childElementCount) {
         body.appendChild(currentGroup.group);
       }
+      pendingInlineRoleLabel = "";
     };
 
     blocks.forEach((block) => {
       if (block.tagName === "H3") {
+        const subtitleText = normalizeKnowledgeSectionLabel(block.textContent || "");
+        if (isKnowledgeSuppressedSectionLabel(subtitleText)) {
+          pendingInlineRoleLabel = "";
+          return;
+        }
+
+        if (isKnowledgeInlineRoleLabel(subtitleText)) {
+          pendingInlineRoleLabel = subtitleText;
+          return;
+        }
+
         commitGroup();
         currentGroup = createKnowledgeGroup(block);
         return;
@@ -15787,14 +18795,22 @@ function enhanceKnowledgeMode(root) {
         block.classList.add("knowledge-divider");
         body.appendChild(block);
         currentGroup = createKnowledgeGroup();
+        pendingInlineRoleLabel = "";
         return;
       }
 
       decorateLeadingLabel(block, [
-        { labels: ["一句话", "结论", "核心", "重点", "定义", "特点", "公式", "步骤", "对比", "关键词", "注意", "例子"], classNames: ["fact-row"] },
+        { labels: ["定义", "规则", "核心规则", "特点", "公式", "步骤", "对比", "关键词", "注意", "例子"], classNames: ["fact-row"] },
       ]);
 
       block.classList.add("knowledge-block", classifyKnowledgeBlock(block));
+      KNOWLEDGE_SUPPRESSED_SECTION_LABELS.forEach((label) => {
+        stripKnowledgeLeadingRoleLabel(block, label);
+      });
+      if (pendingInlineRoleLabel) {
+        applyKnowledgeInlineRoleLabel(block, pendingInlineRoleLabel);
+        pendingInlineRoleLabel = "";
+      }
       currentGroup.content.appendChild(block);
     });
 
@@ -15977,6 +18993,519 @@ function enhanceLectureMode(root) {
   root.appendChild(fragment);
 }
 
+const DAILY_FOREIGN_PRESS_HERO_LABELS = Object.freeze([
+  "栏目",
+  "来源",
+  "日期",
+  "难度",
+  "阅读时间",
+  "适合",
+  "一句话看懂",
+  "背景",
+  "为什么值得读",
+  "关键词",
+]);
+
+const DAILY_FOREIGN_PRESS_GUIDE_LABELS = Object.freeze([
+  "一句话看懂",
+  "背景",
+  "为什么值得读",
+  "关键词",
+  "导读",
+  "提示",
+]);
+
+const DAILY_FOREIGN_PRESS_SOURCE_NOTE_LABELS = Object.freeze([
+  "重点词",
+  "词注",
+  "边注",
+]);
+
+const DAILY_FOREIGN_PRESS_SOURCE_TRANSLATION_LABELS = Object.freeze([
+  "翻译",
+]);
+
+const DAILY_FOREIGN_PRESS_SENTENCE_LABELS = Object.freeze([
+  "原句",
+  "拆解",
+  "翻译",
+  "表达",
+  "替换",
+  "句法",
+  "难点",
+]);
+
+const DAILY_FOREIGN_PRESS_VOCAB_LABELS = Object.freeze([
+  "词汇",
+  "短语",
+  "释义",
+  "搭配",
+  "例句",
+  "迁移",
+]);
+
+const DAILY_FOREIGN_PRESS_REVIEW_LABELS = Object.freeze([
+  "练习",
+  "翻译",
+  "仿写",
+  "观点",
+  "复盘",
+]);
+
+const DAILY_FOREIGN_PRESS_SECTION_THEME_MAP = Object.freeze({
+  "背景速览": "background",
+  "原文区": "source",
+  "原文精选": "source",
+  "翻译区": "translation",
+  "逐句精读": "deep-read",
+  "长难句解析": "syntax",
+  "今日词汇": "vocab",
+  "长难句拆解": "syntax",
+  "表达迁移": "transfer",
+  "今日练习": "practice",
+  "词汇复盘": "review",
+  "练习答案": "answers",
+  "复盘": "review",
+});
+
+function decorateDailyForeignPressRoles(root) {
+  root.querySelectorAll("p, li > .list-item-copy > p").forEach((paragraph) => {
+    decorateLeadingLabel(paragraph, [
+      { labels: [...DAILY_FOREIGN_PRESS_HERO_LABELS], classNames: ["daily-foreign-press-role", "daily-foreign-press-role-hero"] },
+      { labels: [...DAILY_FOREIGN_PRESS_GUIDE_LABELS], classNames: ["daily-foreign-press-role", "daily-foreign-press-role-guide"] },
+      { labels: [...DAILY_FOREIGN_PRESS_SENTENCE_LABELS], classNames: ["daily-foreign-press-role", "daily-foreign-press-role-sentence"] },
+      { labels: [...DAILY_FOREIGN_PRESS_VOCAB_LABELS], classNames: ["daily-foreign-press-role", "daily-foreign-press-role-vocab"] },
+      { labels: [...DAILY_FOREIGN_PRESS_REVIEW_LABELS], classNames: ["daily-foreign-press-role", "daily-foreign-press-role-review"] },
+    ]);
+  });
+}
+
+function createDailyForeignPressSubsection(title = null) {
+  const subsection = document.createElement("section");
+  subsection.className = "daily-foreign-press-subsection";
+
+  if (title) {
+    title.classList.add("daily-foreign-press-subsection-title");
+    subsection.classList.add("daily-foreign-press-subsection-topic");
+    subsection.appendChild(title);
+  } else {
+    subsection.classList.add("daily-foreign-press-subsection-root");
+  }
+
+  const body = document.createElement("div");
+  body.className = "daily-foreign-press-subsection-body";
+  subsection.appendChild(body);
+  return { subsection, body };
+}
+
+function createDailyForeignPressSourceUnit(title = null) {
+  const unit = document.createElement("section");
+  unit.className = "daily-foreign-press-source-unit";
+
+  if (title) {
+    title.classList.add("daily-foreign-press-source-title");
+    unit.appendChild(title);
+  }
+
+  const shell = document.createElement("div");
+  shell.className = "daily-foreign-press-source-shell";
+
+  const prose = document.createElement("div");
+  prose.className = "daily-foreign-press-source-prose";
+
+  const notes = document.createElement("aside");
+  notes.className = "daily-foreign-press-source-notes";
+
+  const translations = document.createElement("div");
+  translations.className = "daily-foreign-press-source-translations";
+
+  shell.appendChild(prose);
+  shell.appendChild(notes);
+  unit.appendChild(shell);
+  unit.appendChild(translations);
+
+  return { unit, prose, notes, translations };
+}
+
+function getDailyForeignPressSourceFieldLabel(block) {
+  if (!block || !block.textContent) {
+    return "";
+  }
+
+  if (!["P", "BLOCKQUOTE"].includes(block.tagName || "")) {
+    return "";
+  }
+
+  const text = String(block.textContent || "").replace(/\u00a0/g, " ").trim();
+  if (!startsStructuredFieldLabel(text)) {
+    return "";
+  }
+
+  return getStructuredFieldLabel(text);
+}
+
+function isDailyForeignPressSourceNoteBlock(block) {
+  if (!block || !block.tagName) {
+    return false;
+  }
+
+  if (!["P", "BLOCKQUOTE"].includes(block.tagName) && !["UL", "OL"].includes(block.tagName)) {
+    return false;
+  }
+
+  return blockStartsWithLeadingLabel(block, DAILY_FOREIGN_PRESS_SOURCE_NOTE_LABELS);
+}
+
+function isDailyForeignPressSourceTranslationBlock(block) {
+  if (!block || !block.tagName) {
+    return false;
+  }
+
+  if (!["P", "BLOCKQUOTE"].includes(block.tagName) && !["UL", "OL"].includes(block.tagName)) {
+    return false;
+  }
+
+  return blockStartsWithLeadingLabel(block, DAILY_FOREIGN_PRESS_SOURCE_TRANSLATION_LABELS);
+}
+
+function finalizeDailyForeignPressSourceUnit(unitState) {
+  if (!unitState) {
+    return;
+  }
+
+  unitState.unit.classList.toggle(
+    "daily-foreign-press-source-unit-has-notes",
+    unitState.notes.childElementCount > 0,
+  );
+
+  unitState.unit.classList.toggle(
+    "daily-foreign-press-source-unit-has-translations",
+    unitState.translations.childElementCount > 0,
+  );
+
+  if (!unitState.notes.childElementCount) {
+    unitState.notes.remove();
+  }
+
+  if (!unitState.translations.childElementCount) {
+    unitState.translations.remove();
+  }
+}
+
+function buildDailyForeignPressSourceBoard(body, blocks) {
+  if (!body) {
+    return;
+  }
+
+  const board = document.createElement("div");
+  board.className = "daily-foreign-press-source-board";
+  let currentUnit = createDailyForeignPressSourceUnit();
+  let currentLane = "prose";
+
+  const commitUnit = () => {
+    if (
+      currentUnit.prose.childElementCount
+      || currentUnit.notes.childElementCount
+      || currentUnit.translations.childElementCount
+    ) {
+      finalizeDailyForeignPressSourceUnit(currentUnit);
+      board.appendChild(currentUnit.unit);
+    }
+  };
+
+  blocks.forEach((block) => {
+    if (block.tagName === "H3") {
+      commitUnit();
+      currentUnit = createDailyForeignPressSourceUnit(block);
+      currentLane = "prose";
+      return;
+    }
+
+    if (block.tagName === "HR") {
+      commitUnit();
+      block.classList.add("daily-foreign-press-divider");
+      board.appendChild(block);
+      currentUnit = createDailyForeignPressSourceUnit();
+      currentLane = "prose";
+      return;
+    }
+
+    if (block.tagName === "H4") {
+      block.classList.add("daily-foreign-press-minor-title");
+    }
+
+    block.classList.add("daily-foreign-press-block", classifyDailyForeignPressBlock(block));
+    const fieldLabel = getDailyForeignPressSourceFieldLabel(block);
+
+    if (fieldLabel === "翻译") {
+      currentLane = "translations";
+      block.classList.add("daily-foreign-press-source-translation-block");
+      currentUnit.translations.appendChild(block);
+      return;
+    }
+
+    if (["重点词", "词注", "边注"].includes(fieldLabel)) {
+      currentLane = "notes";
+      block.classList.add("daily-foreign-press-source-note-block");
+      currentUnit.notes.appendChild(block);
+      return;
+    }
+
+    if (fieldLabel === "原文") {
+      currentLane = "prose";
+      block.classList.add("daily-foreign-press-source-prose-block");
+      currentUnit.prose.appendChild(block);
+      return;
+    }
+
+    if (currentLane === "translations") {
+      block.classList.add("daily-foreign-press-source-translation-block");
+      currentUnit.translations.appendChild(block);
+      return;
+    }
+
+    if (currentLane === "notes") {
+      block.classList.add("daily-foreign-press-source-note-block");
+      currentUnit.notes.appendChild(block);
+      return;
+    }
+
+    block.classList.add("daily-foreign-press-source-prose-block");
+    currentUnit.prose.appendChild(block);
+  });
+
+  commitUnit();
+
+  if (board.childElementCount) {
+    body.appendChild(board);
+  }
+}
+
+function getDailyForeignPressSectionTheme(title) {
+  const text = String(title?.textContent || "").replace(/\s+/g, " ").trim();
+  return DAILY_FOREIGN_PRESS_SECTION_THEME_MAP[text] || "default";
+}
+
+function classifyDailyForeignPressBlock(block) {
+  if (!block || !block.tagName) {
+    return "daily-foreign-press-block-flow";
+  }
+
+  if (
+    block.classList?.contains("daily-foreign-press-role-sentence")
+    || block.classList?.contains("daily-foreign-press-role-vocab")
+    || block.classList?.contains("daily-foreign-press-role-review")
+  ) {
+    return "daily-foreign-press-block-note";
+  }
+
+  if (block.tagName === "TABLE") {
+    return "daily-foreign-press-block-table";
+  }
+
+  if (["UL", "OL"].includes(block.tagName)) {
+    return "daily-foreign-press-block-list";
+  }
+
+  if (block.tagName === "BLOCKQUOTE") {
+    return "daily-foreign-press-block-quote";
+  }
+
+  if (["FIGURE", "PRE"].includes(block.tagName) || block.classList?.contains("math-block")) {
+    return "daily-foreign-press-block-feature";
+  }
+
+  if (block.tagName === "SECTION") {
+    if (block.classList.contains("mindmap-card")) {
+      return "daily-foreign-press-block-feature";
+    }
+
+    if (block.classList.contains("callout-box") || block.classList.contains("brush-block")) {
+      return "daily-foreign-press-block-note";
+    }
+  }
+
+  return "daily-foreign-press-block-flow";
+}
+
+function removeDailyForeignPressGeneratedMarkers(root) {
+  if (!root || typeof root.querySelectorAll !== "function") {
+    return;
+  }
+
+  root.querySelectorAll(".daily-foreign-press-board-index").forEach((marker) => {
+    marker.remove();
+  });
+
+  Array.from(root.children).forEach((element) => {
+    const markerText = String(element.textContent || "").replace(/\s+/g, " ").trim();
+    if (/^DP-\d{2,}$/i.test(markerText)) {
+      element.remove();
+    }
+  });
+}
+
+function enhanceDailyForeignPressMode(root) {
+  removeDailyForeignPressGeneratedMarkers(root);
+  decorateDailyForeignPressRoles(root);
+
+  const children = Array.from(root.children);
+  if (!children.length) {
+    return;
+  }
+
+  const firstHeading = children.find((element) => element.tagName === "H1");
+  const leadBlocks = [];
+
+  if (firstHeading) {
+    let heroCursor = firstHeading.nextElementSibling;
+    while (heroCursor && heroCursor.tagName !== "H2") {
+      leadBlocks.push(heroCursor);
+      heroCursor = heroCursor.nextElementSibling;
+    }
+  }
+
+  if (leadBlocks.length) {
+    const hero = document.createElement("section");
+    hero.className = "daily-foreign-press-hero";
+
+    const masthead = document.createElement("div");
+    masthead.className = "daily-foreign-press-masthead";
+
+    const badge = document.createElement("p");
+    badge.className = "daily-foreign-press-masthead-badge";
+    badge.textContent = "Daily Foreign Press";
+
+    const guide = document.createElement("div");
+    guide.className = "daily-foreign-press-guide-grid";
+
+    leadBlocks.forEach((block, index) => {
+      block.classList.add("daily-foreign-press-hero-block");
+      if (block.classList.contains("daily-foreign-press-role-guide")) {
+        block.classList.add("daily-foreign-press-guide-card");
+      }
+      if (index < 3) {
+        masthead.appendChild(block);
+      } else {
+        guide.appendChild(block);
+      }
+    });
+
+    if (guide.childElementCount) {
+      hero.appendChild(masthead);
+      hero.appendChild(guide);
+    } else {
+      hero.appendChild(masthead);
+    }
+
+    masthead.insertBefore(badge, masthead.firstChild);
+    firstHeading.insertAdjacentElement("afterend", hero);
+  }
+
+  const fragment = document.createDocumentFragment();
+  const normalizedChildren = Array.from(root.children);
+  let index = 0;
+  let boardIndex = 0;
+
+  while (index < normalizedChildren.length) {
+    const element = normalizedChildren[index];
+
+    if (element.classList?.contains("daily-foreign-press-hero")) {
+      fragment.appendChild(element);
+      index += 1;
+      continue;
+    }
+
+    if (element.tagName !== "H2") {
+      fragment.appendChild(element);
+      index += 1;
+      continue;
+    }
+
+    boardIndex += 1;
+    const board = document.createElement("section");
+    const header = document.createElement("header");
+    const body = document.createElement("div");
+    const theme = getDailyForeignPressSectionTheme(element);
+    const sectionTitle = String(element.textContent || "").replace(/\s+/g, " ").trim();
+
+    board.className = "daily-foreign-press-board";
+    board.dataset.dailyForeignPressTheme = theme;
+    board.dataset.dailyForeignPressOrder = String(boardIndex);
+    board.dataset.dailyForeignPressSection = sectionTitle;
+
+    header.className = "daily-foreign-press-board-header";
+    element.classList.add("daily-foreign-press-board-title");
+    header.appendChild(element);
+
+    const accent = document.createElement("span");
+    accent.className = "daily-foreign-press-board-accent";
+    accent.setAttribute("aria-hidden", "true");
+    header.appendChild(accent);
+
+    body.className = "daily-foreign-press-board-body";
+
+    index += 1;
+    const blocks = [];
+    while (index < normalizedChildren.length && !["H1", "H2"].includes(normalizedChildren[index].tagName)) {
+      blocks.push(normalizedChildren[index]);
+      index += 1;
+    }
+
+    if (sectionTitle === "原文区") {
+      buildDailyForeignPressSourceBoard(body, blocks);
+      board.appendChild(header);
+      if (body.children.length) {
+        board.appendChild(body);
+      }
+      fragment.appendChild(board);
+      continue;
+    }
+
+    let currentSubsection = createDailyForeignPressSubsection();
+    const commitSubsection = () => {
+      if (currentSubsection.body.childElementCount) {
+        body.appendChild(currentSubsection.subsection);
+      }
+    };
+
+    blocks.forEach((block) => {
+      if (block.tagName === "H3") {
+        commitSubsection();
+        currentSubsection = createDailyForeignPressSubsection(block);
+        return;
+      }
+
+      if (block.tagName === "HR") {
+        commitSubsection();
+        block.classList.add("daily-foreign-press-divider");
+        body.appendChild(block);
+        currentSubsection = createDailyForeignPressSubsection();
+        return;
+      }
+
+      if (block.tagName === "H4") {
+        block.classList.add("daily-foreign-press-minor-title");
+      }
+
+      block.classList.add("daily-foreign-press-block", classifyDailyForeignPressBlock(block));
+      currentSubsection.body.appendChild(block);
+    });
+
+    commitSubsection();
+
+    board.appendChild(header);
+    if (body.children.length) {
+      body.classList.toggle("daily-foreign-press-board-body-single", body.children.length === 1);
+      board.appendChild(body);
+    }
+    fragment.appendChild(board);
+  }
+
+  root.innerHTML = "";
+  root.appendChild(fragment);
+}
+
 function isMarginNotesRailBlock(block) {
   if (!block || !block.tagName) {
     return false;
@@ -16128,7 +19657,72 @@ function enhanceMarginNotesMode(root) {
 }
 
 function getMarginNoteLayoutKey(note) {
-  return sanitizeBlockToken(note?.dataset?.mdBlockId || "", "");
+  const blockId = sanitizeBlockToken(note?.dataset?.mdBlockId || "", "");
+  const article = note?.closest?.(".article-canvas");
+  const scope = sanitizeBlockToken(article?.dataset?.marginNoteLayoutScope || "", "");
+
+  if (!blockId) {
+    return "";
+  }
+
+  return scope ? sanitizeBlockToken(`${scope}__${blockId}`, blockId) : blockId;
+}
+
+function getMarginNoteLayoutViewport(note) {
+  if (!note?.closest) {
+    return null;
+  }
+
+  const subsection = note.closest(".margin-notes-subsection");
+  const page = note.closest(".page-sheet");
+  const pageBody = page?.querySelector?.(":scope > .page-sheet-frame > .page-sheet-body");
+  const article = page?.querySelector?.(":scope > .page-sheet-frame > .page-sheet-body > .page-sheet-article")
+    || note.closest(".article-canvas");
+  const viewportRoot = pageBody || article;
+  const grid = subsection?.querySelector?.(":scope > .margin-notes-subsection-grid");
+  const rail = subsection?.querySelector?.(":scope > .margin-notes-subsection-grid > .margin-notes-subsection-rail");
+
+  if (!subsection || !viewportRoot || !grid || !rail) {
+    return null;
+  }
+
+  const viewportRect = viewportRoot.getBoundingClientRect();
+  const gridRect = grid.getBoundingClientRect();
+  const railRect = rail.getBoundingClientRect();
+  const currentWidth = Math.max(
+    1,
+    roundNumber(note.getBoundingClientRect().width || note.offsetWidth || Number.parseFloat(note.dataset.marginNoteBaseWidth || "0") || railRect.width || 0, 2),
+  );
+  const currentHeight = Math.max(
+    1,
+    roundNumber(note.getBoundingClientRect().height || note.offsetHeight || Number.parseFloat(note.dataset.marginNoteBaseHeight || "0") || railRect.height || 0, 2),
+  );
+  const anchorLeft = Math.max(
+    0,
+    roundNumber(railRect.left - gridRect.left + Math.max(0, railRect.width - currentWidth), 2),
+  );
+
+  return {
+    article,
+    anchorLeft,
+    contentWidth: Math.max(1, roundNumber(viewportRect.width || 0, 2)),
+    contentHeight: Math.max(1, roundNumber(viewportRect.height || 0, 2)),
+    currentHeight,
+    currentWidth,
+    maxContentHeight: Math.max(viewportRoot.scrollHeight || 0, viewportRect.height || 0),
+    maxOffsetX: roundNumber(Math.max(0, viewportRect.width - currentWidth - anchorLeft), 2),
+    minY: roundNumber(viewportRect.top - gridRect.top, 2),
+    minOffsetX: roundNumber(-anchorLeft, 2),
+    maxY: roundNumber(viewportRect.bottom - gridRect.top, 2),
+    page,
+    grid,
+    gridRect,
+    rail,
+    railRect,
+    subsection,
+    viewportRect,
+    viewportRoot,
+  };
 }
 
 function resetMarginNoteInlineLayout(note) {
@@ -16148,6 +19742,74 @@ function resetMarginNoteInlineLayout(note) {
   note.removeAttribute("data-margin-note-managed");
 }
 
+function ensureMarginNoteFloatingLayer(grid) {
+  if (!grid) {
+    return null;
+  }
+
+  let layer = grid.querySelector(":scope > .margin-notes-floating-layer");
+  if (layer) {
+    return layer;
+  }
+
+  layer = document.createElement("div");
+  layer.className = "margin-notes-floating-layer";
+  grid.appendChild(layer);
+  return layer;
+}
+
+function createMarginNoteFloatingPlaceholder(note, naturalBox) {
+  const placeholder = document.createElement("div");
+  placeholder.className = "margin-note-floating-placeholder";
+  placeholder.dataset.marginNotePlaceholderFor = String(note?.dataset?.mdBlockId || "");
+  placeholder.style.height = `${Math.max(1, roundNumber(naturalBox?.height || note?.offsetHeight || 0, 2))}px`;
+  placeholder.style.width = `${Math.max(1, roundNumber(naturalBox?.width || note?.offsetWidth || 0, 2))}px`;
+  return placeholder;
+}
+
+function measureNaturalMarginNoteBox(note, rail) {
+  if (!note || !rail) {
+    return { height: 0, width: 0 };
+  }
+
+  const previousStyle = {
+    left: note.style.left,
+    margin: note.style.margin,
+    maxWidth: note.style.maxWidth,
+    minHeight: note.style.minHeight,
+    position: note.style.position,
+    top: note.style.top,
+    width: note.style.width,
+    zIndex: note.style.zIndex,
+  };
+
+  note.style.position = "relative";
+  note.style.left = "0";
+  note.style.top = "0";
+  note.style.width = "";
+  note.style.maxWidth = "";
+  note.style.minHeight = "";
+  note.style.margin = "0";
+  note.style.zIndex = "";
+
+  const rect = note.getBoundingClientRect();
+  const measured = {
+    height: Math.max(note.scrollHeight || 0, rect.height || note.offsetHeight || 0),
+    width: Math.max(rect.width || note.offsetWidth || 0, rail.clientWidth || 0),
+  };
+
+  note.style.position = previousStyle.position;
+  note.style.left = previousStyle.left;
+  note.style.top = previousStyle.top;
+  note.style.width = previousStyle.width;
+  note.style.maxWidth = previousStyle.maxWidth;
+  note.style.minHeight = previousStyle.minHeight;
+  note.style.margin = previousStyle.margin;
+  note.style.zIndex = previousStyle.zIndex;
+
+  return measured;
+}
+
 function clearManagedMarginNoteSubsection(subsection) {
   if (!subsection?.querySelectorAll) {
     return;
@@ -16158,6 +19820,18 @@ function clearManagedMarginNoteSubsection(subsection) {
   if (!rail) {
     return;
   }
+
+  const floatingLayer = grid?.querySelector?.(":scope > .margin-notes-floating-layer");
+  if (floatingLayer) {
+    Array.from(floatingLayer.querySelectorAll(":scope > .margin-notes-rail-note[data-md-block-id]")).forEach((note) => {
+      rail.appendChild(note);
+    });
+    floatingLayer.remove();
+  }
+
+  Array.from(rail.querySelectorAll(":scope > .margin-note-floating-placeholder")).forEach((placeholder) => {
+    placeholder.remove();
+  });
 
   subsection.classList.remove("is-margin-note-layout-managed");
   grid?.style.removeProperty("--margin-notes-rail-width");
@@ -16176,8 +19850,9 @@ function prepareMarginNoteSubsectionMetrics(subsection) {
 
   clearManagedMarginNoteSubsection(subsection);
 
+  const grid = subsection.querySelector(":scope > .margin-notes-subsection-grid");
   const rail = subsection.querySelector(":scope > .margin-notes-subsection-grid > .margin-notes-subsection-rail");
-  if (!rail) {
+  if (!grid || !rail) {
     return null;
   }
 
@@ -16186,37 +19861,64 @@ function prepareMarginNoteSubsectionMetrics(subsection) {
     return null;
   }
 
+  const page = subsection.closest(".page-sheet");
+  const pageBody = page?.querySelector?.(":scope > .page-sheet-frame > .page-sheet-body");
+  const article = subsection.closest(".page-sheet")
+    ?.querySelector?.(":scope > .page-sheet-frame > .page-sheet-body > .page-sheet-article")
+    || subsection.closest(".article-canvas");
+  const viewportRoot = pageBody || article;
+  const gridRect = grid.getBoundingClientRect();
   const railRect = rail.getBoundingClientRect();
+  const viewportRect = viewportRoot?.getBoundingClientRect?.() || railRect;
   const naturalRailWidth = Math.max(1, roundNumber(railRect.width || rail.clientWidth || 0, 2));
   const naturalRailHeight = Math.max(1, roundNumber(Math.max(rail.scrollHeight || 0, railRect.height || 0), 2));
   rail.dataset.marginNoteBaseWidth = String(naturalRailWidth);
   rail.dataset.marginNoteBaseHeight = String(naturalRailHeight);
 
   notes.forEach((note) => {
-    const rect = note.getBoundingClientRect();
+    const naturalBox = measureNaturalMarginNoteBox(note, rail);
     note.dataset.marginNoteBaseTop = String(roundNumber(note.offsetTop || 0, 2));
-    note.dataset.marginNoteBaseWidth = String(roundNumber(rect.width || note.offsetWidth || 0, 2));
+    note.dataset.marginNoteBaseWidth = String(roundNumber(naturalBox.width || note.offsetWidth || 0, 2));
   });
 
   return {
+    article,
+    articleHeight: Math.max(viewportRoot?.scrollHeight || 0, viewportRect.height || 0),
+    articleWidth: Math.max(viewportRect.width || 0, naturalRailWidth),
+    grid,
+    gridRect,
     notes,
     rail,
     naturalRailHeight,
     naturalRailWidth,
+    viewportRect,
   };
 }
 
 function applyManagedMarginNoteSubsection(subsection, marginNoteLayouts = {}, options = {}) {
   const normalizedLayouts = normalizeMarginNoteLayouts(marginNoteLayouts);
   const metrics = prepareMarginNoteSubsectionMetrics(subsection);
+  const placementMode = sanitizeChoice(
+    options.placementMode,
+    MARGIN_NOTE_PLACEMENT_MODES,
+    DEFAULT_MARGIN_NOTE_PLACEMENT_MODE,
+  );
 
   if (!metrics) {
     return false;
   }
 
-  const { notes, rail, naturalRailHeight, naturalRailWidth } = metrics;
+  const {
+    articleHeight,
+    articleWidth,
+    gridRect,
+    notes,
+    rail,
+    naturalRailHeight,
+    naturalRailWidth,
+  } = metrics;
   const grid = subsection.querySelector(":scope > .margin-notes-subsection-grid");
-  const shouldManage = options.force === true || notes.some((note) => normalizedLayouts[getMarginNoteLayoutKey(note)]);
+  const shouldManage = options.force === true || isFloatingMarginNotePlacementMode(placementMode);
 
   if (!shouldManage) {
     return false;
@@ -16224,20 +19926,35 @@ function applyManagedMarginNoteSubsection(subsection, marginNoteLayouts = {}, op
 
   subsection.classList.add("is-margin-note-layout-managed");
   rail.classList.add("is-margin-note-layout-managed");
+  const floatingLayer = ensureMarginNoteFloatingLayer(grid);
 
-  let maxBottom = naturalRailHeight;
   let maxRight = naturalRailWidth;
+  let maxBottom = naturalRailHeight;
 
   notes.forEach((note) => {
     const blockId = getMarginNoteLayoutKey(note);
     const layout = normalizeMarginNoteLayoutEntry(normalizedLayouts[blockId]);
     const baseTop = Number.parseFloat(note.dataset.marginNoteBaseTop || "0") || 0;
-    const baseWidth = Number.parseFloat(note.dataset.marginNoteBaseWidth || "0") || note.getBoundingClientRect().width || naturalRailWidth;
-    const top = Math.max(0, roundNumber(baseTop + layout.y, 2));
-    const width = layout.width > 0 ? layout.width : Math.max(1, roundNumber(baseWidth, 2));
+    const naturalBox = measureNaturalMarginNoteBox(note, rail);
+    const baseWidth = Number.parseFloat(note.dataset.marginNoteBaseWidth || "0") || naturalBox.width || naturalRailWidth;
+    const naturalHeight = Math.max(naturalBox.height || 0, 1);
+    const width = Math.min(
+      articleWidth,
+      layout.width > 0 ? layout.width : Math.max(1, roundNumber(baseWidth, 2)),
+    );
+    const anchorLeft = roundNumber(
+      rail.getBoundingClientRect().left - gridRect.left + Math.max(0, naturalRailWidth - width),
+      2,
+    );
+    const left = roundNumber(anchorLeft + layout.x, 2);
+    const top = roundNumber(baseTop + layout.y, 2);
+    const placeholder = createMarginNoteFloatingPlaceholder(note, naturalBox);
+
+    rail.insertBefore(placeholder, note);
+    floatingLayer?.appendChild(note);
 
     note.style.position = "absolute";
-    note.style.left = `${layout.x}px`;
+    note.style.left = `${left}px`;
     note.style.top = `${top}px`;
     note.style.width = `${width}px`;
     note.style.maxWidth = "none";
@@ -16261,8 +19978,8 @@ function applyManagedMarginNoteSubsection(subsection, marginNoteLayouts = {}, op
     maxBottom = Math.max(maxBottom, top + rect.height);
   });
 
-  grid?.style.setProperty("--margin-notes-rail-width", `${Math.max(naturalRailWidth, roundNumber(maxRight, 2))}px`);
-  rail.style.minHeight = `${Math.max(naturalRailHeight, roundNumber(maxBottom, 2))}px`;
+  grid?.style.setProperty("--margin-notes-rail-width", `${Math.max(naturalRailWidth, roundNumber(naturalRailWidth, 2))}px`);
+  rail.style.minHeight = `${Math.max(naturalRailHeight, roundNumber(naturalRailHeight, 2))}px`;
   return true;
 }
 
@@ -16272,13 +19989,15 @@ function applyMarginNoteLayouts(root, marginNoteLayouts = {}) {
   }
 
   const normalizedLayouts = normalizeMarginNoteLayouts(marginNoteLayouts);
+  const placementMode = sanitizeChoice(
+    root?.dataset?.marginNotePlacementMode,
+    MARGIN_NOTE_PLACEMENT_MODES,
+    DEFAULT_MARGIN_NOTE_PLACEMENT_MODE,
+  );
 
   Array.from(root.querySelectorAll(".margin-notes-subsection")).forEach((subsection) => {
-    const notes = Array.from(subsection.querySelectorAll(":scope > .margin-notes-subsection-grid > .margin-notes-subsection-rail > .margin-notes-rail-note[data-md-block-id]"));
-    const hasCustomLayout = notes.some((note) => normalizedLayouts[getMarginNoteLayoutKey(note)]);
-
-    if (hasCustomLayout) {
-      applyManagedMarginNoteSubsection(subsection, normalizedLayouts);
+    if (isFloatingMarginNotePlacementMode(placementMode)) {
+      applyManagedMarginNoteSubsection(subsection, normalizedLayouts, { placementMode });
     } else {
       clearManagedMarginNoteSubsection(subsection);
     }
@@ -16305,7 +20024,7 @@ function mountMarginNoteLayoutHandles(root) {
     dragHandle.setAttribute("tabindex", "-1");
     dragHandle.setAttribute("aria-label", "拖动边注");
     dragHandle.title = "拖动边注";
-    dragHandle.textContent = "↕";
+    dragHandle.textContent = "✥";
 
     resizeHandle.type = "button";
     resizeHandle.className = "margin-note-resize-handle";
@@ -16955,6 +20674,109 @@ function enhanceMemoryListMode(root) {
   root.appendChild(fragment);
 }
 
+function createReciteDictationPanel(kind, label, summary) {
+  const panel = document.createElement("section");
+  const head = document.createElement("header");
+  const title = document.createElement("p");
+  const note = document.createElement("p");
+  const body = document.createElement("div");
+
+  panel.className = `recite-dictation-panel recite-dictation-panel-${kind}`;
+  panel.dataset.recitePanel = kind;
+  head.className = "recite-dictation-panel-head";
+  title.className = "recite-dictation-panel-title";
+  note.className = "recite-dictation-panel-note";
+  body.className = "recite-dictation-panel-body";
+
+  title.textContent = label;
+  note.textContent = summary;
+
+  head.appendChild(title);
+  head.appendChild(note);
+  panel.appendChild(head);
+  panel.appendChild(body);
+  return { panel, body };
+}
+
+function sanitizeReciteDictationClone(root) {
+  const nodes = [root, ...Array.from(root.querySelectorAll("*"))];
+
+  nodes.forEach((node) => {
+    if (!node || typeof node.removeAttribute !== "function") {
+      return;
+    }
+
+    node.removeAttribute("id");
+    node.removeAttribute("data-md-block-id");
+    node.removeAttribute("data-table-id");
+    node.removeAttribute("data-card-layout-key");
+    node.removeAttribute("data-pagination-fragment");
+    node.removeAttribute("tabindex");
+  });
+}
+
+function cloneReciteDictationBlock(block) {
+  const clone = block.cloneNode(true);
+  sanitizeReciteDictationClone(clone);
+  clone.classList?.add("recite-dictation-clone-block");
+  return clone;
+}
+
+function enhanceReciteDictationMode(root) {
+  const firstParagraph = Array.from(root.children).find((element) => element.tagName === "P");
+  if (firstParagraph) {
+    firstParagraph.classList.add("recite-dictation-intro");
+  }
+
+  const children = Array.from(root.children);
+  const fragment = document.createDocumentFragment();
+  let index = 0;
+  let sheetIndex = 0;
+
+  while (index < children.length) {
+    const element = children[index];
+
+    if (element.tagName !== "H2") {
+      fragment.appendChild(element);
+      index += 1;
+      continue;
+    }
+
+    sheetIndex += 1;
+    const sheet = document.createElement("section");
+    const header = document.createElement("header");
+    const stack = document.createElement("div");
+    const sourcePanel = createReciteDictationPanel("source", "早背", "完整原句");
+    const dictationPanel = createReciteDictationPanel("dictation", "晚默", "关键词挖空");
+
+    sheet.className = "recite-dictation-sheet";
+    sheet.dataset.reciteDictationOrder = String(sheetIndex);
+
+    header.className = "recite-dictation-sheet-header";
+    element.classList.add("recite-dictation-sheet-title");
+    header.appendChild(element);
+
+    stack.className = "recite-dictation-sheet-stack";
+
+    index += 1;
+    while (index < children.length && !["H1", "H2"].includes(children[index].tagName)) {
+      const block = children[index];
+      sourcePanel.body.appendChild(block);
+      dictationPanel.body.appendChild(cloneReciteDictationBlock(block));
+      index += 1;
+    }
+
+    stack.appendChild(sourcePanel.panel);
+    stack.appendChild(dictationPanel.panel);
+    sheet.appendChild(header);
+    sheet.appendChild(stack);
+    fragment.appendChild(sheet);
+  }
+
+  root.innerHTML = "";
+  root.appendChild(fragment);
+}
+
 function getQuestionRoleKind(element) {
   if (!element || !element.classList) {
     return null;
@@ -17564,6 +21386,75 @@ function wrapQuestionAnswerBlocks(root) {
   });
 }
 
+function getQuestionListAnswerBoxHost(item) {
+  if (!item?.querySelector) {
+    return item || null;
+  }
+
+  return item.querySelector(":scope > .list-item-body > .list-item-copy")
+    || item.querySelector(":scope > .list-item-body")
+    || item.querySelector(":scope > .list-item-copy")
+    || item;
+}
+
+function hasMeaningfulQuestionListTrailingContent(element) {
+  if (!element) {
+    return false;
+  }
+
+  const text = String(element.textContent || "").replace(/\s+/g, "").trim();
+  return Boolean(
+    text
+    || ["IMG", "TABLE", "PRE", "FIGURE"].includes(element.tagName)
+    || element.querySelector?.("img, table, pre, figure, .math-block, .mindmap-card")
+  );
+}
+
+function hoistTrailingQuestionListAnswerBoxes(root) {
+  if (!root?.querySelectorAll || !root.classList?.contains("question-body-layout")) {
+    return;
+  }
+
+  Array.from(root.querySelectorAll("ol.note-list, ul.note-list")).forEach((list) => {
+    if (!list.parentElement || list.closest("li")) {
+      return;
+    }
+
+    const items = getPaginatedListItems(list);
+    const lastItem = items[items.length - 1];
+    const host = getQuestionListAnswerBoxHost(lastItem);
+
+    if (!host?.children?.length) {
+      return;
+    }
+
+    const hostChildren = Array.from(host.children);
+    const firstBoxIndex = hostChildren.findIndex((child) => child.classList?.contains("question-answer-box"));
+
+    if (firstBoxIndex < 0) {
+      return;
+    }
+
+    const trailingChildren = hostChildren.slice(firstBoxIndex);
+    const answerBoxes = trailingChildren.filter((child) => child.classList?.contains("question-answer-box"));
+    const hasNonBoxTrailingContent = trailingChildren.some((child) => (
+      !child.classList?.contains("question-answer-box")
+      && hasMeaningfulQuestionListTrailingContent(child)
+    ));
+
+    if (!answerBoxes.length || hasNonBoxTrailingContent) {
+      return;
+    }
+
+    const insertBeforeNode = list.nextSibling;
+    answerBoxes.forEach((box) => {
+      list.parentElement.insertBefore(box, insertBeforeNode);
+    });
+
+    cleanupEmptyQuestionListContainers(lastItem);
+  });
+}
+
 function normalizeQuestionPlainRoleBlock(block) {
   if (!block || !block.classList) {
     return block;
@@ -17871,6 +21762,7 @@ function applyQuestionLayoutPreset(root) {
   }
 
   wrapQuestionAnswerBlocks(root);
+  hoistTrailingQuestionListAnswerBoxes(root);
 }
 
 function hasQuestionRoleContent(elements) {
@@ -18225,6 +22117,10 @@ function enhanceRenderedArticle(root, mode) {
 
   if (renderMode === ANNOTATED_STUDY_MODE) {
     enhanceAnnotatedStudyMode(root);
+  } else if (renderMode === DAILY_FOREIGN_PRESS_MODE) {
+    enhanceDailyForeignPressMode(root);
+  } else if (renderMode === RECITE_DICTATION_MODE) {
+    enhanceReciteDictationMode(root);
   } else if (renderMode === MEMORY_LIST_MODE) {
     enhanceMemoryListMode(root);
   } else if (renderMode === MARGIN_NOTES_MODE) {
@@ -18263,6 +22159,26 @@ function replaceSelection(textarea, start, end, replacement) {
   textarea.setSelectionRange(start, start + replacement.length);
 }
 
+function getTextIndexAfterMarkdownLine(value, lineNumber) {
+  const source = String(value || "");
+  const targetLine = Math.max(1, Math.floor(Number(lineNumber) || 1));
+  let index = 0;
+  let currentLine = 1;
+
+  while (currentLine < targetLine && index < source.length) {
+    const nextBreak = source.indexOf("\n", index);
+    if (nextBreak === -1) {
+      return source.length;
+    }
+
+    index = nextBreak + 1;
+    currentLine += 1;
+  }
+
+  const lineEnd = source.indexOf("\n", index);
+  return lineEnd === -1 ? source.length : lineEnd;
+}
+
 function buildStandaloneBlockInsertion(value, start, end, blockText) {
   const source = String(value || "");
   const before = source.slice(0, start);
@@ -18285,13 +22201,13 @@ function buildStandaloneBlockInsertion(value, start, end, blockText) {
   return `${prefix}${blockText}${suffix}`;
 }
 
-function insertManualPageBreakAtTextarea(textarea) {
+function insertManualPageBreakAtTextIndex(textarea, index) {
   if (!textarea) {
     return false;
   }
 
   const value = String(textarea.value || "");
-  const start = clampNumber(textarea.selectionStart, 0, value.length, value.length);
+  const start = clampNumber(index, 0, value.length, value.length);
   const before = value.slice(0, start);
   const after = value.slice(start);
   const prefix = before.length === 0
@@ -18312,6 +22228,14 @@ function insertManualPageBreakAtTextarea(textarea) {
 
   replaceSelection(textarea, start, start, marker);
   return true;
+}
+
+function insertManualPageBreakAtTextarea(textarea) {
+  if (!textarea) {
+    return false;
+  }
+
+  return insertManualPageBreakAtTextIndex(textarea, textarea.selectionStart);
 }
 
 function applyInlineStyleToTextarea(textarea, styleKey) {
@@ -18678,6 +22602,14 @@ function openFormulaEditor(options = {}) {
   });
   input.oninput = updatePreview;
 
+  loadKatexLibrary()
+    .then(() => {
+      if (!dialog.hidden) {
+        updatePreview();
+      }
+    })
+    .catch(() => {});
+
   dialog.hidden = false;
   updatePreview();
   document.addEventListener("keydown", handleKeydown);
@@ -18740,6 +22672,8 @@ function formatLayoutPresetShortLabel(label) {
 function getLayoutPresetPreviewKind(presetId, mode) {
   const id = String(presetId || "");
 
+  if (mode === DAILY_FOREIGN_PRESS_MODE || id.includes("daily-foreign-press-")) return DAILY_FOREIGN_PRESS_MODE;
+  if (mode === RECITE_DICTATION_MODE || id.includes("recite-dictation-")) return RECITE_DICTATION_MODE;
   if (mode === ANNOTATED_STUDY_MODE || id.includes("annotated-study-")) return ANNOTATED_STUDY_MODE;
   if (mode === MEMORY_LIST_MODE || id.includes("memory-list-")) return MEMORY_LIST_MODE;
   if (mode === MARGIN_NOTES_MODE || id.includes("margin-notes-")) return MARGIN_NOTES_MODE;
@@ -18773,6 +22707,8 @@ function getLayoutPresetPreviewKind(presetId, mode) {
 function getLayoutPresetPreviewTheme(presetId) {
   const id = String(presetId || "");
 
+  if (id.includes("daily-foreign-press")) return "research";
+  if (id.includes("recite-dictation")) return "compact";
   if (id.includes("annotated-study")) return "research";
   if (id.includes("memory-list")) return "compact";
   if (id.includes("obsidian")) return "obsidian";
@@ -18921,6 +22857,27 @@ function createLayoutPresetPreviewSvg(preset, mode) {
     line(48, 52, 22);
     svg.appendChild(createSvgElement("path", { d: "M103 20V56", class: "layout-preset-svg-grid" }));
     svg.appendChild(createSvgElement("path", { d: "M101 26H105M101 34H105M101 42H105M101 50H105", class: "layout-preset-svg-motif-line" }));
+  } else if (kind === DAILY_FOREIGN_PRESS_MODE) {
+    card(16, 17, 88, 13, "layout-preset-svg-card");
+    card(16, 35, 42, 20, "layout-preset-svg-muted");
+    card(62, 35, 42, 20, "layout-preset-svg-card");
+    line(22, 22, 22, "layout-preset-svg-accent");
+    line(22, 40, 16);
+    line(22, 47, 22, "layout-preset-svg-mark");
+    line(68, 40, 16);
+    line(68, 47, 22, "layout-preset-svg-mark");
+    svg.appendChild(createSvgElement("path", { d: "M16 31H104", class: "layout-preset-svg-rule" }));
+  } else if (kind === RECITE_DICTATION_MODE) {
+    card(18, 17, 84, 18, "layout-preset-svg-card");
+    svg.appendChild(createSvgElement("path", { d: "M24 24H94M24 30H88", class: "layout-preset-svg-line" }));
+    svg.appendChild(createSvgElement("rect", { x: 18, y: 40, width: 84, height: 16, rx: 6, class: "layout-preset-svg-muted" }));
+    line(24, 46, 18, "layout-preset-svg-accent");
+    line(48, 46, 14);
+    line(68, 46, 18);
+    line(24, 52, 12);
+    line(40, 52, 20);
+    line(66, 52, 16);
+    svg.appendChild(createSvgElement("path", { d: "M18 36H102", class: "layout-preset-svg-rule" }));
   } else if (kind === ANNOTATED_STUDY_MODE) {
     svg.appendChild(createSvgElement("path", { d: "M22 16V58", class: "layout-preset-svg-rule" }));
     svg.appendChild(createSvgElement("path", { d: "M30 20H70M30 30H68M30 40H70M30 50H62", class: "layout-preset-svg-line" }));
@@ -19275,6 +23232,7 @@ async function initPagedApp() {
   const toolbarExportMenu = document.getElementById("toolbarExportMenu");
   const downloadHtmlBtn = document.getElementById("downloadHtmlBtn");
   const downloadWordBtn = document.getElementById("downloadWordBtn");
+  const downloadWpsMindmapBtn = document.getElementById("downloadWpsMindmapBtn");
   const printBtn = document.getElementById("printBtn");
   const downloadPngBtn = document.getElementById("downloadPngBtn");
   const downloadImageGroupBtn = document.getElementById("downloadImageGroupBtn");
@@ -19287,9 +23245,16 @@ async function initPagedApp() {
   const modeBenefitSummary = document.getElementById("modeBenefitSummary");
   const modeBenefitList = document.getElementById("modeBenefitList");
   const modePicker = document.getElementById("modePicker");
+  const viewCurrentModePromptBtn = document.getElementById("viewCurrentModePromptBtn");
+  const viewAllModePromptsBtn = document.getElementById("viewAllModePromptsBtn");
+  const modePromptCurrentLabel = document.getElementById("modePromptCurrentLabel");
+  const modePromptVersion = document.getElementById("modePromptVersion");
   await loadRemoteModeRegistry();
   const layoutPresetPicker = ensureLayoutPresetPicker();
   const questionAnswerLayoutPicker = ensureQuestionAnswerLayoutPicker();
+  const questionTwoColumnToggle = ensureQuestionTwoColumnToggle();
+  const reciteDictationViewPicker = ensureReciteDictationViewPicker();
+  const marginNotePlacementPicker = ensureMarginNotePlacementPicker();
   const articleStyleControls = ARTICLE_STYLE_CONTROLS.map((control) => ({
     ...control,
     range: document.getElementById(control.inputId),
@@ -19357,12 +23322,17 @@ async function initPagedApp() {
   const letterSpacingValue = document.getElementById("letterSpacingValue");
   const pageHeaderToggle = document.getElementById("pageHeaderToggle");
   const pageHeaderInput = document.getElementById("pageHeaderInput");
+  const footerLogoTextInput = document.getElementById("footerLogoTextInput");
+  const footerLogoSubtextInput = document.getElementById("footerLogoSubtextInput");
+  const footerLogoImageInput = document.getElementById("footerLogoImageInput");
+  const footerLogoImageName = document.getElementById("footerLogoImageName");
   const watermarkToggle = document.getElementById("watermarkToggle");
   const watermarkInput = document.getElementById("watermarkInput");
   const paginationStrategySelect = document.getElementById("paginationStrategySelect");
   const previewPaginationStrategySelect = document.getElementById("previewPaginationStrategySelect");
   const exportBackgroundInput = document.getElementById("exportBackgroundInput");
   const exportBackgroundName = document.getElementById("exportBackgroundName");
+  const clearFooterLogoImageBtn = document.getElementById("clearFooterLogoImageBtn");
   const pdfIgnoreBackgroundToggle = document.getElementById("pdfIgnoreBackgroundToggle");
 
   if (previewHeaderActions) {
@@ -19416,6 +23386,8 @@ async function initPagedApp() {
   let exportBackgroundPresetButtons = [];
   let layoutPresetButtons = [];
   let questionAnswerLayoutButtons = [];
+  let reciteDictationViewButtons = [];
+  let marginNotePlacementButtons = [];
   let mountedLayoutPresetMode = "";
   const ribbonTabs = Array.from(document.querySelectorAll("[data-ribbon-tab]"));
   const ribbonPanels = Array.from(document.querySelectorAll("[data-ribbon-panel]"));
@@ -19672,6 +23644,171 @@ async function initPagedApp() {
     return picker;
   }
 
+  function ensureQuestionTwoColumnToggle() {
+    const existingToggle = document.getElementById("questionTwoColumnToggle");
+
+    if (existingToggle) {
+      return existingToggle;
+    }
+
+    const anchor = document.getElementById("questionAnswerLayoutPicker")?.closest(".question-answer-layout-panel")
+      || document.getElementById("layoutPresetPicker")?.closest(".layout-preset-panel")
+      || modeBenefitList?.closest(".mode-benefit-card")
+      || document.querySelector(".option-panel-mode");
+
+    if (!anchor) {
+      return null;
+    }
+
+    const panel = document.createElement("div");
+    const heading = document.createElement("div");
+    const kicker = document.createElement("p");
+    const note = document.createElement("p");
+    const row = document.createElement("div");
+    const label = document.createElement("label");
+    const title = document.createElement("span");
+    const input = document.createElement("input");
+
+    panel.className = "question-answer-layout-panel mode-subpanel mode-subpanel-question-two-column";
+    panel.dataset.settingsSubsection = "question-two-column";
+    heading.className = "question-answer-layout-head";
+    kicker.className = "question-answer-layout-kicker";
+    note.className = "question-answer-layout-note";
+    row.className = "question-two-column-toggle-row";
+    label.className = "page-inline-item page-inline-toggle question-two-column-toggle";
+    label.htmlFor = "questionTwoColumnToggle";
+    title.className = "page-inline-title";
+    input.id = "questionTwoColumnToggle";
+    input.type = "checkbox";
+    input.setAttribute("aria-label", "切换题目模式双栏排版");
+
+    kicker.textContent = "题面布局";
+    note.textContent = "双栏 / 中间分割线";
+    title.textContent = "双栏排版";
+
+    label.appendChild(title);
+    label.appendChild(input);
+    row.appendChild(label);
+    heading.appendChild(kicker);
+    heading.appendChild(note);
+    panel.appendChild(heading);
+    panel.appendChild(row);
+    anchor.insertAdjacentElement("afterend", panel);
+
+    return input;
+  }
+
+  function ensureReciteDictationViewPicker() {
+    const existingPicker = document.getElementById("reciteDictationViewPicker");
+
+    if (existingPicker) {
+      return existingPicker;
+    }
+
+    const anchor = document.getElementById("layoutPresetPicker")?.closest(".layout-preset-panel")
+      || modeBenefitList?.closest(".mode-benefit-card")
+      || document.querySelector(".option-panel-mode");
+
+    if (!anchor) {
+      return null;
+    }
+
+    const panel = document.createElement("div");
+    const heading = document.createElement("div");
+    const kicker = document.createElement("p");
+    const note = document.createElement("p");
+    const select = document.createElement("select");
+    const picker = document.createElement("div");
+
+    panel.className = "question-answer-layout-panel mode-subpanel mode-subpanel-recite-dictation-view";
+    panel.dataset.settingsSubsection = "recite-dictation-view";
+    heading.className = "question-answer-layout-head";
+    kicker.className = "question-answer-layout-kicker";
+    note.className = "question-answer-layout-note";
+    select.id = "reciteDictationViewSelect";
+    select.className = "question-answer-layout-select";
+    select.setAttribute("aria-label", "选择早背完默子模式");
+    picker.id = "reciteDictationViewPicker";
+    picker.className = "question-answer-layout-grid";
+    picker.setAttribute("role", "group");
+    picker.setAttribute("aria-label", "选择早背完默子模式");
+
+    kicker.textContent = "早背完默";
+    note.textContent = "对照 / 仅早背 / 仅晚默";
+
+    Object.entries(RECITE_DICTATION_VIEW_MODES).forEach(([viewMode, meta]) => {
+      const button = document.createElement("button");
+      const title = document.createElement("span");
+      const summary = document.createElement("span");
+
+      button.type = "button";
+      button.className = "question-answer-layout-button";
+      button.dataset.reciteDictationViewMode = viewMode;
+      button.setAttribute("aria-pressed", "false");
+
+      title.className = "question-answer-layout-title";
+      summary.className = "question-answer-layout-summary";
+      title.textContent = meta.label;
+      summary.textContent = meta.summary;
+
+      button.appendChild(title);
+      button.appendChild(summary);
+      picker.appendChild(button);
+    });
+
+    heading.appendChild(kicker);
+    heading.appendChild(note);
+    panel.appendChild(heading);
+    panel.appendChild(select);
+    panel.appendChild(picker);
+    anchor.insertAdjacentElement("afterend", panel);
+
+    return picker;
+  }
+
+  function ensureMarginNotePlacementPicker() {
+    const existingPicker = document.getElementById("marginNotePlacementPicker");
+
+    if (existingPicker) {
+      return existingPicker;
+    }
+
+    const anchor = document.getElementById("layoutPresetPicker")?.closest(".layout-preset-panel")
+      || modeBenefitList?.closest(".mode-benefit-card")
+      || document.querySelector(".option-panel-mode");
+
+    if (!anchor) {
+      return null;
+    }
+
+    const panel = document.createElement("div");
+    const heading = document.createElement("div");
+    const kicker = document.createElement("p");
+    const note = document.createElement("p");
+    const picker = document.createElement("div");
+
+    panel.className = "question-answer-layout-panel mode-subpanel mode-subpanel-margin-note-placement";
+    panel.dataset.settingsSubsection = "margin-note-placement";
+    heading.className = "question-answer-layout-head";
+    kicker.className = "question-answer-layout-kicker";
+    note.className = "question-answer-layout-note";
+    picker.id = "marginNotePlacementPicker";
+    picker.className = "question-answer-layout-grid";
+    picker.setAttribute("role", "group");
+    picker.setAttribute("aria-label", "选择边注方式");
+
+    kicker.textContent = "边注方式";
+    note.textContent = "嵌入 / 浮动";
+
+    heading.appendChild(kicker);
+    heading.appendChild(note);
+    panel.appendChild(heading);
+    panel.appendChild(picker);
+    anchor.insertAdjacentElement("afterend", panel);
+
+    return picker;
+  }
+
   const workbench = getPageLayoutWorkbench();
   workbench.innerHTML = "";
   canvas.classList.add("page-preview");
@@ -19687,6 +23824,9 @@ async function initPagedApp() {
     theme: DEFAULT_THEME,
     mode: DEFAULT_MODE,
     questionAnswerLayout: DEFAULT_QUESTION_ANSWER_LAYOUT,
+    questionTwoColumn: DEFAULT_QUESTION_TWO_COLUMN,
+    reciteDictationViewMode: DEFAULT_RECITE_DICTATION_VIEW_MODE,
+    marginNotePlacementMode: DEFAULT_MARGIN_NOTE_PLACEMENT_MODE,
     layoutPreset: getDefaultLayoutPresetForMode(DEFAULT_MODE),
     layoutPresetByMode: normalizeLayoutPresetByMode({}),
     bodyFontFamily: DEFAULT_BODY_FONT_FAMILY,
@@ -19724,6 +23864,10 @@ async function initPagedApp() {
     pageMarginLeft: DEFAULT_PAGE_MARGIN_LEFT,
     pageHeaderEnabled: DEFAULT_PAGE_HEADER_ENABLED,
     pageHeaderText: DEFAULT_PAGE_HEADER_TEXT,
+    footerLogoText: DEFAULT_FOOTER_LOGO_TEXT,
+    footerLogoSubtext: DEFAULT_FOOTER_LOGO_SUBTEXT,
+    footerLogoImageSrc: DEFAULT_FOOTER_LOGO_IMAGE_SRC,
+    footerLogoImageName: DEFAULT_FOOTER_LOGO_IMAGE_NAME,
     watermarkEnabled: DEFAULT_WATERMARK_ENABLED,
     watermarkText: DEFAULT_WATERMARK_TEXT,
     watermarkOpacity: DEFAULT_WATERMARK_OPACITY,
@@ -19735,6 +23879,7 @@ async function initPagedApp() {
     elementStylePresets: {},
     cardLayouts: {},
     cardOrder: [],
+    cardOrderScope: "",
     marginNoteLayouts: {},
     layoutHistoryEntries: [],
     activeElementStyleGroup: ELEMENT_STYLE_SCHEMA[0].id,
@@ -19750,6 +23895,18 @@ async function initPagedApp() {
     return getModeRenderMode(sanitizeChoice(mode, MODE_METADATA, DEFAULT_MODE)) === EXAM_MODE;
   }
 
+  function isFixedA3CanvasSourceMode(mode = state.mode) {
+    return isExamSourceMode(mode) || isMindmapSourceMode(mode);
+  }
+
+  function enforceMindmapCanvasLayout() {
+    if (!isMindmapSourceMode(state.mode)) {
+      return;
+    }
+
+    applyPageLayoutToState(state, buildMindmapCanvasLayout(state), "standard");
+  }
+
   function switchMode(nextMode) {
     if (isLayoutPresetForMode(state.layoutPreset, state.mode)) {
       state.layoutPresetByMode[state.mode] = state.layoutPreset;
@@ -19759,7 +23916,7 @@ async function initPagedApp() {
 
     if (isExamSourceMode()) {
       state.examPageLayout = readCurrentPageLayout(state);
-    } else {
+    } else if (!isMindmapSourceMode(state.mode)) {
       state.standardPageLayout = buildStandardPageLayout(state);
     }
 
@@ -19768,8 +23925,16 @@ async function initPagedApp() {
 
     if (isExamSourceMode()) {
       applyPageLayoutToState(state, state.examPageLayout, EXAM_MODE);
+    } else if (isMindmapSourceMode(state.mode)) {
+      applyPageLayoutToState(state, buildMindmapCanvasLayout(state), "standard");
     } else {
       applyPageLayoutToState(state, state.standardPageLayout, "standard");
+    }
+
+    syncModePromptPanel();
+    if (modePromptViewerDialog && !modePromptViewerDialog.hidden) {
+      syncModePromptViewerSelection(modePromptViewerDialog);
+      updateModePromptViewerHeader(modePromptViewerDialog, modePromptTemplateCache[modePromptViewerSelectedMode] || null);
     }
 
     applyUiState({ rerender: true });
@@ -19801,6 +23966,328 @@ async function initPagedApp() {
     );
     modeButtons = Array.from(modePicker.querySelectorAll("[data-mode-option]"));
     syncOptionButtons(modeButtons, "data-mode-option", state.mode);
+  }
+
+  function syncModePromptPanel() {
+    const meta = MODE_METADATA[state.mode] || DEFAULT_MODE_METADATA[state.mode] || DEFAULT_MODE_METADATA[DEFAULT_MODE];
+
+    if (modePromptCurrentLabel) {
+      modePromptCurrentLabel.textContent = `当前测试：${meta?.title || state.mode}`;
+    }
+
+    if (modePromptVersion) {
+      modePromptVersion.textContent = meta?.templateVersion
+        ? `模板版本 ${meta.templateVersion}`
+        : "模板版本待加载";
+    }
+
+    if (viewCurrentModePromptBtn) {
+      viewCurrentModePromptBtn.textContent = `查看当前模式提示词`;
+      viewCurrentModePromptBtn.title = `查看 ${meta?.title || state.mode} 的完整 API 提示词`;
+    }
+  }
+
+  async function ensureModePromptTemplates(forceReload = false) {
+    if (!forceReload && Object.keys(modePromptTemplateCache).length) {
+      return modePromptTemplateCache;
+    }
+
+    if (!forceReload && modePromptTemplateCachePromise) {
+      return modePromptTemplateCachePromise;
+    }
+
+    modePromptTemplateCachePromise = requestModeTemplates()
+      .then((entries) => {
+        modePromptTemplateCache = { ...modePromptTemplateCache, ...entries };
+        return modePromptTemplateCache;
+      })
+      .finally(() => {
+        modePromptTemplateCachePromise = null;
+      });
+
+    return modePromptTemplateCachePromise;
+  }
+
+  async function ensureModePromptTemplate(modeId, options = {}) {
+    const resolvedModeId = sanitizeChoice(modeId, MODE_METADATA, DEFAULT_MODE);
+
+    if (options.forceSingleReload) {
+      const entry = await requestModeTemplate(resolvedModeId);
+      modePromptTemplateCache[resolvedModeId] = entry;
+      return entry;
+    }
+
+    if (!options.forceReload && modePromptTemplateCache[resolvedModeId]?.template) {
+      return modePromptTemplateCache[resolvedModeId];
+    }
+
+    try {
+      const entries = await ensureModePromptTemplates(options.forceReload);
+      if (entries[resolvedModeId]?.template) {
+        return entries[resolvedModeId];
+      }
+    } catch (error) {
+      console.warn(error);
+    }
+
+    const entry = await requestModeTemplate(resolvedModeId);
+    modePromptTemplateCache[resolvedModeId] = entry;
+    return entry;
+  }
+
+  function formatModePromptMeta(templateEntry, modeId = templateEntry?.modeId || state.mode) {
+    const meta = MODE_METADATA[modeId] || DEFAULT_MODE_METADATA[modeId] || DEFAULT_MODE_METADATA[DEFAULT_MODE];
+    const parts = [];
+
+    if (templateEntry?.templateVersion || meta?.templateVersion) {
+      parts.push(`模板 ${templateEntry?.templateVersion || meta?.templateVersion}`);
+    }
+
+    if (templateEntry?.syntaxVersion) {
+      parts.push(`语法 ${templateEntry.syntaxVersion}`);
+    }
+
+    if (meta?.summary) {
+      parts.push(meta.summary);
+    }
+
+    return parts.join(" · ");
+  }
+
+  function ensureModePromptViewerDialog() {
+    if (modePromptViewerDialog) {
+      return modePromptViewerDialog;
+    }
+
+    const dialog = document.createElement("div");
+    dialog.id = "modePromptViewerDialog";
+    dialog.className = "formula-editor-backdrop";
+    dialog.hidden = true;
+    dialog.innerHTML = `
+      <section class="formula-editor-panel mode-prompt-viewer-panel" role="dialog" aria-modal="true" aria-labelledby="modePromptViewerTitle">
+        <div class="formula-editor-head">
+          <div>
+            <h2 id="modePromptViewerTitle" class="formula-editor-title">模式提示词查看器</h2>
+            <p class="formula-editor-note">左侧切换模式，右侧查看完整 API 提示词，方便逐个测试。</p>
+          </div>
+          <button type="button" class="formula-editor-close" data-mode-prompt-close aria-label="关闭">×</button>
+        </div>
+        <div class="mode-prompt-viewer-layout">
+          <aside class="mode-prompt-viewer-sidebar">
+            <div id="modePromptViewerModeList" class="mode-prompt-viewer-mode-list" role="listbox" aria-label="模式提示词列表"></div>
+          </aside>
+          <div class="mode-prompt-viewer-main">
+            <div class="mode-prompt-viewer-toolbar">
+              <div>
+                <p id="modePromptViewerActiveMode" class="mode-prompt-viewer-active-mode">提示词加载中</p>
+                <p id="modePromptViewerMeta" class="mode-prompt-viewer-meta-text">请稍候…</p>
+              </div>
+              <div class="mode-prompt-viewer-actions">
+                <button type="button" data-mode-prompt-apply>切换到这个模式</button>
+                <button type="button" data-mode-prompt-copy>复制提示词</button>
+                <button type="button" data-mode-prompt-refresh>重新加载</button>
+              </div>
+            </div>
+            <p id="modePromptViewerStatus" class="mode-prompt-viewer-status" aria-live="polite"></p>
+            <textarea id="modePromptViewerContent" class="formula-editor-input mode-prompt-viewer-content" readonly spellcheck="false"></textarea>
+          </div>
+        </div>
+      </section>
+    `;
+
+    const closeDialog = () => {
+      dialog.hidden = true;
+    };
+
+    dialog.querySelectorAll("[data-mode-prompt-close]").forEach((button) => {
+      button.addEventListener("click", closeDialog);
+    });
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) {
+        closeDialog();
+      }
+    });
+    dialog.querySelector("[data-mode-prompt-apply]")?.addEventListener("click", () => {
+      const selectedModeId = sanitizeChoice(modePromptViewerSelectedMode, MODE_METADATA, DEFAULT_MODE);
+
+      if (selectedModeId !== state.mode) {
+        switchMode(selectedModeId);
+        flashStatus(`已切换为${MODE_METADATA[selectedModeId]?.title || selectedModeId}，可以直接测试`);
+      } else {
+        flashStatus("当前已经是这个模式");
+      }
+    });
+    dialog.querySelector("[data-mode-prompt-copy]")?.addEventListener("click", async () => {
+      const content = dialog.querySelector("#modePromptViewerContent");
+
+      try {
+        await copyTextToClipboard(content?.value || "");
+        flashStatus("提示词已复制");
+      } catch (error) {
+        flashStatus(error && error.message ? error.message : "复制失败，请手动复制");
+      }
+    });
+    dialog.querySelector("[data-mode-prompt-refresh]")?.addEventListener("click", () => {
+      loadModePromptViewerMode(modePromptViewerSelectedMode, { forceSingleReload: true });
+    });
+    document.addEventListener("keydown", (event) => {
+      if (dialog.hidden) {
+        return;
+      }
+
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeDialog();
+      }
+    });
+
+    document.body.appendChild(dialog);
+    modePromptViewerDialog = dialog;
+    return dialog;
+  }
+
+  function renderModePromptViewerModeList(dialog) {
+    const list = dialog?.querySelector("#modePromptViewerModeList");
+
+    if (!list) {
+      return;
+    }
+
+    list.replaceChildren(
+      ...Object.entries(MODE_METADATA)
+        .sort((left, right) => (left[1].sort || 1000) - (right[1].sort || 1000) || left[0].localeCompare(right[0]))
+        .map(([modeId, meta]) => {
+          const button = document.createElement("button");
+          const title = document.createElement("p");
+          const note = document.createElement("p");
+
+          button.type = "button";
+          button.className = "mode-prompt-viewer-mode";
+          button.dataset.modePromptMode = modeId;
+          button.setAttribute("role", "option");
+          button.title = meta.title || modeId;
+
+          title.className = "mode-prompt-viewer-mode-title";
+          title.textContent = meta.title || modeId;
+          note.className = "mode-prompt-viewer-mode-meta";
+          note.textContent = meta.templateVersion
+            ? `模板 ${meta.templateVersion}`
+            : (meta.summary || "点击查看完整提示词");
+
+          button.append(title, note);
+          button.addEventListener("click", () => {
+            loadModePromptViewerMode(modeId, { forceSingleReload: true });
+          });
+          return button;
+        }),
+    );
+  }
+
+  function syncModePromptViewerSelection(dialog) {
+    if (!dialog) {
+      return;
+    }
+
+    Array.from(dialog.querySelectorAll("[data-mode-prompt-mode]")).forEach((button) => {
+      const modeId = button.getAttribute("data-mode-prompt-mode") || "";
+      const isSelected = modeId === modePromptViewerSelectedMode;
+      const isCurrent = modeId === state.mode;
+      button.classList.toggle("is-active", isSelected);
+      button.classList.toggle("is-current", isCurrent);
+      button.setAttribute("aria-selected", String(isSelected));
+    });
+
+    const applyButton = dialog.querySelector("[data-mode-prompt-apply]");
+
+    if (applyButton) {
+      const isCurrent = sanitizeChoice(modePromptViewerSelectedMode, MODE_METADATA, DEFAULT_MODE) === state.mode;
+      applyButton.disabled = isCurrent;
+      applyButton.textContent = isCurrent ? "当前已使用该模式" : "切换到这个模式";
+    }
+  }
+
+  function updateModePromptViewerHeader(dialog, templateEntry = null) {
+    if (!dialog) {
+      return;
+    }
+
+    const resolvedModeId = sanitizeChoice(modePromptViewerSelectedMode, MODE_METADATA, DEFAULT_MODE);
+    const meta = MODE_METADATA[resolvedModeId] || DEFAULT_MODE_METADATA[resolvedModeId] || DEFAULT_MODE_METADATA[DEFAULT_MODE];
+    const activeMode = dialog.querySelector("#modePromptViewerActiveMode");
+    const metaText = dialog.querySelector("#modePromptViewerMeta");
+
+    if (activeMode) {
+      activeMode.textContent = templateEntry?.modeTitle || meta?.title || resolvedModeId;
+    }
+
+    if (metaText) {
+      metaText.textContent = formatModePromptMeta(templateEntry, resolvedModeId) || "正在准备提示词信息";
+    }
+  }
+
+  async function loadModePromptViewerMode(modeId, options = {}) {
+    const dialog = ensureModePromptViewerDialog();
+    const content = dialog.querySelector("#modePromptViewerContent");
+    const status = dialog.querySelector("#modePromptViewerStatus");
+    const resolvedModeId = sanitizeChoice(modeId, MODE_METADATA, DEFAULT_MODE);
+    const loadToken = ++modePromptViewerLoadToken;
+
+    modePromptViewerSelectedMode = resolvedModeId;
+    syncModePromptViewerSelection(dialog);
+    updateModePromptViewerHeader(dialog, modePromptTemplateCache[resolvedModeId] || null);
+
+    if (status) {
+      status.textContent = `正在加载 ${MODE_METADATA[resolvedModeId]?.title || resolvedModeId} 的提示词…`;
+    }
+
+    if (content) {
+      content.setAttribute("aria-busy", "true");
+    }
+
+    try {
+      const templateEntry = await ensureModePromptTemplate(resolvedModeId, options);
+
+      if (loadToken !== modePromptViewerLoadToken) {
+        return;
+      }
+
+      updateModePromptViewerHeader(dialog, templateEntry);
+      if (content) {
+        content.value = templateEntry.template || "";
+        content.removeAttribute("aria-busy");
+      }
+      if (status) {
+        status.textContent = "已加载完整提示词，可继续切换模式逐个测试。";
+      }
+      syncModePromptViewerSelection(dialog);
+    } catch (error) {
+      if (loadToken !== modePromptViewerLoadToken) {
+        return;
+      }
+
+      if (content) {
+        content.value = "";
+        content.removeAttribute("aria-busy");
+      }
+      if (status) {
+        status.textContent = error && error.message ? error.message : "提示词加载失败，请重试。";
+      }
+      flashStatus(error && error.message ? error.message : "提示词加载失败，请重试");
+    }
+  }
+
+  async function openModePromptViewer(options = {}) {
+    const dialog = ensureModePromptViewerDialog();
+    dialog.hidden = false;
+    renderModePromptViewerModeList(dialog);
+
+    if (options.prefetchAll) {
+      ensureModePromptTemplates(Boolean(options.forceReload)).catch((error) => {
+        console.warn(error);
+      });
+    }
+
+    await loadModePromptViewerMode(options.modeId || state.mode, options);
   }
 
   function mountExportBackgroundPresets() {
@@ -19873,7 +24360,7 @@ async function initPagedApp() {
     layoutPresetPicker.replaceChildren();
     layoutPresetSelect?.replaceChildren();
 
-    getLayoutPresetsForMode(state.mode).forEach((preset) => {
+    getLayoutPresetPickerPresets(state.mode).forEach((preset) => {
       const button = document.createElement("button");
       const preview = createLayoutPresetPreviewSvg(preset, state.mode);
       const title = document.createElement("span");
@@ -20008,12 +24495,155 @@ async function initPagedApp() {
     }
   }
 
+  function syncQuestionTwoColumnControl() {
+    if (!questionTwoColumnToggle) {
+      return;
+    }
+
+    const panel = questionTwoColumnToggle.closest(".question-answer-layout-panel");
+    const isStandaloneQuestionMode = getSourceModeAttributeValue(state.mode) === QUESTION_STYLE_MODE;
+
+    if (panel) {
+      panel.hidden = !isStandaloneQuestionMode;
+    }
+
+    questionTwoColumnToggle.checked = Boolean(state.questionTwoColumn);
+  }
+
+  function syncReciteDictationViewControls() {
+    if (!reciteDictationViewPicker) {
+      return;
+    }
+
+    const panel = reciteDictationViewPicker.closest(".question-answer-layout-panel");
+    const isReciteDictationMode = state.mode === RECITE_DICTATION_MODE;
+
+    if (panel) {
+      panel.hidden = !isReciteDictationMode;
+    }
+
+    if (!isReciteDictationMode) {
+      return;
+    }
+
+    const reciteDictationViewSelect = document.getElementById("reciteDictationViewSelect");
+
+    if (reciteDictationViewSelect && !reciteDictationViewSelect.options.length) {
+      Object.entries(RECITE_DICTATION_VIEW_MODES).forEach(([viewMode, meta]) => {
+        const option = document.createElement("option");
+        option.value = viewMode;
+        option.textContent = meta.label;
+        option.label = meta.summary;
+        reciteDictationViewSelect.appendChild(option);
+      });
+    }
+
+    if (reciteDictationViewSelect && reciteDictationViewSelect.dataset.bound !== "true") {
+      reciteDictationViewSelect.dataset.bound = "true";
+      reciteDictationViewSelect.addEventListener("change", () => {
+        state.reciteDictationViewMode = sanitizeChoice(
+          reciteDictationViewSelect.value,
+          RECITE_DICTATION_VIEW_MODES,
+          DEFAULT_RECITE_DICTATION_VIEW_MODE,
+        );
+        applyUiState({ rerender: true });
+
+        const meta = RECITE_DICTATION_VIEW_MODES[state.reciteDictationViewMode];
+        flashStatus(meta ? `已切换为${meta.label}` : "已切换早背完默子模式");
+      });
+    }
+
+    if (!reciteDictationViewButtons.length) {
+      reciteDictationViewButtons = Array.from(reciteDictationViewPicker.querySelectorAll("[data-recite-dictation-view-mode]"));
+      reciteDictationViewButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+          state.reciteDictationViewMode = sanitizeChoice(
+            button.dataset.reciteDictationViewMode,
+            RECITE_DICTATION_VIEW_MODES,
+            DEFAULT_RECITE_DICTATION_VIEW_MODE,
+          );
+          applyUiState({ rerender: true });
+
+          const meta = RECITE_DICTATION_VIEW_MODES[state.reciteDictationViewMode];
+          flashStatus(meta ? `已切换为${meta.label}` : "已切换早背完默子模式");
+        });
+      });
+    }
+
+    reciteDictationViewButtons.forEach((button) => {
+      const isActive = button.dataset.reciteDictationViewMode === state.reciteDictationViewMode;
+      button.classList.toggle("is-active", isActive);
+      button.setAttribute("aria-pressed", String(isActive));
+    });
+
+    if (reciteDictationViewSelect) {
+      reciteDictationViewSelect.value = state.reciteDictationViewMode;
+    }
+  }
+
+  function syncMarginNotePlacementControls() {
+    if (!marginNotePlacementPicker) {
+      return;
+    }
+
+    const panel = marginNotePlacementPicker.closest(".question-answer-layout-panel");
+    if (panel) {
+      panel.hidden = state.mode !== MARGIN_NOTES_MODE;
+    }
+
+    if (state.mode !== MARGIN_NOTES_MODE) {
+      return;
+    }
+
+    if (!marginNotePlacementButtons.length) {
+      marginNotePlacementPicker.replaceChildren();
+      Object.entries(MARGIN_NOTE_PLACEMENT_MODES).forEach(([modeId, meta]) => {
+        const button = document.createElement("button");
+        const title = document.createElement("span");
+        const summary = document.createElement("span");
+
+        button.type = "button";
+        button.className = "question-answer-layout-button";
+        button.dataset.marginNotePlacementMode = modeId;
+        button.setAttribute("aria-pressed", "false");
+
+        title.className = "question-answer-layout-title";
+        summary.className = "question-answer-layout-summary";
+        title.textContent = meta.label;
+        summary.textContent = meta.summary;
+
+        button.appendChild(title);
+        button.appendChild(summary);
+        button.addEventListener("click", () => {
+          state.marginNotePlacementMode = sanitizeChoice(
+            button.dataset.marginNotePlacementMode,
+            MARGIN_NOTE_PLACEMENT_MODES,
+            DEFAULT_MARGIN_NOTE_PLACEMENT_MODE,
+          );
+          applyUiState({ rerender: true });
+          flashStatus(`已切换为${MARGIN_NOTE_PLACEMENT_MODES[state.marginNotePlacementMode].label}`);
+        });
+        marginNotePlacementPicker.appendChild(button);
+      });
+      marginNotePlacementButtons = Array.from(marginNotePlacementPicker.querySelectorAll("[data-margin-note-placement-mode]"));
+    }
+
+    marginNotePlacementButtons.forEach((button) => {
+      const isActive = button.dataset.marginNotePlacementMode === state.marginNotePlacementMode;
+      button.classList.toggle("is-active", isActive);
+      button.setAttribute("aria-pressed", String(isActive));
+    });
+  }
+
   function buildLayoutHistorySnapshot() {
     const snapshot = {
       theme: state.theme,
       mode: state.mode,
       pageLayoutVersion: PAGE_LAYOUT_STORAGE_VERSION,
       questionAnswerLayout: state.questionAnswerLayout,
+      questionTwoColumn: state.questionTwoColumn,
+      reciteDictationViewMode: state.reciteDictationViewMode,
+      marginNotePlacementMode: state.marginNotePlacementMode,
       layoutPreset: state.layoutPreset,
       layoutPresetByMode: state.layoutPresetByMode,
       bodyFontFamily: state.bodyFontFamily,
@@ -20023,6 +24653,10 @@ async function initPagedApp() {
       letterSpacing: state.letterSpacing,
       pageHeaderEnabled: state.pageHeaderEnabled,
       pageHeaderText: state.pageHeaderText,
+      footerLogoText: state.footerLogoText,
+      footerLogoSubtext: state.footerLogoSubtext,
+      footerLogoImageSrc: state.footerLogoImageSrc,
+      footerLogoImageName: state.footerLogoImageName,
       watermarkEnabled: state.watermarkEnabled,
       watermarkText: state.watermarkText,
       exportBackgroundSrc: state.exportBackgroundSrc,
@@ -20033,6 +24667,7 @@ async function initPagedApp() {
       tableLayouts: normalizeTableLayouts(state.tableLayouts),
       cardLayouts: normalizeCardLayouts(state.cardLayouts),
       cardOrder: normalizeCardOrder(state.cardOrder),
+      cardOrderScope: sanitizeBlockToken(state.cardOrderScope, ""),
       marginNoteLayouts: normalizeMarginNoteLayouts(state.marginNoteLayouts),
       examPageLayout: buildExamPageLayout(state.examPageLayout),
       standardPageLayout: buildStandardPageLayout(state.standardPageLayout),
@@ -20138,6 +24773,8 @@ async function initPagedApp() {
     state.theme = snapshot.theme;
     state.mode = snapshot.mode;
     state.questionAnswerLayout = snapshot.questionAnswerLayout;
+    state.questionTwoColumn = snapshot.questionTwoColumn;
+    state.marginNotePlacementMode = snapshot.marginNotePlacementMode;
     state.layoutPresetByMode = normalizeLayoutPresetByMode(snapshot.layoutPresetByMode);
     state.layoutPreset = sanitizeLayoutPresetForMode(snapshot.layoutPreset, state.mode);
     state.bodyFontFamily = snapshot.bodyFontFamily;
@@ -20147,6 +24784,10 @@ async function initPagedApp() {
     state.letterSpacing = snapshot.letterSpacing;
     state.pageHeaderEnabled = snapshot.pageHeaderEnabled;
     state.pageHeaderText = snapshot.pageHeaderText;
+    state.footerLogoText = snapshot.footerLogoText;
+    state.footerLogoSubtext = snapshot.footerLogoSubtext;
+    state.footerLogoImageSrc = snapshot.footerLogoImageSrc;
+    state.footerLogoImageName = snapshot.footerLogoImageName;
     state.watermarkEnabled = snapshot.watermarkEnabled;
     state.watermarkText = snapshot.watermarkText;
     state.exportBackgroundSrc = snapshot.exportBackgroundSrc;
@@ -20157,6 +24798,7 @@ async function initPagedApp() {
     state.tableLayouts = normalizeTableLayouts(snapshot.tableLayouts);
     state.cardLayouts = normalizeCardLayouts(snapshot.cardLayouts);
     state.cardOrder = normalizeCardOrder(snapshot.cardOrder);
+    state.cardOrderScope = sanitizeBlockToken(snapshot.cardOrderScope, "");
     state.marginNoteLayouts = normalizeMarginNoteLayouts(snapshot.marginNoteLayouts);
     state.examPageLayout = buildExamPageLayout(snapshot.examPageLayout);
     state.standardPageLayout = buildStandardPageLayout(snapshot.standardPageLayout);
@@ -20396,11 +25038,13 @@ async function initPagedApp() {
   let renderTimer = null;
   let statusTimer = null;
   let previewSyncTimer = null;
+  let previewCanvasFitFrame = null;
   let exportBusy = false;
   let activeRibbonTab = DEFAULT_RIBBON_TAB;
   let previewHasPendingSync = false;
   let previewSelectionRange = null;
   let previewSelectionHost = null;
+  const pendingPreviewSourcePatchBlocks = new Map();
   let elementStylePresetDialog = null;
   let preservePreviewSelection = false;
   let activeTableCellSelection = null;
@@ -20411,6 +25055,11 @@ async function initPagedApp() {
   let cardDragState = null;
   let marginNoteInteractionState = null;
   let suppressNextMarginNoteClick = false;
+  let modePromptTemplateCache = {};
+  let modePromptTemplateCachePromise = null;
+  let modePromptViewerSelectedMode = state.mode;
+  let modePromptViewerDialog = null;
+  let modePromptViewerLoadToken = 0;
 
   [
     ...articleStyleControls.map((control) => ({
@@ -20508,6 +25157,7 @@ async function initPagedApp() {
     }
 
     setActiveSettingsSection(getDefaultSettingsSectionForRibbon(activeRibbonTab));
+    schedulePreviewCanvasFit();
 
     try {
       window.localStorage.setItem(STORAGE_KEYS.ribbonTab, activeRibbonTab);
@@ -20537,6 +25187,46 @@ async function initPagedApp() {
     previewToolsToggle?.setAttribute("aria-expanded", String(showTools));
     inspectorToggle?.classList.toggle("is-active", showInspector);
     inspectorToggle?.setAttribute("aria-expanded", String(showInspector));
+    schedulePreviewCanvasFit();
+  }
+
+  function updatePreviewCanvasFit() {
+    previewCanvasFitFrame = null;
+
+    const shell = canvas?.closest?.(".preview-canvas-shell");
+    const pages = Array.from(canvas?.querySelectorAll?.(":scope > .page-sheet") || []);
+
+    if (!shell || !canvas || !pages.length) {
+      shell?.classList?.remove("is-preview-fit-active");
+      shell?.style?.removeProperty("--preview-page-scaled-height");
+      canvas?.style?.removeProperty("--preview-page-scale");
+      return;
+    }
+
+    const naturalWidth = Math.max(
+      1,
+      Math.ceil(canvas.scrollWidth || 0),
+      ...pages.map((page) => Math.ceil(page.offsetWidth || page.getBoundingClientRect?.().width || 0)),
+    );
+    const naturalHeight = Math.max(
+      1,
+      Math.ceil(canvas.scrollHeight || 0),
+      ...pages.map((page) => Math.ceil((page.offsetTop || 0) + (page.offsetHeight || page.getBoundingClientRect?.().height || 0))),
+    );
+    const availableWidth = Math.max(1, shell.clientWidth || shell.getBoundingClientRect?.().width || 1);
+    const scale = Math.min(1, Math.max(0.35, (availableWidth - 2) / naturalWidth));
+
+    shell.classList.add("is-preview-fit-active");
+    shell.style.setProperty("--preview-page-scaled-height", `${Math.ceil(naturalHeight * scale)}px`);
+    canvas.style.setProperty("--preview-page-scale", scale.toFixed(4));
+  }
+
+  function schedulePreviewCanvasFit() {
+    if (previewCanvasFitFrame) {
+      window.cancelAnimationFrame(previewCanvasFitFrame);
+    }
+
+    previewCanvasFitFrame = window.requestAnimationFrame(updatePreviewCanvasFit);
   }
 
   function getGroupIdForPreviewElement(element) {
@@ -20733,6 +25423,9 @@ async function initPagedApp() {
             syncBodyElementStylePeers(normalizedStyles, field.key, normalizedStyles[group.id][field.key]);
           }
           state.elementStyles = normalizedStyles;
+          if (isGlobalStyleControlElementSource(group.id, field.key)) {
+            syncGlobalStyleControlsFromElementStyles(state);
+          }
           syncElementStylePanel();
           applyUiState({ rerender: true });
         });
@@ -20757,6 +25450,9 @@ async function initPagedApp() {
         });
       }
       state.elementStyles = normalizedStyles;
+      if (isGlobalStyleControlElementSource(group.id)) {
+        syncGlobalStyleControlsFromElementStyles(state);
+      }
       syncElementStylePanel();
       applyUiState({ rerender: true });
     });
@@ -20821,6 +25517,9 @@ async function initPagedApp() {
           const normalizedStyles = normalizeElementStyles(state.elementStyles);
           normalizedStyles[activeGroup.id] = { ...preset.styles };
           state.elementStyles = normalizedStyles;
+          if (isGlobalStyleControlElementSource(activeGroup.id)) {
+            syncGlobalStyleControlsFromElementStyles(state);
+          }
           dialog.hidden = true;
           syncElementStylePanel();
           applyUiState({ rerender: true });
@@ -21400,6 +26099,8 @@ async function initPagedApp() {
     }
 
     state.cardOrder = moveCardOrderKey(baseOrder, key, targetKey, position);
+    state.cardOrderScope = sanitizeBlockToken(measureCanvas.dataset.cardOrderScope, "")
+      || buildCardOrderScope(measureCanvas, getRenderMode(state.mode));
     saveUiState();
     renderNow();
     flashStatus("已调整卡片顺序");
@@ -21437,22 +26138,28 @@ async function initPagedApp() {
     return note && canvas.contains(note) ? note : null;
   }
 
-  function buildCommittedMarginNoteLayout(note, layout, interaction) {
-    const currentRect = note?.getBoundingClientRect?.() || { width: interaction.baseWidth, height: interaction.startHeight };
-    const currentWidth = roundNumber(currentRect.width || interaction.baseWidth || 0, 0);
-    const scrollHeight = Math.max(0, roundNumber(note?.scrollHeight || 0, 0));
-    const minHeight = roundNumber(layout.minHeight || 0, 0);
+function buildCommittedMarginNoteLayout(note, layout, interaction) {
+  const currentRect = note?.getBoundingClientRect?.() || { width: interaction.baseWidth, height: interaction.startHeight };
+  const currentWidth = roundNumber(currentRect.width || interaction.baseWidth || 0, 0);
+  const scrollHeight = Math.max(0, roundNumber(note?.scrollHeight || 0, 0));
+  const minHeight = roundNumber(layout.minHeight || 0, 0);
+  const shouldPersistSize = interaction?.mode === "resize";
 
-    return normalizeMarginNoteLayoutEntry({
-      x: Math.abs(layout.x) < 1 ? 0 : roundNumber(layout.x, 0),
-      y: Math.abs(layout.y) < 1 ? 0 : roundNumber(layout.y, 0),
-      width: Math.abs(currentWidth - interaction.baseWidth) <= 2 ? 0 : currentWidth,
-      minHeight: minHeight > scrollHeight + 2 ? minHeight : 0,
-    });
-  }
+  return normalizeMarginNoteLayoutEntry({
+    x: Math.abs(layout.x) < 1 ? 0 : roundNumber(layout.x, 0),
+    y: Math.abs(layout.y) < 1 ? 0 : roundNumber(layout.y, 0),
+    width: shouldPersistSize && Math.abs(currentWidth - interaction.baseWidth) > 2 ? currentWidth : 0,
+    minHeight: shouldPersistSize && minHeight > scrollHeight + 2 ? minHeight : 0,
+  });
+}
 
   function startMarginNoteLayoutInteraction(note, handle, event, mode) {
     if (!note || !handle || state.mode !== MARGIN_NOTES_MODE) {
+      return false;
+    }
+
+    if (!isFloatingMarginNotePlacementMode(state.marginNotePlacementMode)) {
+      flashStatus("当前是边栏嵌入，请先切换到浮动覆盖再拖动边注");
       return false;
     }
 
@@ -21474,6 +26181,7 @@ async function initPagedApp() {
     const rect = note.getBoundingClientRect();
     const baseTop = Number.parseFloat(note.dataset.marginNoteBaseTop || "0") || 0;
     const baseWidth = Number.parseFloat(note.dataset.marginNoteBaseWidth || "0") || rect.width || 0;
+    const viewport = getMarginNoteLayoutViewport(note);
 
     marginNoteInteractionState = {
       blockId,
@@ -21491,6 +26199,7 @@ async function initPagedApp() {
       subsection,
       baseTop,
       baseWidth: roundNumber(baseWidth, 2),
+      viewport,
     };
 
     note.classList.add("is-margin-note-layout-active");
@@ -21528,34 +26237,69 @@ async function initPagedApp() {
     let nextLayout = { ...interaction.startLayout };
 
     if (interaction.mode === "resize") {
+      const viewport = interaction.viewport || getMarginNoteLayoutViewport(interaction.note);
+      const maxWidth = viewport
+        ? Math.max(
+          MARGIN_NOTE_LAYOUT_LIMITS.width.min,
+          roundNumber(viewport.contentWidth + interaction.startLayout.x, 2),
+        )
+        : MARGIN_NOTE_LAYOUT_LIMITS.width.max;
+      const currentTop = interaction.baseTop + interaction.startLayout.y;
+      const maxMinHeight = viewport
+        ? Math.max(
+          MARGIN_NOTE_LAYOUT_LIMITS.minHeight.min,
+          roundNumber(viewport.maxY - currentTop, 2),
+        )
+        : MARGIN_NOTE_LAYOUT_LIMITS.minHeight.max;
       nextLayout = {
         ...nextLayout,
         width: clampNumber(
           interaction.startWidth + deltaX,
           MARGIN_NOTE_LAYOUT_LIMITS.width.min,
-          MARGIN_NOTE_LAYOUT_LIMITS.width.max,
+          Math.min(MARGIN_NOTE_LAYOUT_LIMITS.width.max, maxWidth),
           interaction.startWidth,
         ),
         minHeight: clampNumber(
           interaction.startHeight + deltaY,
           MARGIN_NOTE_LAYOUT_LIMITS.minHeight.min,
-          MARGIN_NOTE_LAYOUT_LIMITS.minHeight.max,
+          Math.min(MARGIN_NOTE_LAYOUT_LIMITS.minHeight.max, maxMinHeight),
           0,
         ),
       };
     } else {
+      const currentHeight = Math.max(
+        1,
+        interaction.startHeight
+        || interaction.viewport?.currentHeight
+        || roundNumber(interaction.note?.getBoundingClientRect?.().height || 0, 2)
+        || 1,
+      );
       nextLayout = {
         ...nextLayout,
         x: clampNumber(
           interaction.startLayout.x + deltaX,
-          MARGIN_NOTE_LAYOUT_LIMITS.x.min,
-          MARGIN_NOTE_LAYOUT_LIMITS.x.max,
+          interaction.viewport
+            ? Math.max(MARGIN_NOTE_LAYOUT_LIMITS.x.min, interaction.viewport.minOffsetX)
+            : MARGIN_NOTE_LAYOUT_LIMITS.x.min,
+          interaction.viewport
+            ? Math.min(MARGIN_NOTE_LAYOUT_LIMITS.x.max, interaction.viewport.maxOffsetX)
+            : MARGIN_NOTE_LAYOUT_LIMITS.x.max,
           MARGIN_NOTE_LAYOUT_DEFAULTS.x,
         ),
         y: clampNumber(
           interaction.startLayout.y + deltaY,
-          Math.max(MARGIN_NOTE_LAYOUT_LIMITS.y.min, -interaction.baseTop),
-          MARGIN_NOTE_LAYOUT_LIMITS.y.max,
+          interaction.viewport
+            ? Math.max(MARGIN_NOTE_LAYOUT_LIMITS.y.min, roundNumber(interaction.viewport.minY - interaction.baseTop, 2))
+            : Math.max(MARGIN_NOTE_LAYOUT_LIMITS.y.min, -interaction.baseTop),
+          interaction.viewport
+            ? Math.min(
+              MARGIN_NOTE_LAYOUT_LIMITS.y.max,
+              roundNumber(
+                interaction.viewport.maxY - currentHeight - interaction.baseTop,
+                2,
+              ),
+            )
+            : MARGIN_NOTE_LAYOUT_LIMITS.y.max,
           MARGIN_NOTE_LAYOUT_DEFAULTS.y,
         ),
       };
@@ -21593,16 +26337,21 @@ async function initPagedApp() {
       interaction.currentLayout || interaction.startLayout,
       interaction,
     );
+    if (interaction.mode !== "resize") {
+      committedLayout.width = 0;
+      committedLayout.minHeight = 0;
+    }
 
     state.marginNoteLayouts = setMarginNoteLayoutEntry(state.marginNoteLayouts, interaction.blockId, committedLayout);
     saveUiState();
+    applyMarginNoteLayouts(canvas, state.marginNoteLayouts);
+    mountMarginNoteLayoutHandles(canvas);
     suppressNextMarginNoteClick = true;
     event.preventDefault();
     window.getSelection()?.removeAllRanges();
     window.setTimeout(() => {
       suppressNextMarginNoteClick = false;
     }, 0);
-    renderNow();
     flashStatus(interaction.mode === "resize" ? "已调整边注大小" : "已调整边注位置");
   }
 
@@ -21629,6 +26378,18 @@ async function initPagedApp() {
       ...getArticleExportOptions(state),
       ...pageOptions,
     };
+  }
+
+  function syncWpsMindmapExportButtonState() {
+    if (!downloadWpsMindmapBtn) {
+      return;
+    }
+
+    const hasMindmapCard = Boolean(canvas?.querySelector?.(".mindmap-card"));
+    downloadWpsMindmapBtn.disabled = !hasMindmapCard;
+    downloadWpsMindmapBtn.title = hasMindmapCard
+      ? "导出为 WPS 可识别的思维导图 Markdown"
+      : "当前内容里还没有可导出的思维导图";
   }
 
   function updateStatusText() {
@@ -22031,6 +26792,45 @@ async function initPagedApp() {
     }, 0);
   }
 
+  function queuePreviewSourcePatchBlocks(blocks) {
+    (Array.isArray(blocks) ? blocks : []).forEach((block) => {
+      if (isUnsafePreviewSourcePatchBlock(block)) {
+        return;
+      }
+
+      const key = `${block.dataset.mdBlockId || ""}:${block.dataset.mdSourceStart || ""}-${block.dataset.mdSourceEnd || ""}`;
+      if (key) {
+        pendingPreviewSourcePatchBlocks.set(key, block);
+      }
+    });
+  }
+
+  function queuePreviewSourcePatchTarget(target) {
+    const block = getPreviewSourcePatchBlock(target);
+    if (block) {
+      queuePreviewSourcePatchBlocks([block]);
+    }
+  }
+
+  function queuePreviewSourcePatchRange(range = previewSelectionRange, fallbackHost = previewSelectionHost) {
+    queuePreviewSourcePatchBlocks(collectPreviewSourcePatchBlocksFromRange(canvas, range, fallbackHost));
+  }
+
+  function insertManualPageBreakAtPreviewCursor() {
+    const selection = window.getSelection();
+    const liveRange = selection && selection.rangeCount ? selection.getRangeAt(0) : null;
+    const range = liveRange && isRangeInsideRoot(canvas, liveRange) ? liveRange : previewSelectionRange;
+    const target = previewSelectionHost || range?.startContainer || null;
+    const block = getPreviewSourcePatchBlock(target);
+    const endLine = getSourcePatchLineNumber(block?.dataset?.mdSourceEnd);
+
+    if (!endLine) {
+      return false;
+    }
+
+    return insertManualPageBreakAtTextIndex(textarea, getTextIndexAfterMarkdownLine(textarea.value, endLine));
+  }
+
   function commitPreviewFormatting(message, { rerender = true, deferRerender = false } = {}) {
     syncPreviewToTextarea();
 
@@ -22049,13 +26849,16 @@ async function initPagedApp() {
   function applySelectedTextStyle(stylePatch, message) {
     preserveSelectionForToolbar();
 
+    const affectedBlocks = collectPreviewSourcePatchBlocksFromRange(canvas, previewSelectionRange, previewSelectionHost);
     if (applyInlineTextStyleToPreviewSelection(canvas, stylePatch, previewSelectionRange)) {
+      queuePreviewSourcePatchBlocks(affectedBlocks);
       commitPreviewFormatting(message, { rerender: false, deferRerender: true });
       releaseSelectionAfterToolbar();
       return true;
     }
 
     if (applyBlockTextStyleToPreviewTargets(canvas, stylePatch, previewSelectionRange, previewSelectionHost)) {
+      queuePreviewSourcePatchRange();
       commitPreviewFormatting(message, { rerender: false, deferRerender: true });
       releaseSelectionAfterToolbar();
       return true;
@@ -22080,6 +26883,7 @@ async function initPagedApp() {
       return false;
     }
 
+    queuePreviewSourcePatchRange();
     commitPreviewFormatting(message, { rerender: false, deferRerender: true });
     releaseSelectionAfterToolbar();
     return true;
@@ -22115,6 +26919,7 @@ async function initPagedApp() {
       }
     });
 
+    queuePreviewSourcePatchBlocks(targets.map(getPreviewSourcePatchBlock).filter(Boolean));
     commitPreviewFormatting("已调整段落", { rerender: false, deferRerender: true });
     return true;
   }
@@ -22251,6 +27056,7 @@ async function initPagedApp() {
           return false;
         }
 
+        queuePreviewSourcePatchTarget(mathElement);
         syncPreviewToTextarea();
         renderNow();
         return true;
@@ -22262,6 +27068,16 @@ async function initPagedApp() {
 
   function handlePreviewPointerDown(event) {
     if (event.button !== 0 || event.target.closest?.(".table-resize-handle")) {
+      return;
+    }
+
+    const floatingMarginNote = event.target.closest?.(".margin-notes-floating-layer > .margin-notes-rail-note[data-md-block-id]");
+    if (
+      floatingMarginNote
+      && !event.target.closest?.(".margin-note-resize-handle")
+      && !event.target.closest?.(".margin-note-drag-handle")
+      && startMarginNoteLayoutInteraction(floatingMarginNote, floatingMarginNote, event, "drag")
+    ) {
       return;
     }
 
@@ -22374,6 +27190,12 @@ async function initPagedApp() {
       return;
     }
 
+    if (event.target.closest?.(".margin-notes-floating-layer > .margin-notes-rail-note")) {
+      event.preventDefault();
+      setActiveTableCellSelection(null);
+      return;
+    }
+
     if (event.target.closest?.(".margin-note-drag-handle, .margin-note-resize-handle")) {
       event.preventDefault();
       return;
@@ -22445,7 +27267,15 @@ async function initPagedApp() {
   function syncPreviewToTextarea() {
     window.clearTimeout(previewSyncTimer);
 
-    const markdown = serializeEditableArticleToMarkdown(canvas);
+    const patchResult = applyPreviewSourcePatchesToMarkdown(
+      textarea.value,
+      Array.from(pendingPreviewSourcePatchBlocks.values()),
+    );
+    pendingPreviewSourcePatchBlocks.clear();
+
+    const markdown = patchResult.appliedCount
+      ? patchResult.markdown
+      : normalizeMarkdown(textarea.value);
     textarea.value = markdown;
     previewHasPendingSync = false;
 
@@ -22464,6 +27294,7 @@ async function initPagedApp() {
 
   function cancelPendingPreviewSync() {
     window.clearTimeout(previewSyncTimer);
+    pendingPreviewSourcePatchBlocks.clear();
     previewHasPendingSync = false;
   }
 
@@ -22484,18 +27315,22 @@ async function initPagedApp() {
 
     if (!selection || !selection.rangeCount) {
       previewSelectionRange = null;
+      previewSelectionHost = null;
       return;
     }
 
     const range = selection.getRangeAt(0);
     if (!isRangeInsideRoot(canvas, range)) {
       previewSelectionRange = null;
+      previewSelectionHost = null;
       return;
     }
 
     const selectedElement = range.startContainer.nodeType === Node.ELEMENT_NODE
       ? range.startContainer
       : range.startContainer.parentElement;
+
+    previewSelectionHost = selectedElement ? getEditablePreviewHost(canvas, selectedElement) : null;
 
     if (selectedElement) {
       const selectedCard = getCardLayoutElementFromTarget(selectedElement);
@@ -22514,6 +27349,7 @@ async function initPagedApp() {
     }
 
     if (range.collapsed) {
+      previewSelectionRange = null;
       return;
     }
 
@@ -22537,6 +27373,7 @@ async function initPagedApp() {
 
     if (event.key === "Enter") {
       event.preventDefault();
+      queuePreviewSourcePatchTarget(editableHost);
       insertLineBreakAtSelection();
       schedulePreviewSync();
     }
@@ -22550,6 +27387,7 @@ async function initPagedApp() {
     }
 
     event.preventDefault();
+    queuePreviewSourcePatchTarget(editableHost);
     insertPlainTextAtSelection(event.clipboardData ? event.clipboardData.getData("text/plain") : "");
     schedulePreviewSync();
   }
@@ -22559,6 +27397,7 @@ async function initPagedApp() {
       return;
     }
 
+    queuePreviewSourcePatchTarget(event.target);
     schedulePreviewSync();
   }
 
@@ -22589,6 +27428,7 @@ async function initPagedApp() {
       tableId: table.dataset.tableId,
       tableRowOffset: getTablePaginationFragmentKey(table),
     });
+    queuePreviewSourcePatchTarget(table);
     syncPreviewToTextarea();
     renderNow();
     flashStatus("已合并单元格");
@@ -22621,6 +27461,7 @@ async function initPagedApp() {
       tableId: table.dataset.tableId,
       tableRowOffset: getTablePaginationFragmentKey(table),
     });
+    queuePreviewSourcePatchTarget(table);
     syncPreviewToTextarea();
     renderNow();
     flashStatus("已取消合并");
@@ -22632,6 +27473,9 @@ async function initPagedApp() {
       window.localStorage.setItem(STORAGE_KEYS.mode, state.mode);
       window.localStorage.setItem(STORAGE_KEYS.pageLayoutVersion, PAGE_LAYOUT_STORAGE_VERSION);
       window.localStorage.setItem(STORAGE_KEYS.questionAnswerLayout, state.questionAnswerLayout);
+      window.localStorage.setItem(STORAGE_KEYS.questionTwoColumn, String(state.questionTwoColumn));
+      window.localStorage.setItem(STORAGE_KEYS.reciteDictationViewMode, state.reciteDictationViewMode);
+      window.localStorage.setItem(STORAGE_KEYS.marginNotePlacementMode, state.marginNotePlacementMode);
       window.localStorage.setItem(STORAGE_KEYS.layoutPreset, state.layoutPreset);
       window.localStorage.setItem(STORAGE_KEYS.layoutPresetByMode, JSON.stringify(state.layoutPresetByMode));
       window.localStorage.setItem(STORAGE_KEYS.bodyFontFamily, state.bodyFontFamily);
@@ -22656,6 +27500,8 @@ async function initPagedApp() {
       window.localStorage.setItem(STORAGE_KEYS.letterSpacing, String(state.letterSpacing));
       window.localStorage.setItem(STORAGE_KEYS.pageHeaderEnabled, String(state.pageHeaderEnabled));
       window.localStorage.setItem(STORAGE_KEYS.pageHeaderText, state.pageHeaderText);
+      window.localStorage.setItem(STORAGE_KEYS.footerLogoText, state.footerLogoText);
+      window.localStorage.setItem(STORAGE_KEYS.footerLogoSubtext, state.footerLogoSubtext);
       window.localStorage.setItem(STORAGE_KEYS.watermarkEnabled, String(state.watermarkEnabled));
       window.localStorage.setItem(STORAGE_KEYS.watermarkText, state.watermarkText);
       window.localStorage.setItem(STORAGE_KEYS.pdfIgnoreBackground, String(state.pdfIgnoreBackground));
@@ -22666,6 +27512,7 @@ async function initPagedApp() {
       window.localStorage.setItem(STORAGE_KEYS.tableLayouts, JSON.stringify(state.tableLayouts));
       window.localStorage.setItem(STORAGE_KEYS.cardLayouts, JSON.stringify(normalizeCardLayouts(state.cardLayouts)));
       window.localStorage.setItem(STORAGE_KEYS.cardOrder, JSON.stringify(normalizeCardOrder(state.cardOrder)));
+      window.localStorage.setItem(STORAGE_KEYS.cardOrderScope, sanitizeBlockToken(state.cardOrderScope, ""));
       window.localStorage.setItem(STORAGE_KEYS.marginNoteLayouts, JSON.stringify(normalizeMarginNoteLayouts(state.marginNoteLayouts)));
       window.localStorage.setItem(STORAGE_KEYS.examPageLayout, JSON.stringify(buildExamPageLayout(state.examPageLayout)));
       window.localStorage.setItem(STORAGE_KEYS.standardPageLayout, JSON.stringify(buildStandardPageLayout(state.standardPageLayout)));
@@ -22674,6 +27521,7 @@ async function initPagedApp() {
     }
 
     persistExportBackgroundStorage(state);
+    persistFooterLogoStorage(state);
   }
 
   function updateModeBenefitCard() {
@@ -22704,11 +27552,28 @@ async function initPagedApp() {
       PAGINATION_STRATEGIES,
       DEFAULT_PAGINATION_STRATEGY,
     );
+    state.questionTwoColumn = normalizeBoolean(state.questionTwoColumn, DEFAULT_QUESTION_TWO_COLUMN);
+    state.reciteDictationViewMode = sanitizeChoice(
+      state.reciteDictationViewMode,
+      RECITE_DICTATION_VIEW_MODES,
+      DEFAULT_RECITE_DICTATION_VIEW_MODE,
+    );
+    Object.assign(state, resolveFooterLogoOptions(state));
+    state.marginNotePlacementMode = sanitizeChoice(
+      state.marginNotePlacementMode,
+      MARGIN_NOTE_PLACEMENT_MODES,
+      DEFAULT_MARGIN_NOTE_PLACEMENT_MODE,
+    );
     state.elementStyles = normalizeElementStyles(state.elementStyles);
     state.elementStylePresets = normalizeElementStylePresets(state.elementStylePresets);
     state.cardLayouts = normalizeCardLayouts(state.cardLayouts);
     state.cardOrder = normalizeCardOrder(state.cardOrder);
+    state.cardOrderScope = sanitizeBlockToken(state.cardOrderScope, "");
+    if (!state.cardOrder.length) {
+      state.cardOrderScope = "";
+    }
     state.marginNoteLayouts = normalizeMarginNoteLayouts(state.marginNoteLayouts);
+    enforceMindmapCanvasLayout();
     enforceTypeScale(state);
     syncDynamicPrintPageStyle(state);
     const pageMetrics = getPageMetrics(state);
@@ -22719,13 +27584,16 @@ async function initPagedApp() {
     canvas.dataset.renderMode = getModeRenderMode(state.mode);
     canvas.dataset.layoutPreset = state.layoutPreset;
     canvas.dataset.questionAnswerLayout = state.questionAnswerLayout;
+    canvas.dataset.marginNotePlacementMode = state.marginNotePlacementMode;
+    canvas.dataset.reciteDictationViewMode = state.reciteDictationViewMode;
     measureCanvas.dataset.mode = getRenderMode(state.mode);
     measureCanvas.dataset.sourceMode = getSourceModeAttributeValue(state.mode);
     measureCanvas.dataset.renderMode = getModeRenderMode(state.mode);
     measureCanvas.dataset.layoutPreset = state.layoutPreset;
     measureCanvas.dataset.questionAnswerLayout = state.questionAnswerLayout;
+    measureCanvas.dataset.reciteDictationViewMode = state.reciteDictationViewMode;
     applyPageBackgroundStyleProperties(canvas, state);
-    textarea.style.fontSize = `${Math.max(10, state.fontSize - 1)}px`;
+    textarea.style.fontSize = `${Math.max(10, getEffectiveGlobalControlValue("fontSize", state.fontSize) - 1)}px`;
     textarea.style.lineHeight = String(Math.max(1.1, state.lineHeight));
     textarea.style.letterSpacing = `${state.letterSpacing}px`;
     textarea.style.fontFamily = resolveFontFamilyStack(state.bodyFontFamily, DEFAULT_BODY_FONT_FAMILY);
@@ -22792,8 +27660,10 @@ async function initPagedApp() {
     });
 
     pageStyleControls.forEach((control) => {
+      const isMindmapPageSizeControl = isMindmapSourceMode(state.mode) && ["pageWidth", "pageHeight"].includes(control.key);
       if (control.range) {
         control.range.value = String(state[control.key]);
+        control.range.disabled = isMindmapPageSizeControl;
       }
 
       if (control.value) {
@@ -22856,6 +27726,23 @@ async function initPagedApp() {
       pageHeaderInput.disabled = !state.pageHeaderEnabled;
     }
 
+    if (footerLogoTextInput) {
+      footerLogoTextInput.value = state.footerLogoText;
+    }
+
+    if (footerLogoSubtextInput) {
+      footerLogoSubtextInput.value = state.footerLogoSubtext;
+    }
+
+    if (footerLogoImageName) {
+      footerLogoImageName.textContent = getFooterLogoImageLabel(state.footerLogoImageName, state.footerLogoImageSrc);
+      footerLogoImageName.title = state.footerLogoImageName || "";
+    }
+
+    if (clearFooterLogoImageBtn) {
+      clearFooterLogoImageBtn.disabled = !state.footerLogoImageSrc;
+    }
+
     if (watermarkToggle) {
       watermarkToggle.checked = Boolean(state.watermarkEnabled);
     }
@@ -22866,6 +27753,7 @@ async function initPagedApp() {
     }
 
     if (paginationStrategySelect) {
+      paginationStrategySelect.disabled = isMindmapSourceMode(state.mode);
       paginationStrategySelect.value = sanitizeChoice(
         state.paginationStrategy,
         PAGINATION_STRATEGIES,
@@ -22874,6 +27762,7 @@ async function initPagedApp() {
     }
 
     if (previewPaginationStrategySelect) {
+      previewPaginationStrategySelect.disabled = isMindmapSourceMode(state.mode);
       previewPaginationStrategySelect.value = sanitizeChoice(
         state.paginationStrategy,
         PAGINATION_STRATEGIES,
@@ -22882,9 +27771,22 @@ async function initPagedApp() {
     }
 
     if (previewNote) {
-      previewNote.textContent = state.mode === MARGIN_NOTES_MODE
-        ? "按实际纸张分页预览，边注可拖动调整位置和大小，导出结果与当前预览一致。"
+      previewNote.textContent = isMindmapSourceMode(state.mode)
+        ? "思维导图模式使用 A3 横向宽度的无限画布，纵向随内容延展，不分页。"
+        : state.mode === MARGIN_NOTES_MODE
+        ? (
+          isFloatingMarginNotePlacementMode(state.marginNotePlacementMode)
+            ? "按实际纸张分页预览，边注当前为浮动覆盖，可拖动调整位置和大小，导出结果与当前预览一致。"
+            : "按实际纸张分页预览，边注当前为边栏嵌入；切换到浮动覆盖后可拖动调整位置和大小。"
+        )
         : "按实际纸张分页预览，表格线仍可拖动调整，导出结果与当前预览一致。";
+    }
+
+    if (forcePageBreakBtn) {
+      forcePageBreakBtn.disabled = isMindmapSourceMode(state.mode);
+      forcePageBreakBtn.title = isMindmapSourceMode(state.mode)
+        ? "思维导图模式为无限画布，不使用分页符"
+        : "在光标位置强制分页";
     }
 
     if (exportBackgroundName) {
@@ -22925,7 +27827,15 @@ async function initPagedApp() {
     syncElementStylePanel();
     syncLayoutPresetButtons();
     syncQuestionAnswerLayoutControls();
+    syncQuestionTwoColumnControl();
+    syncReciteDictationViewControls();
+    syncMarginNotePlacementControls();
     updateModeBenefitCard();
+    syncModePromptPanel();
+    if (modePromptViewerDialog && !modePromptViewerDialog.hidden) {
+      syncModePromptViewerSelection(modePromptViewerDialog);
+      updateModePromptViewerHeader(modePromptViewerDialog, modePromptTemplateCache[modePromptViewerSelectedMode] || null);
+    }
     saveUiState();
     updateStatusText();
 
@@ -22942,6 +27852,7 @@ async function initPagedApp() {
       syncCardLayoutSelection();
       fitCardTextToFixedHeight(canvas);
       refreshActiveTableCellSelection();
+      syncWpsMindmapExportButtonState();
     });
   }
 
@@ -22955,36 +27866,59 @@ async function initPagedApp() {
     }
 
     const markdown = textarea.value;
-    const html = renderMarkdown(markdown);
+    const html = renderMarkdown(markdown, { sourceMode: state.mode });
     const title = extractTitle(markdown);
     const pageMetrics = getPageMetrics(state);
+    const marginNoteLayoutScope = buildMarginNoteLayoutScope(markdown, title, state.mode, state.layoutPreset);
 
     measureCanvas.innerHTML = html;
     measureCanvas.dataset.mode = state.mode;
     measureCanvas.dataset.renderMode = getModeRenderMode(state.mode);
     measureCanvas.dataset.layoutPreset = state.layoutPreset;
     measureCanvas.dataset.questionAnswerLayout = state.questionAnswerLayout;
+    measureCanvas.dataset.marginNotePlacementMode = state.marginNotePlacementMode;
+    measureCanvas.dataset.reciteDictationViewMode = state.reciteDictationViewMode;
+    measureCanvas.dataset.marginNoteLayoutScope = marginNoteLayoutScope;
     applyArticleStyleProperties(measureCanvas, state, pageMetrics.contentWidthPx);
     enhanceRenderedArticle(measureCanvas, state.mode);
     assignCardLayoutKeys(measureCanvas, getRenderMode(state.mode));
-    state.cardOrder = compactCardOrder(measureCanvas, state.cardOrder);
-    applyCardOrder(measureCanvas, state.cardOrder);
+    const currentCardOrderScope = buildCardOrderScope(measureCanvas, getRenderMode(state.mode));
+    measureCanvas.dataset.cardOrderScope = currentCardOrderScope;
+    if (state.cardOrderScope && state.cardOrderScope === currentCardOrderScope) {
+      state.cardOrder = compactCardOrder(measureCanvas, state.cardOrder);
+      applyCardOrder(measureCanvas, state.cardOrder);
+    } else if (state.cardOrder.length) {
+      state.cardOrder = [];
+      state.cardOrderScope = "";
+      activeCardLayoutKey = "";
+      activeCardElement = null;
+      saveUiState();
+    }
     applyCardLayouts(measureCanvas, state.cardLayouts);
     fitCardTextToFixedHeight(measureCanvas);
     applyManagedTableLayoutsToTables(measureCanvas, state);
-    applyMarginNoteLayouts(measureCanvas, state.marginNoteLayouts);
 
     canvas.dataset.mode = getRenderMode(state.mode);
     canvas.dataset.sourceMode = getSourceModeAttributeValue(state.mode);
     canvas.dataset.renderMode = getModeRenderMode(state.mode);
     canvas.dataset.layoutPreset = state.layoutPreset;
     canvas.dataset.questionAnswerLayout = state.questionAnswerLayout;
+    canvas.dataset.marginNotePlacementMode = state.marginNotePlacementMode;
+    canvas.dataset.reciteDictationViewMode = state.reciteDictationViewMode;
+    canvas.dataset.marginNoteLayoutScope = marginNoteLayoutScope;
+    canvas.dataset.cardOrderScope = currentCardOrderScope;
+    if (isMindmapSourceMode(state.mode)) {
+      canvas.dataset.canvasMode = "infinite";
+    } else {
+      delete canvas.dataset.canvasMode;
+    }
     canvas.style.margin = "0";
     const paginated = buildPaginatedPreview(measureCanvas, getDocumentOptions(title), title);
     canvas.replaceChildren(...Array.from(paginated.element.childNodes));
     markPreviewEditableNodes(canvas);
     applyCardLayouts(canvas, state.cardLayouts);
     applyMathLayout(canvas);
+    applyMarginNoteLayouts(canvas, state.marginNoteLayouts);
     mountCardDragHandles(canvas);
     mountMarginNoteLayoutHandles(canvas);
     syncCardLayoutSelection();
@@ -22992,6 +27926,8 @@ async function initPagedApp() {
     mountManagedTableEditors(canvas, state, saveUiState, scheduleRender);
     mountSvgMindmaps(canvas);
     refreshActiveTableCellSelection();
+    syncWpsMindmapExportButtonState();
+    schedulePreviewCanvasFit();
 
     state.latestCharacterCount = markdown.trim().length;
     state.latestBlockCount = countTrackedBlocks(measureCanvas);
@@ -23015,6 +27951,8 @@ async function initPagedApp() {
       syncCardLayoutSelection();
       fitCardTextToFixedHeight(canvas);
       refreshActiveTableCellSelection();
+      syncWpsMindmapExportButtonState();
+      schedulePreviewCanvasFit();
       schedulePreviewWorkbenchRefresh();
     });
   }
@@ -23023,6 +27961,10 @@ async function initPagedApp() {
     window.clearTimeout(renderTimer);
     renderTimer = window.setTimeout(renderNow, 80);
   }
+
+  requestMathRendererRefresh = () => {
+    scheduleRender();
+  };
 
   textarea.addEventListener("input", () => {
     cancelPendingPreviewSync();
@@ -23065,7 +28007,10 @@ async function initPagedApp() {
   window.addEventListener("pointermove", updateCardLayoutDrag);
   window.addEventListener("pointerup", finishCardLayoutDrag);
   window.addEventListener("pointercancel", finishCardLayoutDrag);
-  window.addEventListener("resize", schedulePreviewWorkbenchRefresh);
+  window.addEventListener("resize", () => {
+    schedulePreviewWorkbenchRefresh();
+    schedulePreviewCanvasFit();
+  });
   document.addEventListener("selectionchange", handlePreviewSelectionChange);
   bindMindmapSvgResizeUpdates();
 
@@ -23125,9 +28070,18 @@ async function initPagedApp() {
 
   pageStyleControls.forEach((control) => {
     control.range?.addEventListener("input", (event) => {
+      if (isMindmapSourceMode(state.mode) && ["pageWidth", "pageHeight"].includes(control.key)) {
+        enforceMindmapCanvasLayout();
+        applyUiState({ rerender: true });
+        flashStatus("思维导图模式固定为 A3 横向宽度");
+        return;
+      }
+
       state[control.key] = clampNumber(event.target.value, control.min, control.max, control.defaultValue);
       if (isExamSourceMode()) {
         state.examPageLayout = readCurrentPageLayout(state);
+      } else if (isMindmapSourceMode(state.mode)) {
+        enforceMindmapCanvasLayout();
       } else {
         state.standardPageLayout = buildStandardPageLayout(state);
       }
@@ -23302,7 +28256,9 @@ async function initPagedApp() {
   clearTextStyleBtn?.addEventListener("click", () => {
     preserveSelectionForToolbar();
 
+    const affectedBlocks = collectPreviewSourcePatchBlocksFromRange(canvas, previewSelectionRange, previewSelectionHost);
     if (clearInlineTextStyleFromPreviewSelection(canvas, previewSelectionRange)) {
+      queuePreviewSourcePatchBlocks(affectedBlocks);
       commitPreviewFormatting("已清除局部文字样式");
       releaseSelectionAfterToolbar();
       return;
@@ -23314,6 +28270,7 @@ async function initPagedApp() {
       previewSelectionRange,
       previewSelectionHost,
     )) {
+      queuePreviewSourcePatchRange();
       commitPreviewFormatting("已清除段落文字样式");
       releaseSelectionAfterToolbar();
       return;
@@ -23332,6 +28289,7 @@ async function initPagedApp() {
       previewSelectionRange,
       previewSelectionHost,
     )) {
+      queuePreviewSourcePatchRange();
       commitPreviewFormatting("已清除段落格式");
       releaseSelectionAfterToolbar();
       return;
@@ -23346,8 +28304,24 @@ async function initPagedApp() {
     applyUiState({ rerender: true });
   });
 
+  questionTwoColumnToggle?.addEventListener("change", (event) => {
+    state.questionTwoColumn = Boolean(event.target.checked);
+    applyUiState({ rerender: true });
+    flashStatus(state.questionTwoColumn ? "题目模式已切换为双栏" : "题目模式已切换为单栏");
+  });
+
   pageHeaderInput?.addEventListener("input", (event) => {
     state.pageHeaderText = String(event.target.value || "");
+    applyUiState({ rerender: true });
+  });
+
+  footerLogoTextInput?.addEventListener("input", (event) => {
+    state.footerLogoText = String(event.target.value || "");
+    applyUiState({ rerender: true });
+  });
+
+  footerLogoSubtextInput?.addEventListener("input", (event) => {
+    state.footerLogoSubtext = String(event.target.value || "");
     applyUiState({ rerender: true });
   });
 
@@ -23377,6 +28351,36 @@ async function initPagedApp() {
       DEFAULT_PAGINATION_STRATEGY,
     );
     applyUiState({ rerender: true });
+  });
+
+  footerLogoImageInput?.addEventListener("change", async (event) => {
+    const target = event.target;
+    const file = target.files && target.files[0];
+
+    if (!file) {
+      return;
+    }
+
+    if (file.type && !file.type.startsWith("image/")) {
+      flashStatus("请选择图片文件作为底部 Logo");
+      target.value = "";
+      return;
+    }
+
+    try {
+      state.footerLogoImageSrc = normalizeBackgroundSource(
+        await readImageFileAsExportDataUrl(file),
+        DEFAULT_FOOTER_LOGO_IMAGE_SRC,
+      );
+      state.footerLogoImageName = normalizeBackgroundName(file.name, DEFAULT_FOOTER_LOGO_IMAGE_NAME);
+      applyUiState({ rerender: true });
+      flashStatus("底部 Logo 已更新");
+    } catch (error) {
+      console.error(error);
+      flashStatus("底部 Logo 读取失败，请重试");
+    } finally {
+      target.value = "";
+    }
   });
 
   exportBackgroundInput?.addEventListener("change", async (event) => {
@@ -23411,6 +28415,13 @@ async function initPagedApp() {
     state.exportBackgroundName = DEFAULT_EXPORT_BACKGROUND_NAME;
     applyUiState({ rerender: true });
     flashStatus("已清除导出背景");
+  });
+
+  clearFooterLogoImageBtn?.addEventListener("click", () => {
+    state.footerLogoImageSrc = DEFAULT_FOOTER_LOGO_IMAGE_SRC;
+    state.footerLogoImageName = DEFAULT_FOOTER_LOGO_IMAGE_NAME;
+    applyUiState({ rerender: true });
+    flashStatus("已清除底部 Logo 图片");
   });
 
   pdfIgnoreBackgroundToggle?.addEventListener("change", (event) => {
@@ -23555,6 +28566,27 @@ async function initPagedApp() {
     } finally {
       aiGenerateBtn.disabled = false;
     }
+  });
+
+  viewCurrentModePromptBtn?.addEventListener("click", () => {
+    openModePromptViewer({
+      modeId: state.mode,
+      forceSingleReload: true,
+    }).catch((error) => {
+      console.error(error);
+      flashStatus(error && error.message ? error.message : "提示词加载失败，请重试");
+    });
+  });
+
+  viewAllModePromptsBtn?.addEventListener("click", () => {
+    openModePromptViewer({
+      modeId: state.mode,
+      prefetchAll: true,
+      forceReload: true,
+    }).catch((error) => {
+      console.error(error);
+      flashStatus(error && error.message ? error.message : "提示词加载失败，请重试");
+    });
   });
 
   pdfInput?.addEventListener("change", async (event) => {
@@ -23793,6 +28825,36 @@ async function initPagedApp() {
     flashStatus,
   );
 
+  downloadWpsMindmapBtn?.addEventListener("click", () => {
+    renderNow();
+  }, { capture: true });
+
+  downloadWpsMindmapBtn?.addEventListener("click", () => {
+    try {
+      if (exportBusy) {
+        return;
+      }
+
+      const title = extractTitle(textarea.value);
+      const markdown = buildWpsMindmapMarkdownFromPreview(canvas, title);
+
+      if (!markdown.trim()) {
+        flashStatus("当前内容里没有可导出的思维导图");
+        return;
+      }
+
+      downloadFile(
+        `${sanitizeFileName(title || "mindmap")}-wps-mindmap.md`,
+        markdown,
+        "text/markdown;charset=utf-8",
+      );
+      flashStatus("WPS 脑图 Markdown 已导出");
+    } catch (error) {
+      console.error(error);
+      flashStatus("WPS 脑图 Markdown 导出失败，请重试");
+    }
+  });
+
   downloadPngBtn?.addEventListener("click", () => {
     renderNow();
   }, { capture: true });
@@ -23862,6 +28924,7 @@ async function initPagedApp() {
 
     button.addEventListener("click", (event) => {
       const brushStyle = sanitizeChoice(button.getAttribute("data-brush-style"), BRUSH_LABELS, "glow");
+      const affectedBlocks = collectPreviewSourcePatchBlocksFromRange(canvas, previewSelectionRange, previewSelectionHost);
 
       if (!applyBrushToPreviewSelection(canvas, brushStyle, previewSelectionRange)) {
         return;
@@ -23869,6 +28932,7 @@ async function initPagedApp() {
 
       event.preventDefault();
       event.stopImmediatePropagation();
+      queuePreviewSourcePatchBlocks(affectedBlocks);
       syncPreviewToTextarea();
       flashStatus(`宸叉坊鍔?${BRUSH_LABELS[brushStyle]}`);
     }, { capture: true });
@@ -23881,6 +28945,7 @@ async function initPagedApp() {
 
     button.addEventListener("click", (event) => {
       const styleKey = sanitizeChoice(button.getAttribute("data-inline-style"), INLINE_STYLE_OPTIONS, "bold");
+      const affectedBlocks = collectPreviewSourcePatchBlocksFromRange(canvas, previewSelectionRange, previewSelectionHost);
 
       if (!applyInlineStyleToPreviewSelection(canvas, styleKey, previewSelectionRange)) {
         return;
@@ -23888,6 +28953,7 @@ async function initPagedApp() {
 
       event.preventDefault();
       event.stopImmediatePropagation();
+      queuePreviewSourcePatchBlocks(affectedBlocks);
       syncPreviewToTextarea();
       flashStatus(`已应用${INLINE_STYLE_OPTIONS[styleKey].label}`);
     }, { capture: true });
@@ -23926,11 +28992,20 @@ async function initPagedApp() {
   forcePageBreakBtn?.addEventListener("click", (event) => {
     event.preventDefault();
 
+    if (isMindmapSourceMode(state.mode)) {
+      flashStatus("思维导图模式是不分页画布，不需要插入分页符");
+      return;
+    }
+
     if (previewHasPendingSync) {
       syncPreviewToTextarea();
     }
 
-    if (!insertManualPageBreakAtTextarea(textarea)) {
+    const inserted = document.activeElement === textarea
+      ? insertManualPageBreakAtTextarea(textarea)
+      : insertManualPageBreakAtPreviewCursor() || insertManualPageBreakAtTextarea(textarea);
+
+    if (!inserted) {
       return;
     }
 
@@ -24185,6 +29260,9 @@ async function initPagedApp() {
     const savedMode = window.localStorage.getItem(STORAGE_KEYS.mode);
     const savedPageLayoutVersion = window.localStorage.getItem(STORAGE_KEYS.pageLayoutVersion);
     const savedQuestionAnswerLayout = window.localStorage.getItem(STORAGE_KEYS.questionAnswerLayout);
+    const savedQuestionTwoColumn = window.localStorage.getItem(STORAGE_KEYS.questionTwoColumn);
+    const savedReciteDictationViewMode = window.localStorage.getItem(STORAGE_KEYS.reciteDictationViewMode);
+    const savedMarginNotePlacementMode = window.localStorage.getItem(STORAGE_KEYS.marginNotePlacementMode);
     const savedLayoutPreset = window.localStorage.getItem(STORAGE_KEYS.layoutPreset);
     const savedLayoutPresetByMode = window.localStorage.getItem(STORAGE_KEYS.layoutPresetByMode);
     const savedBodyFontFamily = window.localStorage.getItem(STORAGE_KEYS.bodyFontFamily);
@@ -24194,6 +29272,10 @@ async function initPagedApp() {
     const savedLetterSpacing = window.localStorage.getItem(STORAGE_KEYS.letterSpacing);
     const savedPageHeaderEnabled = window.localStorage.getItem(STORAGE_KEYS.pageHeaderEnabled);
     const savedPageHeaderText = window.localStorage.getItem(STORAGE_KEYS.pageHeaderText);
+    const savedFooterLogoText = window.localStorage.getItem(STORAGE_KEYS.footerLogoText);
+    const savedFooterLogoSubtext = window.localStorage.getItem(STORAGE_KEYS.footerLogoSubtext);
+    const savedFooterLogoImageSrc = window.localStorage.getItem(STORAGE_KEYS.footerLogoImageSrc);
+    const savedFooterLogoImageName = window.localStorage.getItem(STORAGE_KEYS.footerLogoImageName);
     const savedWatermarkEnabled = window.localStorage.getItem(STORAGE_KEYS.watermarkEnabled);
     const savedWatermarkText = window.localStorage.getItem(STORAGE_KEYS.watermarkText);
     const savedPdfIgnoreBackground = window.localStorage.getItem(STORAGE_KEYS.pdfIgnoreBackground);
@@ -24207,6 +29289,7 @@ async function initPagedApp() {
     const savedTableLayouts = window.localStorage.getItem(STORAGE_KEYS.tableLayouts);
     const savedCardLayouts = window.localStorage.getItem(STORAGE_KEYS.cardLayouts);
     const savedCardOrder = window.localStorage.getItem(STORAGE_KEYS.cardOrder);
+    const savedCardOrderScope = window.localStorage.getItem(STORAGE_KEYS.cardOrderScope);
     const savedMarginNoteLayouts = window.localStorage.getItem(STORAGE_KEYS.marginNoteLayouts);
     const savedLayoutHistoryEntries = window.localStorage.getItem(STORAGE_KEYS.layoutHistoryEntries);
 
@@ -24220,6 +29303,17 @@ async function initPagedApp() {
       savedQuestionAnswerLayout,
       QUESTION_ANSWER_LAYOUTS,
       DEFAULT_QUESTION_ANSWER_LAYOUT,
+    );
+    state.questionTwoColumn = normalizeBoolean(savedQuestionTwoColumn, DEFAULT_QUESTION_TWO_COLUMN);
+    state.reciteDictationViewMode = sanitizeChoice(
+      savedReciteDictationViewMode,
+      RECITE_DICTATION_VIEW_MODES,
+      DEFAULT_RECITE_DICTATION_VIEW_MODE,
+    );
+    state.marginNotePlacementMode = sanitizeChoice(
+      savedMarginNotePlacementMode,
+      MARGIN_NOTE_PLACEMENT_MODES,
+      DEFAULT_MARGIN_NOTE_PLACEMENT_MODE,
     );
     state.layoutPresetByMode = parseLayoutPresetByMode(savedLayoutPresetByMode);
     state.layoutPreset = isLayoutPresetForMode(savedLayoutPreset, state.mode)
@@ -24348,6 +29442,16 @@ async function initPagedApp() {
     }
     state.pageHeaderEnabled = normalizeBoolean(savedPageHeaderEnabled, DEFAULT_PAGE_HEADER_ENABLED);
     state.pageHeaderText = savedPageHeaderText == null ? DEFAULT_PAGE_HEADER_TEXT : String(savedPageHeaderText);
+    Object.assign(state, resolveFooterLogoOptions({
+      footerLogoText: savedFooterLogoText,
+      footerLogoSubtext: savedFooterLogoSubtext,
+      footerLogoImageSrc: (
+        normalizeBackgroundSource(savedFooterLogoImageSrc, DEFAULT_FOOTER_LOGO_IMAGE_SRC).length <= MAX_PERSISTED_FOOTER_LOGO_LENGTH
+          ? normalizeBackgroundSource(savedFooterLogoImageSrc, DEFAULT_FOOTER_LOGO_IMAGE_SRC)
+          : DEFAULT_FOOTER_LOGO_IMAGE_SRC
+      ),
+      footerLogoImageName: savedFooterLogoImageName,
+    }));
     state.watermarkEnabled = normalizeBoolean(savedWatermarkEnabled, DEFAULT_WATERMARK_ENABLED);
     state.watermarkText = savedWatermarkText == null ? DEFAULT_WATERMARK_TEXT : String(savedWatermarkText);
     state.pdfIgnoreBackground = normalizeBoolean(savedPdfIgnoreBackground, DEFAULT_PDF_IGNORE_BACKGROUND);
@@ -24359,6 +29463,9 @@ async function initPagedApp() {
     state.elementStyles = hadSavedElementStyles
       ? normalizeElementStyles(savedElementStyles)
       : getElementStyleDefaults(state);
+    if (hadSavedElementStyles) {
+      syncGlobalStyleControlsFromElementStyles(state);
+    }
     state.elementStylePresets = {};
     state.exportBackgroundSrc = normalizeBackgroundSource(savedExportBackgroundSrc, DEFAULT_EXPORT_BACKGROUND_SRC);
     state.exportBackgroundName = state.exportBackgroundSrc
@@ -24368,6 +29475,7 @@ async function initPagedApp() {
     state.tableLayouts = normalizeTableLayouts(savedTableLayouts ? JSON.parse(savedTableLayouts) : {});
     state.cardLayouts = normalizeCardLayouts(savedCardLayouts);
     state.cardOrder = normalizeCardOrder(savedCardOrder);
+    state.cardOrderScope = sanitizeBlockToken(savedCardOrderScope, "");
     state.marginNoteLayouts = normalizeMarginNoteLayouts(savedMarginNoteLayouts);
     state.layoutHistoryEntries = filterManualLayoutHistoryEntries(normalizeLayoutHistoryEntries(savedLayoutHistoryEntries));
   } catch (_error) {
@@ -24422,6 +29530,7 @@ async function initPagedApp() {
 
   textarea.value = initialText;
   renderModePicker();
+  syncModePromptPanel();
   setupRibbonTabIcons(ribbonTabs);
   setupWorkspaceViewTabs();
   setupSettingsSections();

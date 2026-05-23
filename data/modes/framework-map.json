@@ -11,9 +11,9 @@
   "sort": 60,
   "enabled": true,
   "renderMode": "knowledge",
-  "templateFile": "framework-map.md",
-  "templateVersion": "2026-05-05.1",
-  "updatedAt": "2026-05-05T00:00:00.000Z",
+  "templateFile": "framework-map.txt",
+  "templateVersion": "2026-05-22.1",
+  "updatedAt": "2026-05-22T00:00:00.000Z",
   "placeholders": [
     {
       "key": "sourceContent",

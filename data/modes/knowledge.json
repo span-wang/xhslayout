@@ -11,9 +11,9 @@
   "sort": 10,
   "enabled": true,
   "renderMode": "knowledge",
-  "templateFile": "knowledge.md",
-  "templateVersion": "2026-05-04.1",
-  "updatedAt": "2026-05-04T00:00:00.000Z",
+  "templateFile": "knowledge.txt",
+  "templateVersion": "2026-05-22.1",
+  "updatedAt": "2026-05-22T00:00:00.000Z",
   "placeholders": [
     {
       "key": "sourceContent",

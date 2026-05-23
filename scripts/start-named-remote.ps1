@@ -41,7 +41,7 @@ try {
     Write-Host "Public hostname: https://$publicHostname"
   }
   Write-Host "Keep this window open. Press Ctrl+C to stop the public link."
-  & $cloudflaredPath tunnel --config $configPath --protocol http2 run
+  & $cloudflaredPath tunnel --config $configPath run
 } finally {
   if (Test-Path -LiteralPath $namedTunnelPidFile) {
     $pidValue = Get-Content -Path $namedTunnelPidFile | Select-Object -First 1

@@ -20,7 +20,7 @@ Set-Content -Path $remotePidFile -Value $PID
 try {
   Write-Host "Opening Cloudflare Tunnel for $originUrl"
   Write-Host "Keep this window open. Press Ctrl+C to stop the public link."
-  & $cloudflaredPath tunnel --url $originUrl --no-autoupdate --protocol http2
+  & $cloudflaredPath tunnel --url $originUrl --no-autoupdate
 } finally {
   if (Test-Path -LiteralPath $remotePidFile) {
     $pidValue = Get-Content -Path $remotePidFile | Select-Object -First 1

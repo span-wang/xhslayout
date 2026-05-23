@@ -1,0 +1,24 @@
+{
+  "id": "mindmap",
+  "name": "思维导图",
+  "title": "思维导图模式",
+  "summary": "固定 A3 横向宽度，纵向随内容延展，适合整张不分页的知识脑图。",
+  "highlights": [
+    "A3 横向",
+    "无限画布",
+    "不分页"
+  ],
+  "sort": 65,
+  "enabled": true,
+  "renderMode": "knowledge",
+  "templateFile": "mindmap.txt",
+  "templateVersion": "2026-05-22.1",
+  "updatedAt": "2026-05-22T00:00:00.000Z",
+  "placeholders": [
+    {
+      "key": "sourceContent",
+      "label": "原始资料",
+      "required": true
+    }
+  ]
+}

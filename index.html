@@ -2,15 +2,12 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Cache-Control" content="no-store">
-  <meta http-equiv="Pragma" content="no-cache">
-  <meta http-equiv="Expires" content="0">
   <title>Markdown 自动排版工具</title>
-  <link rel="stylesheet" href="vendor/katex/katex.min.css">
-  <link rel="stylesheet" href="styles.css?v=2026-05-05-ai-modes-v1">
+  <link rel="stylesheet" href="vendor/katex/katex.min.css?v=2026-05-18-cache-v1">
+  <link rel="stylesheet" href="styles.css?v=2026-05-22-wps-mindmap-export-v1">
   <script>
     (() => {
-      const cacheVersion = "2026-05-05-ai-modes-v1";
+      const cacheVersion = "2026-05-22-wps-mindmap-export-v1";
       const versionKey = "layout-for-xhs-cache-reset-version";
       try {
         const previousVersion = window.localStorage.getItem(versionKey);
@@ -26,12 +23,6 @@
         }
       } catch (_error) {
         // Ignore storage failures in restricted browsers.
-      }
-
-      if ("caches" in window) {
-        window.caches.keys()
-          .then((names) => Promise.all(names.map((name) => window.caches.delete(name))))
-          .catch(() => {});
       }
 
       if ("serviceWorker" in navigator) {
@@ -66,6 +57,7 @@
             <button id="downloadHtmlBtn" type="button">导 HTML</button>
             <button id="downloadWordBtn" type="button">导 Word</button>
             <button id="printBtn" type="button">导 PDF</button>
+            <button id="downloadWpsMindmapBtn" type="button" disabled>导WPS脑图</button>
             <button id="downloadPngBtn" type="button">导 PNG</button>
             <button id="downloadImageGroupBtn" type="button">导图片组</button>
             </div>
@@ -128,12 +120,24 @@
               <button type="button" class="segmented-chip" data-mode-option="question">题目模式</button>
               <button type="button" class="segmented-chip" data-mode-option="exam">试卷模式</button>
               <button type="button" class="segmented-chip" data-mode-option="article">文章模式</button>
+              <button type="button" class="segmented-chip" data-mode-option="recite-dictation">早背完默</button>
             </div>
             <div class="mode-benefit-card" aria-live="polite">
               <p class="mode-benefit-tag">Mode Focus</p>
               <h2 id="modeBenefitTitle" class="mode-benefit-title"></h2>
               <p id="modeBenefitSummary" class="mode-benefit-summary"></p>
               <ul id="modeBenefitList" class="mode-benefit-list"></ul>
+            </div>
+            <div class="mode-prompt-panel" aria-label="模式提示词测试">
+              <div class="mode-prompt-panel-head">
+                <p class="mode-prompt-panel-kicker">提示词测试</p>
+                <p id="modePromptCurrentLabel" class="mode-prompt-panel-current">当前测试：知识卡片模式</p>
+                <p id="modePromptVersion" class="mode-prompt-panel-note">模板版本待加载</p>
+              </div>
+              <div class="mode-prompt-panel-actions">
+                <button id="viewCurrentModePromptBtn" type="button">查看当前模式提示词</button>
+                <button id="viewAllModePromptsBtn" type="button">查看全部模式提示词</button>
+              </div>
             </div>
           </section>
 
@@ -488,6 +492,34 @@
             </div>
             <div class="panel-cluster">
               <div class="cluster-head">
+                <p class="cluster-title">底部 Logo</p>
+                <p class="cluster-note">主标题 / 副标题 / 自定义图片</p>
+              </div>
+              <div class="page-inline-tools page-inline-tools-background">
+                <label class="page-inline-item page-inline-text" for="footerLogoTextInput">
+                  <span class="page-inline-title">主标题</span>
+                  <input id="footerLogoTextInput" type="text" maxlength="40" placeholder="慢炖知识铺">
+                </label>
+                <label class="page-inline-item page-inline-text page-inline-text-wide" for="footerLogoSubtextInput">
+                  <span class="page-inline-title">副标题</span>
+                  <input id="footerLogoSubtextInput" type="text" maxlength="80" placeholder="SLOW STEW KNOWLEDGE SHOP">
+                </label>
+                <label class="page-inline-item page-inline-upload" for="footerLogoImageInput">
+                  <span class="page-inline-title">Logo 图</span>
+                  <span class="page-inline-action">上传图片</span>
+                </label>
+                <input id="footerLogoImageInput" type="file" accept="image/*" hidden>
+                <div class="page-inline-item page-inline-file" aria-live="polite">
+                  <span class="page-inline-title">当前</span>
+                  <span id="footerLogoImageName" class="page-inline-file-name">未上传</span>
+                </div>
+                <button id="clearFooterLogoImageBtn" type="button" class="page-inline-item page-inline-button">
+                  清除图片
+                </button>
+              </div>
+            </div>
+            <div class="panel-cluster">
+              <div class="cluster-head">
                 <p class="cluster-title">导出背景</p>
                 <p class="cluster-note">上传后预览直接可见，按页面铺满裁切，空白处保留底色。</p>
               </div>
@@ -621,6 +653,8 @@
                   <li><code>{{blue:术语}}</code><span>蓝色术语</span></li>
                   <li><code>{{green:提示}}</code><span>绿色提示</span></li>
                   <li><code>{{gold:结论}}</code><span>金色结论</span></li>
+                  <li><code>{{blank:关键词}}</code><span>空白下划线</span></li>
+                  <li><code>{{blank:关键词|8}}</code><span>固定空线</span></li>
                   <li><code>==荧光笔==</code><span>通用高亮</span></li>
                 </ul>
               </article>
@@ -835,10 +869,6 @@
       </main>
     </div>
   </div>
-  <script src="vendor/katex/katex.min.js" defer></script>
-  <script src="vendor/katex/contrib/mhchem.min.js" defer></script>
-  <script src="vendor/html2canvas.min.js" defer></script>
-  <script src="vendor/jspdf.umd.min.js" defer></script>
-  <script src="app.js?v=2026-05-05-ai-modes-v1" defer></script>
+  <script src="app.js?v=2026-05-22-wps-mindmap-export-v1" defer></script>
 </body>
 </html>
