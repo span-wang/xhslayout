@@ -3,7 +3,8 @@
   "private": true,
   "scripts": {
     "start": "node server.js",
-    "check:syntax": "node --check app.js && node --check server.js",
+    "check:syntax": "node --check app.js && node --check app-markdown.js && node --check app-markdown-runtime.js && node --check app-markdown-roundtrip.js && node --check app-markdown-serializer.js && node --check server.js",
+    "smoke:markdown": "node tools/markdown-pipeline-smoke.js",
     "smoke:api": "node tools/api-smoke.js --start-server",
     "remote:start": "%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe -ExecutionPolicy Bypass -File scripts/start-remote.ps1",
     "remote:named:start": "%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe -ExecutionPolicy Bypass -File scripts/start-named-remote.ps1",

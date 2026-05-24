@@ -1,8 +1,37 @@
-// 应用入口与交互逻辑。依赖先加载的 app-core.js。
+// 应用入口与交互逻辑。依赖先加载的 app-core.js / app-markdown.js。
+function getMarkdownPipeline() {
+  if (typeof window !== "undefined" && window.LayoutForXhsMarkdown) {
+    return window.LayoutForXhsMarkdown;
+  }
+
+  return {
+    renderMarkdownToHtml(markdown, options = {}) {
+      return renderMarkdown(markdown, options);
+    },
+    extractMarkdownTitle(markdown, fallback = "未命名文档") {
+      return extractTitle(markdown) || fallback;
+    },
+    applyPreviewSourcePatches(markdown, blocks = []) {
+      return applyPreviewSourcePatchesToMarkdown(markdown, blocks);
+    },
+    getPreviewSourcePatchBlock(target) {
+      return getPreviewSourcePatchBlock(target);
+    },
+    collectPreviewSourcePatchBlocksFromRange(root, range, fallbackHost = null) {
+      return collectPreviewSourcePatchBlocksFromRange(root, range, fallbackHost);
+    },
+    getSourcePatchLineNumber(value) {
+      return getSourcePatchLineNumber(value);
+    },
+  };
+}
+
 async function initPagedApp() {
   if (typeof document === "undefined") {
     return;
   }
+
+  const markdownPipeline = getMarkdownPipeline();
 
   const textarea = document.getElementById("markdownInput");
   const canvas = document.getElementById("articleCanvas");
@@ -123,6 +152,13 @@ async function initPagedApp() {
   const exportBackgroundName = document.getElementById("exportBackgroundName");
   const clearFooterLogoImageBtn = document.getElementById("clearFooterLogoImageBtn");
   const pdfIgnoreBackgroundToggle = document.getElementById("pdfIgnoreBackgroundToggle");
+
+  const renderMarkdownToHtml = (markdown, options = {}) => markdownPipeline.renderMarkdownToHtml(markdown, options);
+  const extractMarkdownTitle = (markdown, fallback = "未命名文档") => markdownPipeline.extractMarkdownTitle(markdown, fallback);
+  const applyPreviewSourcePatches = (markdown, blocks = []) => markdownPipeline.applyPreviewSourcePatches(markdown, blocks);
+  const getPreviewSourcePatchBlock = (target) => markdownPipeline.getPreviewSourcePatchBlock(target);
+  const collectPreviewSourcePatchBlocksFromRange = (root, range, fallbackHost = null) => markdownPipeline.collectPreviewSourcePatchBlocksFromRange(root, range, fallbackHost);
+  const getSourcePatchLineNumber = (value) => markdownPipeline.getSourcePatchLineNumber(value);
 
   if (previewHeaderActions) {
     const toolbar = document.querySelector(".toolbar");
@@ -3525,7 +3561,7 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
   function syncPreviewToTextarea() {
     window.clearTimeout(previewSyncTimer);
 
-    const patchResult = applyPreviewSourcePatchesToMarkdown(
+    const patchResult = applyPreviewSourcePatches(
       textarea.value,
       Array.from(pendingPreviewSourcePatchBlocks.values()),
     );
@@ -4120,8 +4156,8 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
     }
 
     const markdown = textarea.value;
-    const html = renderMarkdown(markdown, { sourceMode: state.mode });
-    const title = extractTitle(markdown);
+    const html = renderMarkdownToHtml(markdown, { sourceMode: state.mode });
+    const title = extractMarkdownTitle(markdown);
     const pageMetrics = getPageMetrics(state);
     const marginNoteLayoutScope = buildMarginNoteLayoutScope(markdown, title, state.mode, state.layoutPreset);
 
@@ -5641,6 +5677,6 @@ if (typeof document !== "undefined") {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = require("./app-core.js");
+  module.exports = require("./app-markdown.js");
 }
 

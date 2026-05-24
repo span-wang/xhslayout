@@ -1,0 +1,227 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="3920" viewBox="0 0 1500 3920">
+  <defs>
+    <linearGradient id="paperBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ebe6dd"/>
+      <stop offset="100%" stop-color="#e3ddd2"/>
+    </linearGradient>
+    <filter id="pageShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="18" stdDeviation="20" flood-color="#6f6659" flood-opacity="0.12"/>
+    </filter>
+    <style><![CDATA[
+      .sans { font-family: 'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', Arial, sans-serif; }
+      .serif { font-family: 'Songti SC', 'STSong', 'Noto Serif SC', 'Times New Roman', serif; }
+      .topTitle { font: 800 30px 'Microsoft YaHei', 'PingFang SC', sans-serif; fill: #1d1a17; }
+      .topSub { font: 15px 'Microsoft YaHei', 'PingFang SC', sans-serif; fill: #6f675e; }
+      .mast { font: 700 14px 'Microsoft YaHei', 'PingFang SC', sans-serif; letter-spacing: 2.6px; fill: #292521; }
+      .metaLabel { font: 700 12px 'Microsoft YaHei', 'PingFang SC', sans-serif; letter-spacing: 1.8px; fill: #847b70; }
+      .metaVal { font: 700 18px 'Microsoft YaHei', 'PingFang SC', sans-serif; fill: #1f1b18; }
+      .headlineCn { font: 700 58px 'Songti SC', 'STSong', 'Noto Serif SC', serif; fill: #191613; }
+      .headlineEn { font: italic 400 28px 'Times New Roman', 'Noto Serif SC', serif; fill: #5e5650; }
+      .lede { font: 18px 'Microsoft YaHei', 'PingFang SC', sans-serif; fill: #38332e; }
+      .secNo { font: 700 50px 'Times New Roman', serif; fill: #c4b8a5; }
+      .secEn { font: 700 13px 'Microsoft YaHei', 'PingFang SC', sans-serif; letter-spacing: 2px; fill: #7f766b; }
+      .secCn { font: 700 30px 'Songti SC', 'STSong', 'Noto Serif SC', serif; fill: #1c1815; }
+      .unitLabel { font: 700 12px 'Microsoft YaHei', 'PingFang SC', sans-serif; letter-spacing: 1.4px; fill: #8b816f; }
+      .unitTitle { font: 700 22px 'Songti SC', 'STSong', 'Noto Serif SC', serif; fill: #1f1b17; }
+      .hd { font: 700 12px 'Microsoft YaHei', 'PingFang SC', sans-serif; letter-spacing: 1.3px; fill: #8a7652; }
+      .body { font: 17px 'Microsoft YaHei', 'PingFang SC', sans-serif; fill: #37322d; }
+      .bodySm { font: 15px 'Microsoft YaHei', 'PingFang SC', sans-serif; fill: #59524b; }
+      .bodyXs { font: 14px 'Microsoft YaHei', 'PingFang SC', sans-serif; fill: #6c645c; }
+      .rule { stroke: #d8d0c4; stroke-width: 1; }
+      .soft { stroke: #e8e1d8; stroke-width: 1; }
+      .gold { stroke: #9a8055; stroke-width: 2; }
+    ]]></style>
+  </defs>
+
+  <rect width="1500" height="3920" fill="url(#paperBg)"/>
+
+  <g>
+    <text x="104" y="72" class="topTitle sans">外刊精读模式 · 杂志感预览 V3（无方框）</text>
+    <text x="104" y="100" class="topSub sans">去卡片化，只保留分栏、细线、版心、边注和留白节奏。</text>
+
+    <rect x="252" y="106" width="896" height="3624" rx="10" fill="#fbfaf7" filter="url(#pageShadow)"/>
+    <rect x="252" y="106" width="896" height="3624" rx="10" fill="none" stroke="#d8d0c5"/>
+
+    <!-- masthead -->
+    <line x1="312" y1="170" x2="1088" y2="170" class="rule"/>
+    <line x1="312" y1="202" x2="1088" y2="202" class="rule"/>
+    <text x="312" y="190" class="mast sans">FOREIGN PRESS DOSSIER</text>
+    <text x="930" y="190" class="mast sans">MAY 24 · ISSUE 01</text>
+
+    <!-- headline -->
+    <text x="312" y="302" class="headlineCn serif">AI 会重塑新闻编辑室吗？</text>
+    <text x="312" y="346" class="headlineEn serif">How AI is reshaping the newsroom — and why human judgement still matters</text>
+    <line x1="312" y1="382" x2="430" y2="382" class="gold"/>
+
+    <!-- meta -->
+    <line x1="312" y1="436" x2="1088" y2="436" class="rule"/>
+    <line x1="312" y1="518" x2="1088" y2="518" class="rule"/>
+    <line x1="506" y1="452" x2="506" y2="500" class="soft"/>
+    <line x1="700" y1="452" x2="700" y2="500" class="soft"/>
+    <line x1="894" y1="452" x2="894" y2="500" class="soft"/>
+    <text x="312" y="466" class="metaLabel sans">SOURCE</text>
+    <text x="312" y="498" class="metaVal sans">The Economist</text>
+    <text x="536" y="466" class="metaLabel sans">READING TIME</text>
+    <text x="536" y="498" class="metaVal sans">8 min</text>
+    <text x="730" y="466" class="metaLabel sans">LEVEL</text>
+    <text x="730" y="498" class="metaVal sans">B2 · C1</text>
+    <text x="924" y="466" class="metaLabel sans">FOCUS</text>
+    <text x="924" y="498" class="metaVal sans">效率 / 风险 / 责任</text>
+
+    <!-- lede -->
+    <text x="312" y="580" class="lede sans">这一版不再把信息塞进功能卡片，而是把内容组织成真正的编辑页：</text>
+    <text x="312" y="612" class="lede sans">刊头先定议题，正文主栏负责阅读，右侧窄栏负责批注，译文在底部收束，</text>
+    <text x="312" y="644" class="lede sans">整页靠分栏与留白建立秩序，而不是靠描边框。</text>
+
+    <line x1="858" y1="548" x2="858" y2="650" class="soft"/>
+    <text x="884" y="578" class="metaLabel sans">EDITORIAL NOTE</text>
+    <text x="884" y="606" class="bodySm sans">少颜色、少框线、少卡片，</text>
+    <text x="884" y="632" class="bodySm sans">让阅读主栏重新成为视觉中心。</text>
+
+    <!-- section 01 -->
+    <text x="312" y="760" class="secNo serif">01</text>
+    <text x="392" y="728" class="secEn sans">BACKGROUND</text>
+    <text x="392" y="764" class="secCn serif">背景速览</text>
+    <line x1="392" y1="788" x2="1032" y2="788" class="soft"/>
+    <line x1="708" y1="820" x2="708" y2="960" class="soft"/>
+
+    <text x="392" y="846" class="hd sans">WHY IT MATTERS</text>
+    <text x="392" y="884" class="body sans">AI 提升的是新闻流程速度，但最后决定公众是否信任的，</text>
+    <text x="392" y="912" class="body sans">仍然是 human judgement 和 final verification。</text>
+
+    <text x="740" y="846" class="hd sans">READING FOCUS</text>
+    <text x="740" y="884" class="bodySm sans">1. 作者对 AI 的态度是否绝对</text>
+    <text x="740" y="914" class="bodySm sans">2. trust / verification / accountability 如何形成主线</text>
+
+    <!-- section 02 -->
+    <text x="312" y="1040" class="secNo serif">02</text>
+    <text x="392" y="1008" class="secEn sans">SOURCE READING</text>
+    <text x="392" y="1044" class="secCn serif">原文精读</text>
+    <line x1="392" y1="1068" x2="1032" y2="1068" class="soft"/>
+
+    <!-- unit 1 no box -->
+    <text x="392" y="1120" class="unitLabel sans">UNIT 1</text>
+    <text x="392" y="1152" class="unitTitle serif">AI now drafts before reporters do</text>
+    <line x1="392" y1="1172" x2="1032" y2="1172" class="soft"/>
+    <line x1="826" y1="1200" x2="826" y2="1378" class="soft"/>
+
+    <text x="392" y="1216" class="hd sans">TEXT</text>
+    <text x="392" y="1250" class="body sans">The article opens with a familiar newsroom scene: an editor receives</text>
+    <text x="392" y="1278" class="body sans">a machine-assisted draft before a reporter has even finished interviews.</text>
+    <text x="392" y="1306" class="body sans">What looks like efficiency may quietly rearrange the order of judgement,</text>
+    <text x="392" y="1334" class="body sans">verification and publication.</text>
+
+    <text x="850" y="1216" class="hd sans">MARGINALIA</text>
+    <text x="850" y="1250" class="bodyXs sans">重点词：draft / verification</text>
+    <text x="850" y="1278" class="bodyXs sans">词注：before 不只是时间顺序，</text>
+    <text x="850" y="1302" class="bodyXs sans">还暗示流程优先级被改写。</text>
+    <text x="850" y="1334" class="bodyXs sans">边注：首段先写现象，再埋立场。</text>
+
+    <line x1="392" y1="1408" x2="1032" y2="1408" class="soft"/>
+    <text x="392" y="1440" class="hd sans">TRANSLATION</text>
+    <text x="392" y="1472" class="bodySm sans">记者采访尚未结束，编辑却先收到了 AI 辅助生成的初稿；看似只是提速，实则可能改变判断、核验与发布的秩序。</text>
+
+    <!-- unit 2 no box -->
+    <text x="392" y="1564" class="unitLabel sans">UNIT 2</text>
+    <text x="392" y="1596" class="unitTitle serif">Efficiency rises, but trust becomes the price</text>
+    <line x1="392" y1="1616" x2="1032" y2="1616" class="soft"/>
+    <line x1="826" y1="1644" x2="826" y2="1804" class="soft"/>
+
+    <text x="392" y="1660" class="hd sans">TEXT</text>
+    <text x="392" y="1694" class="body sans">Newsrooms welcome automation because it shortens routine work. Yet the</text>
+    <text x="392" y="1722" class="body sans">writer warns that faster production can come at the cost of public</text>
+    <text x="392" y="1750" class="body sans">confidence if no one clearly owns the final check.</text>
+
+    <text x="850" y="1660" class="hd sans">MARGINALIA</text>
+    <text x="850" y="1694" class="bodyXs sans">表达：come at the cost of</text>
+    <text x="850" y="1722" class="bodyXs sans">提醒：trust 在这里是公众信任，</text>
+    <text x="850" y="1746" class="bodyXs sans">不是“相信 AI”。</text>
+
+    <line x1="392" y1="1834" x2="1032" y2="1834" class="soft"/>
+    <text x="392" y="1866" class="hd sans">TRANSLATION</text>
+    <text x="392" y="1898" class="bodySm sans">自动化带来的是效率，但如果最终核验责任模糊，提速就可能以公众信任为代价。</text>
+
+    <!-- section 03 -->
+    <text x="312" y="2040" class="secNo serif">03</text>
+    <text x="392" y="2008" class="secEn sans">SYNTAX</text>
+    <text x="392" y="2044" class="secCn serif">长难句解析</text>
+    <line x1="392" y1="2068" x2="1032" y2="2068" class="soft"/>
+    <line x1="708" y1="2100" x2="708" y2="2260" class="soft"/>
+
+    <text x="392" y="2126" class="hd sans">SENTENCE 1</text>
+    <text x="392" y="2160" class="bodySm sans">What looks like efficiency may quietly rearrange the order of judgement,</text>
+    <text x="392" y="2186" class="bodySm sans">verification and publication.</text>
+    <text x="392" y="2220" class="bodyXs sans">拆解：what-clause 作主语；may rearrange 为主干。</text>
+
+    <text x="740" y="2126" class="hd sans">SENTENCE 2</text>
+    <text x="740" y="2160" class="bodySm sans">Faster production can come at the cost of public confidence</text>
+    <text x="740" y="2186" class="bodySm sans">if no one clearly owns the final check.</text>
+    <text x="740" y="2220" class="bodyXs sans">难点：cost of 译为“以……为代价”，不是“成本”。</text>
+
+    <!-- section 04 -->
+    <text x="312" y="2408" class="secNo serif">04</text>
+    <text x="392" y="2376" class="secEn sans">TRANSFER</text>
+    <text x="392" y="2412" class="secCn serif">表达迁移</text>
+    <line x1="392" y1="2436" x2="1032" y2="2436" class="soft"/>
+
+    <line x1="392" y1="2484" x2="1032" y2="2484" class="soft"/>
+    <text x="392" y="2474" class="body sans">come at the cost of</text>
+    <text x="694" y="2474" class="bodySm sans">以……为代价，适合写效率与风险的对照句</text>
+
+    <line x1="392" y1="2540" x2="1032" y2="2540" class="soft"/>
+    <text x="392" y="2530" class="body sans">serve as a gatekeeper</text>
+    <text x="694" y="2530" class="bodySm sans">充当把关者，适合 media / platform / school 场景</text>
+
+    <line x1="392" y1="2596" x2="1032" y2="2596" class="soft"/>
+    <text x="392" y="2586" class="body sans">not merely A, but B</text>
+    <text x="694" y="2586" class="bodySm sans">不只是 A，而是 B，适合做观点升级和精读总结</text>
+
+    <!-- section 05 -->
+    <text x="312" y="2770" class="secNo serif">05</text>
+    <text x="392" y="2738" class="secEn sans">PRACTICE</text>
+    <text x="392" y="2774" class="secCn serif">今日练习</text>
+    <line x1="392" y1="2798" x2="1032" y2="2798" class="soft"/>
+    <line x1="612" y1="2828" x2="612" y2="3000" class="soft"/>
+    <line x1="828" y1="2828" x2="828" y2="3000" class="soft"/>
+
+    <text x="392" y="2854" class="hd sans">READING CHOICE</text>
+    <text x="392" y="2890" class="bodyXs sans">1. 作者对 AI 的态度更接近哪项？</text>
+    <text x="392" y="2918" class="bodyXs sans">2. trust 在文中的准确含义是什么？</text>
+    <text x="392" y="2946" class="bodyXs sans">3. 谁应负责 final check？</text>
+
+    <text x="644" y="2854" class="hd sans">TRANSLATION</text>
+    <text x="644" y="2890" class="bodyXs sans">1. 英译中：Efficiency comes first,</text>
+    <text x="644" y="2918" class="bodyXs sans">but trust pays the price.</text>
+    <text x="644" y="2956" class="bodyXs sans">2. 中译英：更高效率不应以核验责任缺位为代价。</text>
+
+    <text x="860" y="2854" class="hd sans">REWRITE</text>
+    <text x="860" y="2890" class="bodyXs sans">用 not merely A, but B 改写观点句。</text>
+    <text x="860" y="2926" class="bodyXs sans">用 come at the cost of 造句，</text>
+    <text x="860" y="2952" class="bodyXs sans">场景限定为 media / school / platform。</text>
+
+    <!-- section 06 -->
+    <text x="312" y="3148" class="secNo serif">06</text>
+    <text x="392" y="3116" class="secEn sans">REVIEW &amp; ANSWERS</text>
+    <text x="392" y="3152" class="secCn serif">词汇复盘 · 练习答案</text>
+    <line x1="392" y1="3176" x2="1032" y2="3176" class="soft"/>
+    <line x1="708" y1="3208" x2="708" y2="3404" class="soft"/>
+
+    <text x="392" y="3238" class="hd sans">VOCAB REVIEW</text>
+    <text x="392" y="3274" class="bodySm sans">draft 初稿</text>
+    <text x="392" y="3302" class="bodySm sans">verification 核验</text>
+    <text x="392" y="3330" class="bodySm sans">confidence 公众信任</text>
+    <text x="392" y="3358" class="bodySm sans">gatekeeper 把关者</text>
+    <text x="392" y="3386" class="bodySm sans">accountability 责任归属</text>
+
+    <text x="740" y="3238" class="hd sans">ANSWERS &amp; CLOSING</text>
+    <line x1="740" y1="3262" x2="878" y2="3262" class="gold"/>
+    <text x="740" y="3300" class="bodySm sans">收束：AI 可以提速，但最终把关不能被自动化外包。</text>
+    <text x="740" y="3336" class="bodySm sans">选择题：1-B　2-B　3-A</text>
+    <text x="740" y="3364" class="bodySm sans">翻译题：注意 trust 指“公众信任”。</text>
+    <text x="740" y="3392" class="bodySm sans">仿写题：优先保留效率、风险、责任三者关系。</text>
+
+    <!-- footer -->
+    <line x1="312" y1="3646" x2="1088" y2="3646" class="rule"/>
+    <text x="312" y="3678" class="topSub sans">Preview · No boxes · Column rhythm · Marginalia-led editorial layout</text>
+  </g>
+</svg>

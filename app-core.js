@@ -2105,7 +2105,142 @@ function normalizeRedundantHtmlBreaksOutsideFences(value) {
   return output.join("\n");
 }
 
+let markdownRuntimeInstance = null;
+let markdownRoundtripInstance = null;
+let markdownSerializerInstance = null;
+
+function getMarkdownRuntimeFactory() {
+  if (typeof module !== "undefined" && module.exports) {
+    try {
+      return require("./app-markdown-runtime.js");
+    } catch (_error) {
+      return null;
+    }
+  }
+
+  if (
+    typeof globalThis !== "undefined"
+    && typeof globalThis.createLayoutForXhsMarkdownRuntime === "function"
+  ) {
+    return globalThis.createLayoutForXhsMarkdownRuntime;
+  }
+
+  return null;
+}
+
+function getMarkdownRuntime() {
+  if (markdownRuntimeInstance) {
+    return markdownRuntimeInstance;
+  }
+
+  const createMarkdownRuntime = getMarkdownRuntimeFactory();
+  if (!createMarkdownRuntime) {
+    return null;
+  }
+
+  markdownRuntimeInstance = createMarkdownRuntime({
+    getModeMetadata: () => MODE_METADATA,
+    getDefaultMode: () => DEFAULT_MODE,
+    sanitizeChoice,
+    sanitizeBlockToken,
+    sanitizeBlockControl,
+    escapeAttribute,
+  });
+  return markdownRuntimeInstance;
+}
+
+function getMarkdownRoundtripFactory() {
+  if (typeof module !== "undefined" && module.exports) {
+    try {
+      return require("./app-markdown-roundtrip.js");
+    } catch (_error) {
+      return null;
+    }
+  }
+
+  if (
+    typeof globalThis !== "undefined"
+    && typeof globalThis.createLayoutForXhsMarkdownRoundtrip === "function"
+  ) {
+    return globalThis.createLayoutForXhsMarkdownRoundtrip;
+  }
+
+  return null;
+}
+
+function getMarkdownRoundtrip() {
+  if (markdownRoundtripInstance) {
+    return markdownRoundtripInstance;
+  }
+
+  const createMarkdownRoundtrip = getMarkdownRoundtripFactory();
+  if (!createMarkdownRoundtrip) {
+    return null;
+  }
+
+  markdownRoundtripInstance = createMarkdownRoundtrip({
+    normalizeMarkdown,
+    isRangeInsideRoot,
+    serializeBlockNode,
+  });
+  return markdownRoundtripInstance;
+}
+
+function getMarkdownSerializerFactory() {
+  if (typeof module !== "undefined" && module.exports) {
+    try {
+      return require("./app-markdown-serializer.js");
+    } catch (_error) {
+      return null;
+    }
+  }
+
+  if (
+    typeof globalThis !== "undefined"
+    && typeof globalThis.createLayoutForXhsMarkdownSerializer === "function"
+  ) {
+    return globalThis.createLayoutForXhsMarkdownSerializer;
+  }
+
+  return null;
+}
+
+function getMarkdownSerializer() {
+  if (markdownSerializerInstance) {
+    return markdownSerializerInstance;
+  }
+
+  const createMarkdownSerializer = getMarkdownSerializerFactory();
+  if (!createMarkdownSerializer) {
+    return null;
+  }
+
+  markdownSerializerInstance = createMarkdownSerializer({
+    answerBlockType: ANSWER_BLOCK_TYPE,
+    blockTextStyleToken: BLOCK_TEXT_STYLE_TOKEN,
+    blockControlToken: BLOCK_CONTROL_TOKEN,
+    inlineTextStyleToken: INLINE_TEXT_STYLE_TOKEN,
+    getBlockTextStyleFromElement,
+    getInlineTextStyleFromElement,
+    hasBlockTextStyle,
+    normalizeMarkdown,
+    normalizeRedundantHtmlBreaks,
+    normalizeBlankLengthToken,
+    safeUrl,
+    sanitizeBlockControl,
+    serializeBlockNode,
+    serializeTextStyleMap,
+    tableSkipToken: TABLE_SKIP_TOKEN,
+  });
+  return markdownSerializerInstance;
+}
+
 function normalizeMarkdown(markdown) {
+  const runtime = getMarkdownRuntime();
+  if (runtime && typeof runtime.normalizeMarkdown === "function") {
+    return runtime.normalizeMarkdown(markdown);
+  }
+
   return String(markdown || "").replace(/\r\n?/g, "\n").trimEnd();
 }
 
@@ -4839,6 +4974,11 @@ function shouldBreakListContinuation(lines, index, baseIndent) {
 }
 
 function createMarkdownRenderContext(options = {}) {
+  const runtime = getMarkdownRuntime();
+  if (runtime && typeof runtime.createMarkdownRenderContext === "function") {
+    return runtime.createMarkdownRenderContext(options);
+  }
+
   const sourceMode = sanitizeChoice(options.sourceMode ?? options.mode, MODE_METADATA, DEFAULT_MODE);
   return {
     tableSignatureCounts: options.tableSignatureCounts || Object.create(null),
@@ -4852,6 +4992,11 @@ function createMarkdownRenderContext(options = {}) {
 }
 
 function normalizeMarkdownRenderContext(context = {}) {
+  const runtime = getMarkdownRuntime();
+  if (runtime && typeof runtime.normalizeMarkdownRenderContext === "function") {
+    return runtime.normalizeMarkdownRenderContext(context);
+  }
+
   if (!context || typeof context !== "object") {
     return createMarkdownRenderContext();
   }
@@ -4881,6 +5026,11 @@ function normalizeMarkdownRenderContext(context = {}) {
 }
 
 function createChildRenderContext(context, lineOffset) {
+  const runtime = getMarkdownRuntime();
+  if (runtime && typeof runtime.createChildRenderContext === "function") {
+    return runtime.createChildRenderContext(context, lineOffset);
+  }
+
   const parent = normalizeMarkdownRenderContext(context);
   return {
     tableSignatureCounts: parent.tableSignatureCounts,
@@ -4891,6 +5041,11 @@ function createChildRenderContext(context, lineOffset) {
 }
 
 function getUniqueMarkdownBlockId(context, preferredId) {
+  const runtime = getMarkdownRuntime();
+  if (runtime && typeof runtime.getUniqueMarkdownBlockId === "function") {
+    return runtime.getUniqueMarkdownBlockId(context, preferredId);
+  }
+
   const tracker = normalizeMarkdownRenderContext(context).blockTracker;
   const base = sanitizeBlockToken(preferredId, `md-block-${String(tracker.count).padStart(3, "0")}`);
   const usedCount = tracker.ids[base] || 0;
@@ -4899,6 +5054,11 @@ function getUniqueMarkdownBlockId(context, preferredId) {
 }
 
 function buildMarkdownBlockTrackingAttributes(context, startIndex, nextIndex, options = {}) {
+  const runtime = getMarkdownRuntime();
+  if (runtime && typeof runtime.buildMarkdownBlockTrackingAttributes === "function") {
+    return runtime.buildMarkdownBlockTrackingAttributes(context, startIndex, nextIndex, options);
+  }
+
   const renderContext = normalizeMarkdownRenderContext(context);
   const control = sanitizeBlockControl(options.control);
   renderContext.blockTracker.count += 1;
@@ -4936,6 +5096,11 @@ function buildMarkdownBlockTrackingAttributes(context, startIndex, nextIndex, op
 }
 
 function injectMarkdownBlockTrackingAttributes(html, attrs) {
+  const runtime = getMarkdownRuntime();
+  if (runtime && typeof runtime.injectMarkdownBlockTrackingAttributes === "function") {
+    return runtime.injectMarkdownBlockTrackingAttributes(html, attrs);
+  }
+
   if (!attrs) {
     return html;
   }
@@ -13020,6 +13185,11 @@ function renderMarkdown(markdown, options = {}) {
 }
 
 function escapeMarkdownPlainText(value) {
+  const serializer = getMarkdownSerializer();
+  if (serializer && typeof serializer.escapeMarkdownPlainText === "function") {
+    return serializer.escapeMarkdownPlainText(value);
+  }
+
   return String(value || "")
     .replace(/\u200B/g, "")
     .replace(/\u00a0/g, " ")
@@ -13029,6 +13199,11 @@ function escapeMarkdownPlainText(value) {
 }
 
 function serializeInlineMarkdownNode(node) {
+  const serializer = getMarkdownSerializer();
+  if (serializer && typeof serializer.serializeInlineMarkdownNode === "function") {
+    return serializer.serializeInlineMarkdownNode(node);
+  }
+
   if (!node) {
     return "";
   }
@@ -13150,6 +13325,11 @@ function serializeInlineMarkdownNode(node) {
 }
 
 function serializeInlineMarkdownChildren(element) {
+  const serializer = getMarkdownSerializer();
+  if (serializer && typeof serializer.serializeInlineMarkdownChildren === "function") {
+    return serializer.serializeInlineMarkdownChildren(element);
+  }
+
   if (!element) {
     return "";
   }
@@ -13162,6 +13342,11 @@ function serializeInlineMarkdownChildren(element) {
 }
 
 function indentMarkdownBlock(markdown, indent) {
+  const serializer = getMarkdownSerializer();
+  if (serializer && typeof serializer.indentMarkdownBlock === "function") {
+    return serializer.indentMarkdownBlock(markdown, indent);
+  }
+
   const text = String(markdown || "").replace(/\s+$/g, "");
 
   if (!text || !indent) {
@@ -13176,6 +13361,11 @@ function indentMarkdownBlock(markdown, indent) {
 }
 
 function getBlockControlFromElement(element) {
+  const serializer = getMarkdownSerializer();
+  if (serializer && typeof serializer.getBlockControlFromElement === "function") {
+    return serializer.getBlockControlFromElement(element);
+  }
+
   if (!element || !element.dataset) {
     return sanitizeBlockControl({});
   }
@@ -13188,6 +13378,11 @@ function getBlockControlFromElement(element) {
 }
 
 function serializeBlockControlPrefix(element) {
+  const serializer = getMarkdownSerializer();
+  if (serializer && typeof serializer.serializeBlockControlPrefix === "function") {
+    return serializer.serializeBlockControlPrefix(element);
+  }
+
   const control = getBlockControlFromElement(element);
   const parts = [];
 
@@ -13207,6 +13402,11 @@ function serializeBlockControlPrefix(element) {
 }
 
 function serializeMarkdownBlockWithControl(markdown, element, indent = 0) {
+  const serializer = getMarkdownSerializer();
+  if (serializer && typeof serializer.serializeMarkdownBlockWithControl === "function") {
+    return serializer.serializeMarkdownBlockWithControl(markdown, element, indent);
+  }
+
   const body = String(markdown || "").replace(/\s+$/g, "");
   const controlPrefix = serializeBlockControlPrefix(element);
   const controlled = controlPrefix ? `${controlPrefix}${body ? `\n${body}` : ""}` : body;
@@ -13224,6 +13424,11 @@ function isStructuralMarkdownLeadLine(line) {
 }
 
 function serializeAnswerBlockRowMarkdown(label, bodyMarkdown) {
+  const serializer = getMarkdownSerializer();
+  if (serializer && typeof serializer.serializeAnswerBlockRowMarkdown === "function") {
+    return serializer.serializeAnswerBlockRowMarkdown(label, bodyMarkdown);
+  }
+
   const normalizedLabel = String(label || "").trim() || "解析";
   const lines = String(bodyMarkdown || "").replace(/\r\n?/g, "\n").split("\n");
   const firstContentIndex = lines.findIndex((line) => line.trim());
@@ -13242,6 +13447,11 @@ function serializeAnswerBlockRowMarkdown(label, bodyMarkdown) {
 }
 
 function serializeAnswerBlockMarkdown(element, indent = 0) {
+  const serializer = getMarkdownSerializer();
+  if (serializer && typeof serializer.serializeAnswerBlockMarkdown === "function") {
+    return serializer.serializeAnswerBlockMarkdown(element, indent);
+  }
+
   const title = serializeInlineMarkdownChildren(element.querySelector(":scope > .answer-analysis-block-title")).trim();
   const lines = [`:::${ANSWER_BLOCK_TYPE}${title ? ` ${title}` : ""}`];
   const directRows = Array.from(element.querySelectorAll(":scope > .question-answer-box-row, :scope > .answer-analysis-block-body > .question-answer-box-row"));
@@ -13276,6 +13486,11 @@ function serializeAnswerBlockMarkdown(element, indent = 0) {
 }
 
 function serializeTableCellMarkdown(cell) {
+  const serializer = getMarkdownSerializer();
+  if (serializer && typeof serializer.serializeTableCellMarkdown === "function") {
+    return serializer.serializeTableCellMarkdown(cell);
+  }
+
   return serializeInlineMarkdownChildren(cell)
     .split(/<br>/i)
     .map((segment) => segment.replace(/\s+/g, " ").trim())
@@ -13284,6 +13499,11 @@ function serializeTableCellMarkdown(cell) {
 }
 
 function serializeMindmapItemLines(item, indent = 0) {
+  const serializer = getMarkdownSerializer();
+  if (serializer && typeof serializer.serializeMindmapItemLines === "function") {
+    return serializer.serializeMindmapItemLines(item, indent);
+  }
+
   if (!item || item.tagName !== "LI") {
     return [];
   }
@@ -13305,6 +13525,11 @@ function serializeMindmapItemLines(item, indent = 0) {
 }
 
 function serializeMindmapLines(list, indent = 0) {
+  const serializer = getMarkdownSerializer();
+  if (serializer && typeof serializer.serializeMindmapLines === "function") {
+    return serializer.serializeMindmapLines(list, indent);
+  }
+
   if (!list) {
     return [];
   }
@@ -13313,6 +13538,11 @@ function serializeMindmapLines(list, indent = 0) {
 }
 
 function serializeMindmapCardLines(element) {
+  const serializer = getMarkdownSerializer();
+  if (serializer && typeof serializer.serializeMindmapCardLines === "function") {
+    return serializer.serializeMindmapCardLines(element);
+  }
+
   const sideItems = Array.from(element.querySelectorAll(":scope .mindmap-side > .mindmap-list > li"));
 
   if (sideItems.length) {
@@ -13368,6 +13598,11 @@ function getWpsMindmapTopLevelItems(card) {
 }
 
 function serializeWpsMindmapItemLines(item, indent = 0) {
+  const serializer = getMarkdownSerializer();
+  if (serializer && typeof serializer.serializeWpsMindmapItemLines === "function") {
+    return serializer.serializeWpsMindmapItemLines(item, indent);
+  }
+
   if (!item || item.tagName !== "LI") {
     return [];
   }
@@ -13389,6 +13624,11 @@ function serializeWpsMindmapItemLines(item, indent = 0) {
 }
 
 function buildWpsMindmapMarkdownFromCard(card, fallbackTitle = "") {
+  const serializer = getMarkdownSerializer();
+  if (serializer && typeof serializer.buildWpsMindmapMarkdownFromCard === "function") {
+    return serializer.buildWpsMindmapMarkdownFromCard(card, fallbackTitle);
+  }
+
   if (!card) {
     return "";
   }
@@ -13432,6 +13672,11 @@ function buildWpsMindmapMarkdownFromPreview(root, fallbackTitle = "") {
 }
 
 function serializeListMarkdown(list, indent = 0) {
+  const serializer = getMarkdownSerializer();
+  if (serializer && typeof serializer.serializeListMarkdown === "function") {
+    return serializer.serializeListMarkdown(list, indent);
+  }
+
   const ordered = list.tagName === "OL" || list.dataset.mdListKind === "ordered";
   const lines = [];
 
@@ -13495,6 +13740,11 @@ function serializeListMarkdown(list, indent = 0) {
 }
 
 function serializeTableMarkdown(table, indent = 0) {
+  const serializer = getMarkdownSerializer();
+  if (serializer && typeof serializer.serializeTableMarkdown === "function") {
+    return serializer.serializeTableMarkdown(table, indent);
+  }
+
   const headerRow = table.querySelector("thead tr") || table.querySelector("tr");
 
   if (!headerRow) {
@@ -13963,6 +14213,11 @@ function cloneWithMergedPaginatedFragmentsForSerialization(root) {
 }
 
 function serializeBlockContainer(container, indent = 0) {
+  const serializer = getMarkdownSerializer();
+  if (serializer && typeof serializer.serializeBlockContainer === "function") {
+    return serializer.serializeBlockContainer(container, indent);
+  }
+
   if (!container) {
     return [];
   }
@@ -14168,11 +14423,21 @@ function serializeEditableArticleToMarkdown(root) {
 }
 
 function getSourcePatchLineNumber(value) {
+  const roundtrip = getMarkdownRoundtrip();
+  if (roundtrip && typeof roundtrip.getSourcePatchLineNumber === "function") {
+    return roundtrip.getSourcePatchLineNumber(value);
+  }
+
   const number = Number.parseInt(String(value || ""), 10);
   return Number.isFinite(number) && number > 0 ? number : 0;
 }
 
 function isUnsafePreviewSourcePatchBlock(block) {
+  const roundtrip = getMarkdownRoundtrip();
+  if (roundtrip && typeof roundtrip.isUnsafePreviewSourcePatchBlock === "function") {
+    return roundtrip.isUnsafePreviewSourcePatchBlock(block);
+  }
+
   if (!block || block.nodeType !== Node.ELEMENT_NODE || !block.dataset) {
     return true;
   }
@@ -14187,6 +14452,11 @@ function isUnsafePreviewSourcePatchBlock(block) {
 }
 
 function getPreviewSourcePatchBlock(target) {
+  const roundtrip = getMarkdownRoundtrip();
+  if (roundtrip && typeof roundtrip.getPreviewSourcePatchBlock === "function") {
+    return roundtrip.getPreviewSourcePatchBlock(target);
+  }
+
   const base = target && target.nodeType === Node.ELEMENT_NODE ? target : target?.parentElement;
   const block = base?.closest?.("[data-md-block-id][data-md-source-start][data-md-source-end]");
 
@@ -14198,6 +14468,11 @@ function getPreviewSourcePatchBlock(target) {
 }
 
 function collectPreviewSourcePatchBlocksFromRange(root, range, fallbackHost = null) {
+  const roundtrip = getMarkdownRoundtrip();
+  if (roundtrip && typeof roundtrip.collectPreviewSourcePatchBlocksFromRange === "function") {
+    return roundtrip.collectPreviewSourcePatchBlocksFromRange(root, range, fallbackHost);
+  }
+
   const blocks = [];
   const seen = new Set();
 
@@ -14235,6 +14510,11 @@ function collectPreviewSourcePatchBlocksFromRange(root, range, fallbackHost = nu
 }
 
 function serializeSourcePatchBlock(block) {
+  const roundtrip = getMarkdownRoundtrip();
+  if (roundtrip && typeof roundtrip.serializeSourcePatchBlock === "function") {
+    return roundtrip.serializeSourcePatchBlock(block);
+  }
+
   const serialized = serializeBlockNode(block.cloneNode(true), 0);
   const markdown = Array.isArray(serialized)
     ? serialized.filter(Boolean).join("\n\n")
@@ -14244,6 +14524,11 @@ function serializeSourcePatchBlock(block) {
 }
 
 function applyPreviewSourcePatchesToMarkdown(markdown, blocks) {
+  const roundtrip = getMarkdownRoundtrip();
+  if (roundtrip && typeof roundtrip.applyPreviewSourcePatchesToMarkdown === "function") {
+    return roundtrip.applyPreviewSourcePatchesToMarkdown(markdown, blocks);
+  }
+
   const source = String(markdown || "").replace(/\r\n?/g, "\n");
   const lines = source.split("\n");
   const seen = new Set();
@@ -15252,9 +15537,12 @@ function isRangeInsideRoot(root, range) {
     return false;
   }
 
+  const elementNodeType = typeof Node !== "undefined" && Number.isInteger(Node.ELEMENT_NODE)
+    ? Node.ELEMENT_NODE
+    : 1;
   const common = range.commonAncestorContainer;
-  const element = common && common.nodeType === Node.ELEMENT_NODE ? common : common && common.parentElement;
-  return Boolean(element && root.contains(element));
+  const element = common && common.nodeType === elementNodeType ? common : common && common.parentElement;
+  return Boolean(element && typeof root.contains === "function" && root.contains(element));
 }
 
 function restoreSelectionRange(range) {
@@ -21670,12 +21958,19 @@ function setupWorkspaceViewTabs() {
 
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
+    applyPreviewSourcePatchesToMarkdown,
     applyBrushToTextarea,
+    buildExportDocumentHtml,
+    buildExportDocumentHtmlFromPreview,
     buildExportHtml,
     buildMindmapTree,
+    collectPreviewSourcePatchBlocksFromRange,
     enhanceRenderedArticle,
     extractTitle,
     formatLineHeight,
+    getPreviewSourcePatchBlock,
+    getSourcePatchLineNumber,
+    normalizeMarkdown,
     parseInlines,
     renderMarkdown,
   };

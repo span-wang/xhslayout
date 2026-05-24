@@ -1,0 +1,269 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="4300" viewBox="0 0 1600 4300">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#efebe3"/>
+      <stop offset="100%" stop-color="#e5dfd5"/>
+    </linearGradient>
+    <linearGradient id="heroGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f7f0e4"/>
+      <stop offset="45%" stop-color="#faf7f1"/>
+      <stop offset="100%" stop-color="#eef4f8"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#9c7742"/>
+      <stop offset="100%" stop-color="#c6a06e"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="24" stdDeviation="24" flood-color="#6e6558" flood-opacity="0.18"/>
+    </filter>
+    <style><![CDATA[
+      .ui { font-family: 'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', Arial, sans-serif; }
+      .top-title { font-size: 34px; font-weight: 800; fill: #18212a; }
+      .top-sub { font-size: 16px; fill: #625d56; }
+      .page-title { font-size: 60px; font-weight: 800; fill: #18212a; }
+      .page-sub { font-size: 28px; font-weight: 600; fill: #35536d; }
+      .eyebrow { font-size: 18px; font-weight: 800; letter-spacing: 3px; fill: #1f4f78; }
+      .chip-txt { font-size: 18px; font-weight: 700; fill: #ffffff; }
+      .chip-dark { font-size: 18px; font-weight: 700; fill: #27455f; }
+      .card-kicker { font-size: 16px; font-weight: 800; letter-spacing: 1px; fill: #1f4f78; }
+      .card-title { font-size: 22px; font-weight: 800; fill: #18212a; }
+      .card-copy { font-size: 18px; fill: #3a4046; }
+      .legend { font-size: 16px; font-weight: 700; fill: #41474d; }
+      .board-no { font-size: 16px; font-weight: 800; letter-spacing: 2px; fill: #6d7984; }
+      .board-title { font-size: 32px; font-weight: 800; fill: #18212a; }
+      .board-sub { font-size: 18px; fill: #66717b; }
+      .mini-title { font-size: 20px; font-weight: 800; fill: #18212a; }
+      .copy { font-size: 18px; fill: #3c4349; }
+      .copy-sm { font-size: 16px; fill: #56606a; }
+      .copy-xs { font-size: 15px; fill: #67707a; }
+      .quote { font-size: 18px; font-style: italic; fill: #22384d; }
+      .white { fill: #ffffff; }
+      .muted { fill: #6a737c; }
+      .blue { fill: #1f4f78; }
+      .red { fill: #9e4832; }
+      .green { fill: #546c5b; }
+      .gold { fill: #9c7742; }
+      .smallcaps { letter-spacing: 1.8px; text-transform: uppercase; }
+      .noteLabel { font-size: 15px; font-weight: 800; fill: #1f4f78; }
+      .footer-note { font-size: 18px; fill: #46505a; }
+      .stroke-soft { stroke: rgba(26,34,43,.10); }
+    ]]></style>
+  </defs>
+
+  <rect width="1600" height="4300" fill="url(#bg)"/>
+  <g class="ui">
+    <text x="120" y="84" class="top-title">外刊精读模式 · 优化后最终预览图</text>
+    <text x="120" y="118" class="top-sub">方向：保留当前 Hero / Board / Source Unit 骨架，强化刊头层级、精读三段式和练习收束感。</text>
+
+    <rect x="110" y="160" width="980" height="4010" rx="42" fill="#fcfbf8" filter="url(#shadow)"/>
+    <rect x="110" y="160" width="980" height="4010" rx="42" fill="none" stroke="#d7d0c5"/>
+
+    <!-- HERO -->
+    <rect x="160" y="220" width="880" height="430" rx="28" fill="url(#heroGrad)" stroke="#d9d8d4"/>
+    <text x="196" y="274" class="eyebrow">DAILY FOREIGN PRESS</text>
+    <rect x="760" y="242" width="88" height="34" rx="17" fill="#1f4f78"/>
+    <text x="786" y="264" class="chip-txt">8 min</text>
+    <rect x="860" y="242" width="78" height="34" rx="17" fill="#546c5b"/>
+    <text x="884" y="264" class="chip-txt">B2</text>
+    <rect x="948" y="242" width="68" height="34" rx="17" fill="#9c7742"/>
+    <text x="966" y="264" class="chip-txt">05.24</text>
+
+    <text x="196" y="352" class="page-title">AI 会重塑新闻编辑室吗？</text>
+    <text x="196" y="396" class="page-sub">How AI is reshaping the newsroom</text>
+
+    <rect x="196" y="442" width="194" height="124" rx="18" fill="#ffffff" fill-opacity="0.82" stroke="#dde3e8"/>
+    <text x="218" y="474" class="card-kicker">来源 SOURCE</text>
+    <text x="218" y="514" class="card-title">The Economist</text>
+    <text x="218" y="546" class="card-copy">记者流程 / 编辑职责 / 信任成本</text>
+
+    <rect x="410" y="442" width="194" height="124" rx="18" fill="#ffffff" fill-opacity="0.82" stroke="#dde3e8"/>
+    <text x="432" y="474" class="card-kicker">核心议题 TOPIC</text>
+    <text x="432" y="514" class="card-title">效率 vs. 信任</text>
+    <text x="432" y="546" class="card-copy">AI 提效，但核验责任更重</text>
+
+    <rect x="624" y="442" width="194" height="124" rx="18" fill="#ffffff" fill-opacity="0.82" stroke="#dde3e8"/>
+    <text x="646" y="474" class="card-kicker">阅读任务 FOCUS</text>
+    <text x="646" y="514" class="card-title">抓作者态度</text>
+    <text x="646" y="546" class="card-copy">定位 3 组表达 + 2 个风险点</text>
+
+    <rect x="838" y="442" width="178" height="124" rx="18" fill="#ffffff" fill-opacity="0.82" stroke="#dde3e8"/>
+    <text x="860" y="474" class="card-kicker">完成收束</text>
+    <text x="860" y="514" class="card-title">会判断，会迁移</text>
+    <text x="860" y="546" class="card-copy">最后能做题，也能复述</text>
+
+    <rect x="196" y="590" width="132" height="30" rx="15" fill="#f4ead7"/>
+    <text x="220" y="610" class="legend">金色＝收束结论</text>
+    <rect x="342" y="590" width="134" height="30" rx="15" fill="#f5dfdb"/>
+    <text x="366" y="610" class="legend">红色＝高频表达</text>
+    <rect x="490" y="590" width="132" height="30" rx="15" fill="#ddeaf4"/>
+    <text x="514" y="610" class="legend">蓝色＝主题术语</text>
+    <rect x="636" y="590" width="170" height="30" rx="15" fill="#eef0e8"/>
+    <text x="660" y="610" class="legend">下划提醒＝易错点</text>
+
+    <!-- BOARD 01 -->
+    <line x1="188" y1="710" x2="188" y2="960" stroke="#c8d1d9" stroke-width="3"/>
+    <text x="210" y="728" class="board-no">01 BACKGROUND</text>
+    <text x="210" y="768" class="board-title">背景速览</text>
+    <text x="210" y="802" class="board-sub">先把议题、立场和阅读抓手说清楚，让首屏就进入“今天的任务”。</text>
+
+    <rect x="210" y="832" width="250" height="108" rx="20" fill="#ffffff" stroke="#dfe5ea"/>
+    <text x="232" y="866" class="mini-title">为什么值得读</text>
+    <text x="232" y="900" class="copy">AI 进入 newsroom，讨论的不只是效率，</text>
+    <text x="232" y="926" class="copy">更是<tspan class="blue">编辑权威</tspan>与<tspan class="red">核验责任</tspan>。</text>
+
+    <rect x="482" y="832" width="250" height="108" rx="20" fill="#ffffff" stroke="#dfe5ea"/>
+    <text x="504" y="866" class="mini-title">先抓作者态度</text>
+    <text x="504" y="900" class="copy">作者不是反 AI，而是强调 human</text>
+    <text x="504" y="926" class="copy"><tspan class="blue">gatekeeper</tspan> 不能退出流程。</text>
+
+    <rect x="754" y="832" width="250" height="108" rx="20" fill="#ffffff" stroke="#dfe5ea"/>
+    <text x="776" y="866" class="mini-title">阅读抓手</text>
+    <text x="776" y="900" class="copy">看效率、看风险、看谁对最终发布</text>
+    <text x="776" y="926" class="copy">承担最后责任。</text>
+
+    <!-- BOARD 02 -->
+    <line x1="188" y1="1010" x2="188" y2="2240" stroke="#b9c7d3" stroke-width="3"/>
+    <text x="210" y="1028" class="board-no">02 SOURCE READING</text>
+    <text x="210" y="1068" class="board-title">原文区</text>
+    <text x="210" y="1102" class="board-sub">核心改造点：单元标题更明确，原文主区更稳定，右侧边注更像“轻批注”，译文统一收在底部。</text>
+
+    <!-- Source unit 1 -->
+    <rect x="210" y="1134" width="794" height="510" rx="24" fill="#ffffff" stroke="#d8dee5"/>
+    <text x="238" y="1174" class="mini-title">Unit 1 ｜ AI now drafts before reporters do</text>
+    <line x1="236" y1="1192" x2="978" y2="1192" stroke="#dfe4e8"/>
+
+    <rect x="236" y="1218" width="462" height="240" rx="18" fill="#fbfaf7" stroke="#e5e2dc"/>
+    <text x="258" y="1254" class="noteLabel">原文主区</text>
+    <text x="258" y="1292" class="copy">The article opens with a familiar scene: an editor receives</text>
+    <text x="258" y="1320" class="copy">a draft built by <tspan class="blue">AI tools</tspan> before a reporter</text>
+    <text x="258" y="1348" class="copy">finishes interviews. What looks like speed may also shift</text>
+    <text x="258" y="1376" class="copy">the order of judgement, verification and publication.</text>
+    <text x="258" y="1420" class="quote">“Efficiency comes first, but trust pays the price.”</text>
+
+    <rect x="720" y="1218" width="258" height="240" rx="18" fill="#f3f7fa" stroke="#d7e0e7"/>
+    <text x="742" y="1254" class="noteLabel">边注侧栏</text>
+    <text x="742" y="1290" class="copy-sm"><tspan class="blue">重点词</tspan> draft / verification</text>
+    <text x="742" y="1320" class="copy-sm"><tspan class="blue">词注</tspan> before 不止时间先后，</text>
+    <text x="742" y="1344" class="copy-sm">还暗示流程优先级变化</text>
+    <text x="742" y="1380" class="copy-sm"><tspan class="blue">边注</tspan> 先给现象，再抛问题，</text>
+    <text x="742" y="1404" class="copy-sm">为后文的立场判断做铺垫</text>
+
+    <rect x="236" y="1480" width="742" height="126" rx="18" fill="#f6fbff" stroke="#dbe7ef"/>
+    <text x="258" y="1516" class="noteLabel">翻译区</text>
+    <text x="258" y="1552" class="copy">译文：文章开头描述了一个越来越常见的场景：记者采访尚未结束，编辑却已经先收到了</text>
+    <text x="258" y="1580" class="copy">由 AI 工具生成的初稿。看似只是提速，实则可能改变判断、核验与发布的先后秩序。</text>
+
+    <!-- Source unit 2 -->
+    <rect x="210" y="1670" width="794" height="470" rx="24" fill="#ffffff" stroke="#d8dee5"/>
+    <text x="238" y="1710" class="mini-title">Unit 2 ｜ Efficiency rises, but trust becomes the price</text>
+    <line x1="236" y1="1728" x2="978" y2="1728" stroke="#dfe4e8"/>
+
+    <rect x="236" y="1754" width="462" height="198" rx="18" fill="#fbfaf7" stroke="#e5e2dc"/>
+    <text x="258" y="1790" class="noteLabel">原文主区</text>
+    <text x="258" y="1828" class="copy">Newsrooms welcome automation because it shortens routine</text>
+    <text x="258" y="1856" class="copy">work. Yet the article warns that faster production can</text>
+    <text x="258" y="1884" class="copy"><tspan class="red">come at the cost of</tspan> public confidence if no one</text>
+    <text x="258" y="1912" class="copy">clearly owns the final check.</text>
+
+    <rect x="720" y="1754" width="258" height="198" rx="18" fill="#f3f7fa" stroke="#d7e0e7"/>
+    <text x="742" y="1790" class="noteLabel">边注侧栏</text>
+    <text x="742" y="1826" class="copy-sm"><tspan class="blue">重点词</tspan> automation / confidence</text>
+    <text x="742" y="1856" class="copy-sm"><tspan class="blue">表达</tspan> come at the cost of</text>
+    <text x="742" y="1886" class="copy-sm"><tspan class="blue">提醒</tspan> 不要把 trust 误写成</text>
+    <text x="742" y="1910" class="copy-sm">“相信 AI”，这里是公众信任</text>
+
+    <rect x="236" y="1974" width="742" height="124" rx="18" fill="#f6fbff" stroke="#dbe7ef"/>
+    <text x="258" y="2010" class="noteLabel">翻译区</text>
+    <text x="258" y="2046" class="copy">译文：新闻编辑室欢迎自动化，因为它能缩短机械流程；但文章提醒，如果没有人明确负责最</text>
+    <text x="258" y="2074" class="copy">终核验，更高的生产效率也可能以公众信任为代价。</text>
+
+    <!-- BOARD 03 -->
+    <line x1="188" y1="2310" x2="188" y2="2660" stroke="#c7b288" stroke-width="3"/>
+    <text x="210" y="2328" class="board-no">03 SYNTAX</text>
+    <text x="210" y="2368" class="board-title">长难句解析</text>
+    <text x="210" y="2402" class="board-sub">这里不再像普通段落，而是直接做成“原句 / 拆解 / 句法 / 翻译”双卡，更像精读讲义。</text>
+
+    <rect x="210" y="2432" width="378" height="190" rx="20" fill="#fffaf1" stroke="#eadbc0"/>
+    <text x="232" y="2468" class="mini-title">句 1</text>
+    <text x="232" y="2500" class="copy-sm">原句：What looks like speed may also shift the order</text>
+    <text x="232" y="2524" class="copy-sm">of judgement, verification and publication.</text>
+    <text x="232" y="2560" class="copy-sm"><tspan class="gold">拆解</tspan> what-clause 作主语；may shift 作谓语</text>
+    <text x="232" y="2586" class="copy-sm"><tspan class="gold">翻译</tspan> 看似只是提速，实则改变流程秩序</text>
+
+    <rect x="616" y="2432" width="388" height="190" rx="20" fill="#fffaf1" stroke="#eadbc0"/>
+    <text x="638" y="2468" class="mini-title">句 2</text>
+    <text x="638" y="2500" class="copy-sm">原句：Faster production can come at the cost of</text>
+    <text x="638" y="2524" class="copy-sm">public confidence if no one owns the final check.</text>
+    <text x="638" y="2560" class="copy-sm"><tspan class="gold">句法</tspan> 条件状语从句 if ...；主干 can come at</text>
+    <text x="638" y="2586" class="copy-sm"><tspan class="gold">难点</tspan> cost of 不是“成本是”，而是“以…为代价”</text>
+
+    <!-- BOARD 04 -->
+    <line x1="188" y1="2720" x2="188" y2="3050" stroke="#b8c7bb" stroke-width="3"/>
+    <text x="210" y="2738" class="board-no">04 TRANSFER</text>
+    <text x="210" y="2778" class="board-title">表达迁移</text>
+    <text x="210" y="2812" class="board-sub">迁移区改成短卡条，便于收藏与二次复习。</text>
+
+    <rect x="210" y="2844" width="794" height="66" rx="18" fill="#f8fbf9" stroke="#d9e2dc"/>
+    <text x="236" y="2886" class="copy"><tspan class="green">not merely A but B</tspan> ｜ 不只是 A，而是 B ｜ 适合写观点升级</text>
+
+    <rect x="210" y="2926" width="794" height="66" rx="18" fill="#f8fbf9" stroke="#d9e2dc"/>
+    <text x="236" y="2968" class="copy"><tspan class="green">come at the cost of</tspan> ｜ 以……为代价 ｜ 常用于讨论效率与风险</text>
+
+    <rect x="210" y="3008" width="794" height="66" rx="18" fill="#f8fbf9" stroke="#d9e2dc"/>
+    <text x="236" y="3050" class="copy"><tspan class="green">serve as a gatekeeper</tspan> ｜ 充当把关者 ｜ 可迁移到媒体/教育/平台场景</text>
+
+    <!-- BOARD 05 -->
+    <line x1="188" y1="3126" x2="188" y2="3592" stroke="#d2b0a9" stroke-width="3"/>
+    <text x="210" y="3144" class="board-no">05 PRACTICE</text>
+    <text x="210" y="3184" class="board-title">今日练习</text>
+    <text x="210" y="3218" class="board-sub">练习区不再像普通列表，而是明确分成阅读选择、翻译、仿写三种任务卡。</text>
+
+    <rect x="210" y="3248" width="252" height="262" rx="20" fill="#fff8f7" stroke="#ead8d6"/>
+    <text x="234" y="3284" class="mini-title">阅读选择 3 题</text>
+    <text x="234" y="3320" class="copy-sm">1. 作者对 AI 的态度最接近哪项？</text>
+    <text x="234" y="3348" class="copy-sm">A. 完全反对  B. 谨慎接纳</text>
+    <text x="234" y="3376" class="copy-sm">2. trust 在文中更接近：</text>
+    <text x="234" y="3404" class="copy-sm">A. 技术能力  B. 公众信任</text>
+    <text x="234" y="3432" class="copy-sm">3. gatekeeper 指谁？</text>
+    <text x="234" y="3460" class="copy-sm">A. 最终把关者  B. 普通读者</text>
+
+    <rect x="481" y="3248" width="252" height="262" rx="20" fill="#fff8f7" stroke="#ead8d6"/>
+    <text x="505" y="3284" class="mini-title">翻译 2 题</text>
+    <text x="505" y="3320" class="copy-sm">1. 英译中：Efficiency comes first,</text>
+    <text x="505" y="3348" class="copy-sm">but trust pays the price.</text>
+    <text x="505" y="3388" class="copy-sm">2. 中译英：更高的效率不应以核验</text>
+    <text x="505" y="3416" class="copy-sm">责任的缺位为代价。</text>
+
+    <rect x="752" y="3248" width="252" height="262" rx="20" fill="#fff8f7" stroke="#ead8d6"/>
+    <text x="776" y="3284" class="mini-title">仿写 1–2 题</text>
+    <text x="776" y="3320" class="copy-sm">1. 用 not merely A but B 改写：</text>
+    <text x="776" y="3348" class="copy-sm">AI changes workflow. It also changes authority.</text>
+    <text x="776" y="3388" class="copy-sm">2. 用 come at the cost of 造句，</text>
+    <text x="776" y="3416" class="copy-sm">主题限定为 media / school / platform。</text>
+
+    <!-- BOARD 06 -->
+    <line x1="188" y1="3668" x2="188" y2="4094" stroke="#c6b290" stroke-width="3"/>
+    <text x="210" y="3686" class="board-no">06 REVIEW &amp; ANSWERS</text>
+    <text x="210" y="3726" class="board-title">词汇复盘 · 练习答案</text>
+    <text x="210" y="3760" class="board-sub">底部双栏收束：左边复盘词汇，右边回收答案，并用一条金色结论带做收尾。</text>
+
+    <rect x="210" y="3790" width="366" height="234" rx="22" fill="#fbfcfa" stroke="#dde4dc"/>
+    <text x="234" y="3828" class="mini-title">词汇复盘</text>
+    <text x="234" y="3864" class="copy-sm">draft 初稿 ｜ gatekeeper 把关者</text>
+    <text x="234" y="3892" class="copy-sm">verification 核验 ｜ workflow 工作流</text>
+    <text x="234" y="3920" class="copy-sm">confidence 公众信任 ｜ automation 自动化</text>
+    <text x="234" y="3948" class="copy-sm">英译中 + 中译英混排，避免纯背单词感</text>
+
+    <rect x="598" y="3790" width="406" height="234" rx="22" fill="#ffffff" stroke="#ded9d0"/>
+    <rect x="620" y="3812" width="362" height="40" rx="12" fill="url(#goldGrad)"/>
+    <text x="642" y="3838" class="chip-txt">今日收束：AI 可以提速，但“最终把关”不能被自动化外包。</text>
+    <text x="620" y="3888" class="copy-sm">选择题：1-B  2-B  3-A</text>
+    <text x="620" y="3918" class="copy-sm">翻译题：注意 trust 指“公众信任”，不是单纯“相信”。</text>
+    <text x="620" y="3948" class="copy-sm">仿写题：优先保留“效率 / 风险 / 责任”三者关系。</text>
+    <text x="620" y="3980" class="copy-sm">答案区更像讲义收尾，而不是简单堆答案。</text>
+
+    <!-- footer -->
+    <rect x="160" y="4130" width="880" height="10" rx="5" fill="#e0dbd3"/>
+    <text x="160" y="149" class="top-sub">Preview file: docs/daily-foreign-press-preview.svg</text>
+  </g>
+</svg>
