@@ -76,6 +76,7 @@ const MODE_ID_PATTERN = /^[a-z][a-z0-9-]{0,63}$/;
 const RENDER_MODE_IDS = new Set([
   "knowledge",
   "daily-foreign-press",
+  "daily-foreign-press-2",
   "question",
   "exam",
   "article",

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" role="img" aria-labelledby="title desc">
+  <title id="title">Charcoal frame teaching border</title>
+  <desc id="desc">Dark minimal teaching video background with layered charcoal panels and a reserved presentation area.</desc>
+
+  <rect width="1920" height="1080" fill="#0f1112"/>
+
+  <path fill="#1b1f21" fill-rule="evenodd" d="M56 56H1864V1024H56ZM268 178H1652V902H268Z"/>
+  <path fill="#252a2d" fill-rule="evenodd" d="M118 112H1802V968H118ZM328 232H1592V848H328Z"/>
+  <rect x="328" y="232" width="1264" height="616" fill="#151719"/>
+
+  <rect x="118" y="112" width="150" height="856" fill="#111314"/>
+  <rect x="1652" y="112" width="150" height="856" fill="#111314"/>
+  <rect x="268" y="112" width="1384" height="66" fill="#111314"/>
+  <rect x="268" y="902" width="1384" height="66" fill="#111314"/>
+
+  <rect x="164" y="188" width="60" height="704" fill="#30363a"/>
+  <rect x="1696" y="188" width="60" height="704" fill="#30363a"/>
+  <rect x="388" y="154" width="1144" height="24" fill="#30363a"/>
+  <rect x="388" y="902" width="1144" height="24" fill="#30363a"/>
+
+  <rect x="388" y="292" width="1144" height="496" fill="#181b1d"/>
+  <rect x="388" y="292" width="1144" height="496" fill="none" stroke="#f4f0e8" stroke-opacity="0.06" stroke-width="2"/>
+
+  <rect x="268" y="178" width="60" height="182" fill="#3b4246"/>
+  <rect x="1592" y="720" width="60" height="182" fill="#3b4246"/>
+  <rect x="1592" y="178" width="60" height="112" fill="#202528"/>
+  <rect x="268" y="790" width="60" height="112" fill="#202528"/>
+
+  <g fill="#f4f0e8" opacity="0.12">
+    <rect x="452" y="204" width="212" height="5"/>
+    <rect x="1256" y="204" width="212" height="5"/>
+    <rect x="452" y="872" width="212" height="5"/>
+    <rect x="1256" y="872" width="212" height="5"/>
+  </g>
+</svg>

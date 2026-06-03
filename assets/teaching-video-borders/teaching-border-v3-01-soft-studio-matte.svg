@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" role="img" aria-labelledby="title desc">
+  <title id="title">Soft studio matte teaching border</title>
+  <desc id="desc">Minimal matte neutral teaching video background with broad architectural border panels and a quiet center field.</desc>
+
+  <rect width="1920" height="1080" fill="#f7f4ee"/>
+
+  <path fill="#e4ded5" fill-rule="evenodd" d="M54 54H1866V1026H54ZM286 188H1634V892H286Z"/>
+  <path fill="#d5cec4" fill-rule="evenodd" d="M118 118H1802V962H118ZM342 236H1578V844H342Z"/>
+  <rect x="342" y="236" width="1236" height="608" fill="#fbfaf6"/>
+
+  <rect x="118" y="118" width="224" height="844" fill="#ded8ce"/>
+  <rect x="1578" y="118" width="224" height="844" fill="#ded8ce"/>
+  <rect x="342" y="118" width="1236" height="118" fill="#ebe6de"/>
+  <rect x="342" y="844" width="1236" height="118" fill="#ebe6de"/>
+
+  <rect x="168" y="188" width="86" height="704" fill="#f7f4ee"/>
+  <rect x="1666" y="188" width="86" height="704" fill="#f7f4ee"/>
+  <rect x="430" y="154" width="1060" height="38" fill="#f7f4ee"/>
+  <rect x="430" y="888" width="1060" height="38" fill="#f7f4ee"/>
+
+  <rect x="286" y="188" width="56" height="172" fill="#c7bfb3"/>
+  <rect x="286" y="720" width="56" height="172" fill="#c7bfb3"/>
+  <rect x="1578" y="188" width="56" height="172" fill="#c7bfb3"/>
+  <rect x="1578" y="720" width="56" height="172" fill="#c7bfb3"/>
+
+  <rect x="446" y="254" width="1028" height="572" fill="none" stroke="#2c2c2b" stroke-opacity="0.08" stroke-width="2"/>
+  <rect x="514" y="300" width="892" height="480" fill="#ffffff" opacity="0.28"/>
+
+  <g fill="#2c2c2b" opacity="0.18">
+    <rect x="430" y="202" width="170" height="6"/>
+    <rect x="1320" y="202" width="170" height="6"/>
+    <rect x="430" y="872" width="170" height="6"/>
+    <rect x="1320" y="872" width="170" height="6"/>
+  </g>
+</svg>

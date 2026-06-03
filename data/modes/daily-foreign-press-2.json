@@ -1,0 +1,24 @@
+{
+  "id": "daily-foreign-press-2",
+  "name": "外刊精读2.0",
+  "title": "外刊精读 2.0 模式",
+  "summary": "以语义单元驱动分页与排版，采用单栏阅读流，仅原文精读保留边注侧栏。",
+  "highlights": [
+    "语义分页",
+    "单栏阅读流",
+    "精读更稳"
+  ],
+  "sort": 26,
+  "enabled": true,
+  "renderMode": "daily-foreign-press-2",
+  "templateFile": "daily-foreign-press-2.txt",
+  "templateVersion": "2026-05-26.1",
+  "updatedAt": "2026-05-26T10:20:00.000Z",
+  "placeholders": [
+    {
+      "key": "sourceContent",
+      "label": "原始资料",
+      "required": true
+    }
+  ]
+}

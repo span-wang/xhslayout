@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" role="img" aria-labelledby="title desc">
+  <title id="title">Paper relief teaching border</title>
+  <desc id="desc">Warm neutral paper-like teaching video background with broad layered border surfaces.</desc>
+
+  <rect width="1920" height="1080" fill="#fbfaf7"/>
+
+  <rect x="72" y="72" width="1776" height="936" fill="#eee9e1"/>
+  <rect x="112" y="112" width="1696" height="856" fill="#d8d0c6"/>
+  <rect x="160" y="160" width="1600" height="760" fill="#f4f1eb"/>
+
+  <rect x="236" y="228" width="1448" height="624" fill="#fffefd"/>
+  <rect x="236" y="228" width="1448" height="624" fill="none" stroke="#282828" stroke-opacity="0.07" stroke-width="2"/>
+
+  <rect x="112" y="112" width="124" height="856" fill="#e8e2d8"/>
+  <rect x="1684" y="112" width="124" height="856" fill="#e8e2d8"/>
+  <rect x="236" y="112" width="1448" height="116" fill="#f8f5ef"/>
+  <rect x="236" y="852" width="1448" height="116" fill="#f8f5ef"/>
+
+  <rect x="160" y="160" width="76" height="268" fill="#d1c8bd"/>
+  <rect x="160" y="652" width="76" height="268" fill="#d1c8bd"/>
+  <rect x="1684" y="160" width="76" height="268" fill="#d1c8bd"/>
+  <rect x="1684" y="652" width="76" height="268" fill="#d1c8bd"/>
+
+  <rect x="320" y="180" width="1280" height="48" fill="#e6ded3"/>
+  <rect x="320" y="852" width="1280" height="48" fill="#e6ded3"/>
+  <rect x="308" y="300" width="1304" height="480" fill="#fbfaf7"/>
+
+  <g fill="#282828" opacity="0.1">
+    <rect x="382" y="276" width="184" height="6"/>
+    <rect x="602" y="276" width="70" height="6"/>
+    <rect x="1248" y="798" width="70" height="6"/>
+    <rect x="1354" y="798" width="184" height="6"/>
+  </g>
+</svg>

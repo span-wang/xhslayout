@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" role="img" aria-labelledby="title desc">
+  <title id="title">Quiet blackboard teaching border</title>
+  <desc id="desc">Restrained board-style teaching video background with solid low-contrast frame panels.</desc>
+
+  <rect width="1920" height="1080" fill="#101715"/>
+
+  <path fill="#1b2925" fill-rule="evenodd" d="M66 66H1854V1014H66ZM276 184H1644V896H276Z"/>
+  <path fill="#263832" fill-rule="evenodd" d="M122 116H1798V964H122ZM340 238H1580V842H340Z"/>
+  <rect x="340" y="238" width="1240" height="604" fill="#14221f"/>
+
+  <rect x="122" y="116" width="154" height="848" fill="#0d1211"/>
+  <rect x="1644" y="116" width="154" height="848" fill="#0d1211"/>
+  <rect x="276" y="116" width="1368" height="68" fill="#0d1211"/>
+  <rect x="276" y="896" width="1368" height="68" fill="#0d1211"/>
+
+  <rect x="174" y="192" width="58" height="696" fill="#334640"/>
+  <rect x="1688" y="192" width="58" height="696" fill="#334640"/>
+  <rect x="420" y="154" width="1080" height="30" fill="#334640"/>
+  <rect x="420" y="896" width="1080" height="30" fill="#334640"/>
+
+  <rect x="428" y="292" width="1064" height="496" fill="#172824"/>
+  <rect x="428" y="292" width="1064" height="496" fill="none" stroke="#e6dfd1" stroke-opacity="0.05" stroke-width="2"/>
+
+  <rect x="276" y="184" width="64" height="170" fill="#43564f"/>
+  <rect x="1580" y="726" width="64" height="170" fill="#43564f"/>
+  <rect x="1580" y="184" width="64" height="104" fill="#263832"/>
+  <rect x="276" y="792" width="64" height="104" fill="#263832"/>
+
+  <g fill="#e6dfd1" opacity="0.1">
+    <rect x="500" y="210" width="192" height="6"/>
+    <rect x="1228" y="210" width="192" height="6"/>
+    <rect x="500" y="864" width="192" height="6"/>
+    <rect x="1228" y="864" width="192" height="6"/>
+  </g>
+</svg>

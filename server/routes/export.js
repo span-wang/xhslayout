@@ -9,9 +9,27 @@ function createExportRouteHandlers(deps) {
     exportPngZipFromHtml,
   } = deps;
 
+  function parseExportPayload(rawBody, contentType, invalidMessage) {
+    const normalizedType = String(contentType || "").toLowerCase();
+
+    if (!normalizedType || normalizedType.includes("application/json")) {
+      return parseJsonRequestBody(rawBody, invalidMessage);
+    }
+
+    if (normalizedType.includes("application/x-www-form-urlencoded")) {
+      const params = new URLSearchParams(String(rawBody || ""));
+      return {
+        html: params.get("html") || "",
+        fileName: params.get("fileName") || "",
+      };
+    }
+
+    throw new Error(invalidMessage);
+  }
+
   async function handleExportPdf(request, response) {
     const rawBody = await collectRequestBody(request);
-    const payload = parseJsonRequestBody(rawBody, "PDF 导出请求体不是合法的 JSON。");
+    const payload = parseExportPayload(rawBody, request.headers["content-type"], "PDF 导出请求体不是合法的 JSON。");
     const fileName = String(payload.fileName || "export.pdf").replace(/[\\/:*?\"<>|]/g, "-");
     const html = String(payload.html || "");
 
@@ -36,7 +54,7 @@ function createExportRouteHandlers(deps) {
 
   async function handleExportPngZip(request, response) {
     const rawBody = await collectRequestBody(request);
-    const payload = parseJsonRequestBody(rawBody, "PNG 导出请求体不是合法的 JSON。");
+    const payload = parseExportPayload(rawBody, request.headers["content-type"], "PNG 导出请求体不是合法的 JSON。");
     const requestedFileName = String(payload.fileName || "export.zip").replace(/[\\/:*?\"<>|]/g, "-");
     const html = String(payload.html || "");
 

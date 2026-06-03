@@ -104,6 +104,19 @@ const DEFAULT_MODE_METADATA = Object.freeze({
     sort: 25,
     renderMode: "daily-foreign-press",
   },
+  "daily-foreign-press-2": {
+    id: "daily-foreign-press-2",
+    name: "外刊精读2.0",
+    title: "外刊精读 2.0 模式",
+    summary: "以语义单元驱动分页与排版，采用单栏阅读流，仅原文精读保留边注侧栏。",
+    highlights: [
+      "语义分页",
+      "单栏阅读流",
+      "精读更稳",
+    ],
+    sort: 26,
+    renderMode: "daily-foreign-press-2",
+  },
   question: {
     id: "question",
     name: "题目模式",
@@ -327,6 +340,28 @@ const MODE_LAYOUT_PRESETS = Object.freeze({
       id: "daily-foreign-press-briefing-book",
       label: "精读手册",
       summary: "更像学习手册的页眉、条目和模块节奏，适合讲义与收藏",
+    }),
+  ]),
+  "daily-foreign-press-2": Object.freeze([
+    Object.freeze({
+      id: "daily-foreign-press-2-magazine-flow",
+      label: "杂志阅读流",
+      summary: "单栏纵向推进，仅原文精读保留边注窄栏，适合稳定分页和连续阅读",
+    }),
+    Object.freeze({
+      id: "daily-foreign-press-2-editorial-brief",
+      label: "编辑讲义页",
+      summary: "更紧凑的版心与细线节奏，适合讲义、收藏和后续精调",
+    }),
+    Object.freeze({
+      id: "daily-foreign-press-2-central-masthead",
+      label: "中轴刊页",
+      summary: "居中刊头、章节序号和稳定版心，适合更高级的杂志式精读长图",
+    }),
+    Object.freeze({
+      id: "daily-foreign-press-2-archive-ledger",
+      label: "档案边册",
+      summary: "左侧档案栏、窄版正文和边册批注，适合收藏型精读讲义导出",
     }),
   ]),
   "margin-notes": Object.freeze([
@@ -697,6 +732,7 @@ const MODE_LAYOUT_PRESETS = Object.freeze({
 const DEFAULT_LAYOUT_PRESET_BY_MODE = Object.freeze({
   knowledge: "knowledge-central-editorial",
   "daily-foreign-press": "daily-foreign-press-news-desk",
+  "daily-foreign-press-2": "daily-foreign-press-2-magazine-flow",
   "margin-notes": "margin-notes-manuscript",
   question: "question-proof",
   "recite-dictation": "recite-dictation-study-sheet",
@@ -817,6 +853,7 @@ const TABLE_SKIP_TOKEN = "{{table-skip}}";
 const DEFAULT_THEME = "oat";
 const DEFAULT_MODE = "knowledge";
 const DAILY_FOREIGN_PRESS_MODE = "daily-foreign-press";
+const DAILY_FOREIGN_PRESS_V2_MODE = "daily-foreign-press-2";
 const MARGIN_NOTES_MODE = "margin-notes";
 const RECITE_DICTATION_MODE = "recite-dictation";
 const MINDMAP_MODE = "mindmap";
@@ -1002,6 +1039,8 @@ const QUESTION_PAGINATION_FRAGMENT_START_CLASSES = Object.freeze([
 const DAILY_FOREIGN_PRESS_PAGINATION_FRAGMENT_END_CLASSES = Object.freeze([
   "daily-foreign-press-board-fragment-end",
   "daily-foreign-press-source-unit-fragment-end",
+  "daily-foreign-press-v2-board-fragment-end",
+  "daily-foreign-press-v2-unit-fragment-end",
 ]);
 const MIN_TABLE_COLUMN_WIDTH = 72;
 const MAX_TABLE_ROW_HEIGHT = 320;
@@ -4134,8 +4173,8 @@ function getLayoutPresetsForMode(mode) {
   if (renderMode === EXAM_MODE) {
     return MODE_LAYOUT_PRESETS[QUESTION_STYLE_MODE] || [];
   }
-  if (renderMode === DAILY_FOREIGN_PRESS_MODE) {
-    const ownPresets = MODE_LAYOUT_PRESETS[DAILY_FOREIGN_PRESS_MODE] || [];
+  if (renderMode === DAILY_FOREIGN_PRESS_MODE || renderMode === DAILY_FOREIGN_PRESS_V2_MODE) {
+    const ownPresets = MODE_LAYOUT_PRESETS[renderMode] || [];
     const articlePresets = MODE_LAYOUT_PRESETS.article || [];
     const seen = new Set();
     return [...ownPresets, ...articlePresets].filter((preset) => {
@@ -4153,8 +4192,8 @@ function getLayoutPresetPickerPresets(mode) {
   const resolvedMode = sanitizeChoice(mode, MODE_METADATA, DEFAULT_MODE);
   const renderMode = getModeRenderMode(resolvedMode);
 
-  if (renderMode === DAILY_FOREIGN_PRESS_MODE) {
-    return MODE_LAYOUT_PRESETS[DAILY_FOREIGN_PRESS_MODE] || [];
+  if (renderMode === DAILY_FOREIGN_PRESS_MODE || renderMode === DAILY_FOREIGN_PRESS_V2_MODE) {
+    return MODE_LAYOUT_PRESETS[renderMode] || [];
   }
 
   if (renderMode === EXAM_MODE) {
@@ -8969,6 +9008,18 @@ function shouldKeepPaginatedBlockWithNext(block) {
   }
 
   const classList = block.classList;
+  if (classList?.contains("daily-foreign-press-v2-source-note-fragment")) {
+    return false;
+  }
+
+  if (classList?.contains("daily-foreign-press-v2-unit-fragment-title")) {
+    return true;
+  }
+
+  if (classList?.contains("daily-foreign-press-v2-answer-subtitle")) {
+    return true;
+  }
+
   return Boolean(classList && (
     classList.contains("knowledge-cluster-fragment-header")
     || classList.contains("knowledge-group-fragment-title")
@@ -8977,6 +9028,7 @@ function shouldKeepPaginatedBlockWithNext(block) {
     || classList.contains("recite-dictation-sheet-fragment-header")
     || classList.contains("daily-foreign-press-board-fragment-header")
     || classList.contains("daily-foreign-press-source-unit-fragment-title")
+    || classList.contains("daily-foreign-press-v2-board-fragment-header")
     || classList.contains("knowledge-cluster-title")
     || classList.contains("knowledge-subtitle")
     || classList.contains("question-card-title")
@@ -9428,6 +9480,20 @@ function createPaginatedListItemTextBlockSlice(block, list, item, itemIndex, sta
 }
 
 function createKeepWithNextPaginationProbeBlock(block) {
+  if (block?.classList?.contains("daily-foreign-press-v2-layout-unit-source")) {
+    const fragments = expandDailyForeignPressV2SourceUnitContentForPagination(block);
+    if (fragments.length) {
+      return fragments[0];
+    }
+  }
+
+  if (block?.classList?.contains("daily-foreign-press-v2-layout-unit")) {
+    const fragments = expandDailyForeignPressV2LayoutUnitContentForPagination(block);
+    if (fragments.length) {
+      return fragments[0];
+    }
+  }
+
   if (block?.classList?.contains("question-answer-box")) {
     const fragments = expandQuestionAnswerBoxForPagination(block);
     if (fragments.length > 1) {
@@ -9487,6 +9553,37 @@ function createKeepWithNextPaginationProbeBlock(block) {
   return block;
 }
 
+function getKeepWithNextProbeBlocks(block, pendingBlocks = []) {
+  if (!block?.classList?.contains("daily-foreign-press-v2-unit-fragment-title")) {
+    return pendingBlocks.length ? [createKeepWithNextPaginationProbeBlock(pendingBlocks[0])] : [];
+  }
+
+  const token = block.dataset?.sourceUnitToken || "";
+  if (!token) {
+    return pendingBlocks.length ? [createKeepWithNextPaginationProbeBlock(pendingBlocks[0])] : [];
+  }
+
+  const probes = [];
+
+  for (const candidate of pendingBlocks) {
+    if (!candidate || candidate.dataset?.sourceUnitToken !== token) {
+      break;
+    }
+
+    const lane = candidate.dataset?.sourceFragmentLane || "";
+    if (lane === "note") {
+      continue;
+    }
+
+    probes.push(createKeepWithNextPaginationProbeBlock(candidate));
+    if (lane === "prose" || lane === "translation") {
+      break;
+    }
+  }
+
+  return probes.filter(Boolean);
+}
+
 function getParagraphTextLength(paragraph) {
   return paragraph && paragraph.tagName === "P"
     ? getTextContentLength(paragraph)
@@ -9495,6 +9592,13 @@ function getParagraphTextLength(paragraph) {
 
 function isSplittablePaginatedParagraph(paragraph) {
   if (!paragraph || paragraph.tagName !== "P") {
+    return false;
+  }
+
+  if (
+    paragraph.classList?.contains("daily-foreign-press-v2-practice-question-stem")
+    || paragraph.classList?.contains("daily-foreign-press-v2-practice-option")
+  ) {
     return false;
   }
 
@@ -9998,6 +10102,7 @@ function markDailyForeignPressPaginationFragmentBoundaries(
   fragments,
   startClass = "daily-foreign-press-board-fragment-start",
   endClass = "daily-foreign-press-board-fragment-end",
+  continuationClass = "daily-foreign-press-board-fragment-continuation",
 ) {
   const filteredFragments = fragments.filter(Boolean);
 
@@ -10010,7 +10115,7 @@ function markDailyForeignPressPaginationFragmentBoundaries(
     if (index === 0) {
       fragment.classList.add(startClass);
     } else {
-      fragment.classList.add("daily-foreign-press-board-fragment-continuation");
+      fragment.classList.add(continuationClass);
       removePaginationFragmentIdentity(fragment);
     }
 
@@ -10137,6 +10242,403 @@ function expandDailyForeignPressBoardForPagination(board) {
   return fragments.length
     ? markDailyForeignPressPaginationFragmentBoundaries(fragments)
     : [board.cloneNode(true)];
+}
+
+function createDailyForeignPressV2VocabPageGroup(children = [], isLastSlice = true) {
+  const group = document.createElement("section");
+  group.className = [
+    "daily-foreign-press-v2-vocab-page-group",
+    "mode-pagination-fragment",
+    "daily-foreign-press-v2-board-fragment",
+    "daily-foreign-press-v2-unit-fragment",
+    "daily-foreign-press-v2-unit-fragment-start",
+  ].join(" ");
+  group.dataset.dailyForeignPressTheme = "vocab";
+
+  if (isLastSlice) {
+    group.classList.add("daily-foreign-press-v2-unit-fragment-end");
+  }
+
+  children.filter(Boolean).forEach((child) => {
+    group.appendChild(child.cloneNode(true));
+  });
+
+  return group;
+}
+
+function createPaginatedDailyForeignPressV2VocabPageGroupSlice(block, startIndex, itemCount, isLastSlice = true) {
+  if (!block) {
+    return null;
+  }
+
+  const items = Array.from(block.children || []);
+  const normalizedStart = Math.max(0, Math.min(items.length, Number(startIndex) || 0));
+  const normalizedCount = Math.max(0, Math.min(items.length - normalizedStart, Number(itemCount) || 0));
+  const slice = block.cloneNode(false);
+
+  for (let index = normalizedStart; index < normalizedStart + normalizedCount; index += 1) {
+    slice.appendChild(items[index].cloneNode(true));
+  }
+
+  if (normalizedStart > 0) {
+    slice.classList.add(
+      "daily-foreign-press-v2-unit-fragment-continuation",
+      "daily-foreign-press-v2-board-fragment-continuation",
+    );
+    slice.classList.remove("daily-foreign-press-v2-unit-fragment-start");
+    removePaginationFragmentIdentity(slice);
+  }
+
+  if (!isLastSlice) {
+    slice.classList.remove(...DAILY_FOREIGN_PRESS_PAGINATION_FRAGMENT_END_CLASSES);
+  }
+
+  slice.dataset.vocabItemOffset = String(normalizedStart);
+  slice.dataset.vocabOriginalItemCount = String(items.length);
+  return slice;
+}
+
+function expandDailyForeignPressV2LayoutUnitForPagination(unit, sectionTheme = "") {
+  if (!unit) {
+    return [];
+  }
+
+  const normalizedTheme = String(sectionTheme || unit.dataset?.dailyForeignPressTheme || "").trim();
+  const body = unit.querySelector(":scope > .daily-foreign-press-v2-layout-unit-body");
+
+  if (normalizedTheme === "answers") {
+    return expandDailyForeignPressV2LayoutUnitContentForPagination(unit);
+  }
+
+  if (
+    normalizedTheme === "vocab"
+    && unit.classList?.contains("daily-foreign-press-v2-layout-unit-root")
+    && body?.childElementCount
+  ) {
+    return [createDailyForeignPressV2VocabPageGroup(Array.from(body.children))];
+  }
+
+  const fragment = cloneModePaginationBlock(unit, [
+    "daily-foreign-press-v2-board-fragment",
+    "daily-foreign-press-v2-unit-fragment",
+    "daily-foreign-press-v2-unit-fragment-start",
+    "daily-foreign-press-v2-unit-fragment-end",
+  ]);
+  if (fragment?.dataset && normalizedTheme) {
+    fragment.dataset.dailyForeignPressTheme = normalizedTheme;
+  }
+  return fragment ? [fragment] : [unit.cloneNode(true)];
+}
+
+function expandDailyForeignPressV2SourceUnitForPagination(unit) {
+  return expandDailyForeignPressV2LayoutUnitForPagination(unit);
+}
+
+function expandDailyForeignPressV2LayoutUnitContentForPagination(unit) {
+  if (!unit) {
+    return [];
+  }
+
+  const fragments = [];
+  const title = unit.querySelector(":scope > .daily-foreign-press-v2-layout-unit-header > .daily-foreign-press-v2-layout-unit-title");
+  const body = unit.querySelector(":scope > .daily-foreign-press-v2-layout-unit-body");
+  const unitTheme = unit.dataset?.dailyForeignPressTheme || "";
+  const carryUnitTheme = (fragment) => {
+    if (fragment?.dataset && unitTheme) {
+      fragment.dataset.dailyForeignPressTheme = unitTheme;
+    }
+    return fragment;
+  };
+
+  if (title) {
+    fragments.push(carryUnitTheme(cloneModePaginationBlock(title, [
+      "daily-foreign-press-v2-board-fragment",
+      "daily-foreign-press-v2-unit-fragment-title",
+    ])));
+  }
+
+  Array.from(body?.children || []).forEach((child) => {
+    if (child.classList?.contains("question-answer-box")) {
+      expandQuestionAnswerBoxForPagination(child).forEach((fragment) => {
+        if (fragment) {
+          fragment.classList.add("daily-foreign-press-v2-board-fragment", "daily-foreign-press-v2-unit-content-fragment");
+          fragments.push(carryUnitTheme(fragment));
+        }
+      });
+      return;
+    }
+
+    const fragment = cloneModePaginationBlock(child, [
+      "daily-foreign-press-v2-board-fragment",
+      "daily-foreign-press-v2-unit-content-fragment",
+    ]);
+    if (fragment) {
+      fragments.push(carryUnitTheme(fragment));
+    }
+  });
+
+  return fragments.length
+    ? markDailyForeignPressPaginationFragmentBoundaries(
+      fragments,
+      "daily-foreign-press-v2-unit-fragment-start",
+      "daily-foreign-press-v2-unit-fragment-end",
+      "daily-foreign-press-v2-unit-fragment-continuation",
+    )
+    : [];
+}
+
+function createDailyForeignPressV2AnswerItemPaginationFragment(item, classNames = []) {
+  const fragment = item.cloneNode(false);
+  fragment.classList.add("daily-foreign-press-v2-answer-item-fragment", ...classNames);
+  return fragment;
+}
+
+function expandDailyForeignPressV2AnswerItemForPagination(item) {
+  if (!item?.classList?.contains("daily-foreign-press-v2-answer-item")) {
+    return [];
+  }
+
+  const fragments = [];
+
+  Array.from(item.children || []).forEach((child, index) => {
+    const fragment = createDailyForeignPressV2AnswerItemPaginationFragment(item, [
+      index === 0
+        ? "daily-foreign-press-v2-answer-item-fragment-heading"
+        : "daily-foreign-press-v2-answer-item-fragment-content",
+    ]);
+    fragment.appendChild(child.cloneNode(true));
+    fragments.push(fragment);
+  });
+
+  return fragments.length
+    ? markDailyForeignPressPaginationFragmentBoundaries(
+      fragments,
+      "daily-foreign-press-v2-answer-item-fragment-start",
+      "daily-foreign-press-v2-answer-item-fragment-end",
+      "daily-foreign-press-v2-answer-item-fragment-continuation",
+    )
+    : [item.cloneNode(true)];
+}
+
+function expandDailyForeignPressV2SourceUnitContentForPagination(unit) {
+  if (!unit) {
+    return [];
+  }
+
+  const fragments = [];
+  const title = unit.querySelector(":scope > .daily-foreign-press-v2-layout-unit-header > .daily-foreign-press-v2-layout-unit-title");
+  const prose = unit.querySelector(":scope > .daily-foreign-press-v2-layout-unit-body > .daily-foreign-press-v2-source-shell > .daily-foreign-press-v2-source-main > .daily-foreign-press-v2-source-prose");
+  const notes = unit.querySelector(":scope > .daily-foreign-press-v2-layout-unit-body > .daily-foreign-press-v2-source-shell > .daily-foreign-press-v2-source-notes");
+  const translations = unit.querySelector(":scope > .daily-foreign-press-v2-layout-unit-body > .daily-foreign-press-v2-source-shell > .daily-foreign-press-v2-source-main > .daily-foreign-press-v2-source-translations");
+  const unitToken = createTextIdentityToken(title?.textContent || unit.dataset?.layoutUnitKind || "daily-foreign-press-v2-source");
+
+  if (title) {
+    fragments.push(tagDailyForeignPressV2SourceFragment(cloneModePaginationBlock(title, [
+      "daily-foreign-press-v2-board-fragment",
+      "daily-foreign-press-v2-unit-fragment-title",
+    ]), unitToken, "title"));
+  }
+
+  Array.from(prose?.children || []).forEach((child) => {
+    fragments.push(tagDailyForeignPressV2SourceFragment(cloneModePaginationBlock(child, [
+      "daily-foreign-press-v2-board-fragment",
+      "daily-foreign-press-v2-source-prose-fragment",
+    ]), unitToken, "prose"));
+  });
+
+  Array.from(translations?.children || []).forEach((child) => {
+    fragments.push(tagDailyForeignPressV2SourceFragment(cloneModePaginationBlock(child, [
+      "daily-foreign-press-v2-board-fragment",
+      "daily-foreign-press-v2-source-translation-fragment",
+    ]), unitToken, "translation"));
+  });
+
+  return fragments.length
+    ? markDailyForeignPressPaginationFragmentBoundaries(
+        fragments,
+        "daily-foreign-press-v2-unit-fragment-start",
+        "daily-foreign-press-v2-unit-fragment-end",
+        "daily-foreign-press-v2-unit-fragment-continuation",
+      )
+    : [];
+}
+
+function assignDailyForeignPressV2SourceUnitToken(fragments, unitToken) {
+  fragments.filter(Boolean).forEach((fragment) => {
+    if (fragment?.dataset) {
+      fragment.dataset.sourceUnitToken = unitToken;
+    }
+  });
+
+  return fragments;
+}
+
+function tagDailyForeignPressV2SourceFragment(fragment, unitToken, lane) {
+  if (!fragment?.dataset) {
+    return fragment;
+  }
+
+  fragment.dataset.sourceUnitToken = unitToken;
+  fragment.dataset.sourceFragmentLane = lane;
+  return fragment;
+}
+
+function createPaginatedDailyForeignPressV2SourceNoteFragmentSlice(block, startIndex, itemCount, isLastSlice = true) {
+  if (!block) {
+    return null;
+  }
+
+  const items = Array.from(block.children || []);
+  const normalizedStart = Math.max(0, Math.min(items.length, Number(startIndex) || 0));
+  const normalizedCount = Math.max(0, Math.min(items.length - normalizedStart, Number(itemCount) || 0));
+  const slice = block.cloneNode(false);
+
+  for (let index = normalizedStart; index < normalizedStart + normalizedCount; index += 1) {
+    slice.appendChild(items[index].cloneNode(true));
+  }
+
+  if (normalizedStart > 0) {
+    slice.classList.add("daily-foreign-press-v2-source-note-fragment-continuation");
+    removePaginationFragmentIdentity(slice);
+  }
+
+  if (!isLastSlice) {
+    slice.classList.remove(...DAILY_FOREIGN_PRESS_PAGINATION_FRAGMENT_END_CLASSES);
+  }
+
+  slice.dataset.noteItemOffset = String(normalizedStart);
+  slice.dataset.noteOriginalItemCount = String(items.length);
+  return slice;
+}
+
+function isDailyForeignPressV2SourcePageFragment(block) {
+  if (!block?.classList || !block?.dataset?.sourceUnitToken) {
+    return false;
+  }
+
+  return block.classList.contains("daily-foreign-press-v2-unit-fragment-title")
+    || block.classList.contains("daily-foreign-press-v2-source-prose-fragment")
+    || block.classList.contains("daily-foreign-press-v2-source-translation-fragment");
+}
+
+function normalizeDailyForeignPressV2SourcePageGroups(previewRoot) {
+  if (!previewRoot?.querySelectorAll) {
+    return;
+  }
+
+  previewRoot.querySelectorAll('.page-sheet .article-canvas[data-mode="daily-foreign-press-2"]').forEach((article) => {
+    const children = Array.from(article.children || []);
+    let run = [];
+
+    const flushRun = () => {
+      if (!run.length) {
+        return;
+      }
+
+      const group = document.createElement("section");
+      group.className = "daily-foreign-press-v2-source-page-group";
+      run[0].before(group);
+      run.forEach((node) => group.appendChild(node));
+      run = [];
+    };
+
+    children.forEach((child) => {
+      if (isDailyForeignPressV2SourcePageFragment(child)) {
+        run.push(child);
+        return;
+      }
+
+      flushRun();
+    });
+
+    flushRun();
+  });
+}
+
+function expandDailyForeignPressV2BoardForPagination(board) {
+  if (!board) {
+    return [];
+  }
+
+  const fragments = [];
+  const boardTheme = board.dataset?.dailyForeignPressTheme || "";
+  const boardSection = board.dataset?.dailyForeignPressSection || "";
+  const header = board.querySelector(":scope > .daily-foreign-press-v2-board-header");
+  const body = board.querySelector(":scope > .daily-foreign-press-v2-board-body");
+
+  if (header) {
+    fragments.push(cloneBlockWithClasses(header, [
+      "daily-foreign-press-v2-board-fragment",
+      "daily-foreign-press-v2-board-fragment-header",
+    ]));
+  }
+
+  Array.from(body?.children || []).forEach((child) => {
+    if (child.classList?.contains("daily-foreign-press-v2-source-board")) {
+      Array.from(child.children || []).forEach((unit) => {
+        if (unit.classList?.contains("daily-foreign-press-v2-layout-unit-source")) {
+          fragments.push(...expandDailyForeignPressV2SourceUnitContentForPagination(unit));
+          return;
+        }
+
+        if (unit.classList?.contains("daily-foreign-press-v2-layout-unit")) {
+          fragments.push(...expandDailyForeignPressV2LayoutUnitForPagination(unit, boardTheme));
+          return;
+        }
+
+        const fragment = cloneBlockWithClasses(unit, ["daily-foreign-press-v2-board-fragment"]);
+        if (fragment) {
+          fragments.push(fragment);
+        }
+      });
+      return;
+    }
+
+    if (boardTheme === "answers" && child.classList?.contains("daily-foreign-press-v2-answer-item")) {
+      fragments.push(...expandDailyForeignPressV2AnswerItemForPagination(child));
+      return;
+    }
+
+    if (child.classList?.contains("daily-foreign-press-v2-layout-unit-source")) {
+      fragments.push(...expandDailyForeignPressV2SourceUnitContentForPagination(child));
+      return;
+    }
+
+    if (child.classList?.contains("daily-foreign-press-v2-layout-unit")) {
+      fragments.push(...expandDailyForeignPressV2LayoutUnitForPagination(child, boardTheme));
+      return;
+    }
+
+    const fragment = cloneBlockWithClasses(child, ["daily-foreign-press-v2-board-fragment"]);
+    if (fragment) {
+      fragments.push(fragment);
+    }
+  });
+
+  const result = fragments.length
+    ? markDailyForeignPressPaginationFragmentBoundaries(
+      fragments,
+      "daily-foreign-press-v2-board-fragment-start",
+      "daily-foreign-press-v2-board-fragment-end",
+      "daily-foreign-press-v2-board-fragment-continuation",
+    )
+    : [board.cloneNode(true)];
+
+  result.forEach((fragment) => {
+    if (!fragment?.dataset) {
+      return;
+    }
+
+    if (boardTheme) {
+      fragment.dataset.dailyForeignPressTheme = boardTheme;
+    }
+
+    if (boardSection) {
+      fragment.dataset.dailyForeignPressSection = boardSection;
+    }
+  });
+
+  return result;
 }
 
 function createReciteDictationPanelFragment(sourcePanel, child) {
@@ -10772,6 +11274,11 @@ function collectPaginatedBlocks(sourceRoot) {
       return;
     }
 
+    if (block.classList && block.classList.contains("daily-foreign-press-v2-board")) {
+      blocks.push(...expandDailyForeignPressV2BoardForPagination(block));
+      return;
+    }
+
     if (block.classList && block.classList.contains("recite-dictation-sheet")) {
       blocks.push(...expandReciteDictationSheetForPagination(block));
       return;
@@ -10809,6 +11316,7 @@ function buildPaginatedPreview(sourceRoot, options = {}, documentTitle = "") {
     DEFAULT_PAGINATION_STRATEGY,
   );
   const isBlockFirstPagination = paginationStrategy === "block-first";
+  const preferSequentialFill = resolved.mode === DAILY_FOREIGN_PRESS_V2_MODE;
 
   workbench.innerHTML = "";
   measurementRoot.className = "live-preview-canvas";
@@ -10873,6 +11381,30 @@ function buildPaginatedPreview(sourceRoot, options = {}, documentTitle = "") {
     commitCurrentPage();
     startNewPage();
     currentPage.article.appendChild(block);
+    applyMathLayout(block);
+    return true;
+  };
+
+  const moveOverflowBlockWithPreviousKeptBlockToNextPage = (block) => {
+    const previousBlock = block?.previousElementSibling;
+
+    if (
+      !currentPage
+      || !block
+      || !previousBlock
+      || currentPage.article.childElementCount <= 1
+      || !shouldKeepPaginatedBlockWithNext(previousBlock)
+    ) {
+      return false;
+    }
+
+    block.remove();
+    previousBlock.remove();
+    commitCurrentPage();
+    startNewPage();
+    currentPage.article.appendChild(previousBlock);
+    currentPage.article.appendChild(block);
+    applyMathLayout(previousBlock);
     applyMathLayout(block);
     return true;
   };
@@ -11037,6 +11569,94 @@ function buildPaginatedPreview(sourceRoot, options = {}, documentTitle = "") {
     const fits = pageHasRoom();
     candidate.remove();
     return fits;
+  };
+
+  const measureDailyForeignPressV2SourceNoteFragmentFit = (block, startIndex, itemCount) => {
+    if (!currentPage || itemCount <= 0) {
+      return false;
+    }
+
+    const items = Array.from(block.children || []);
+    const candidate = createPaginatedDailyForeignPressV2SourceNoteFragmentSlice(
+      block,
+      startIndex,
+      itemCount,
+      startIndex + itemCount >= items.length,
+    );
+
+    if (!candidate) {
+      return false;
+    }
+
+    currentPage.article.appendChild(candidate);
+    applyMathLayout(candidate);
+    const fits = pageHasRoom();
+    candidate.remove();
+    return fits;
+  };
+
+  const findFittingDailyForeignPressV2SourceNoteFragmentCount = (block, startIndex = 0) => {
+    const items = Array.from(block.children || []);
+    let low = 1;
+    let high = items.length - startIndex;
+    let best = 0;
+
+    while (low <= high) {
+      const mid = Math.floor((low + high) / 2);
+
+      if (measureDailyForeignPressV2SourceNoteFragmentFit(block, startIndex, mid)) {
+        best = mid;
+        low = mid + 1;
+      } else {
+        high = mid - 1;
+      }
+    }
+
+    return best;
+  };
+
+  const measureDailyForeignPressV2VocabPageGroupFit = (block, startIndex, itemCount) => {
+    if (!currentPage || itemCount <= 0) {
+      return false;
+    }
+
+    const items = Array.from(block.children || []);
+    const candidate = createPaginatedDailyForeignPressV2VocabPageGroupSlice(
+      block,
+      startIndex,
+      itemCount,
+      startIndex + itemCount >= items.length,
+    );
+
+    if (!candidate) {
+      return false;
+    }
+
+    currentPage.article.appendChild(candidate);
+    applyMathLayout(candidate);
+    const fits = pageHasRoom();
+    candidate.remove();
+    return fits;
+  };
+
+  const findFittingDailyForeignPressV2VocabPageGroupCount = (block, startIndex = 0) => {
+    const items = Array.from(block.children || []);
+    let low = 1;
+    let high = items.length - startIndex;
+    let best = 0;
+
+    while (low <= high) {
+      const mid = Math.floor((low + high) / 2);
+
+      if (measureDailyForeignPressV2VocabPageGroupFit(block, startIndex, mid)) {
+        best = mid;
+        low = mid + 1;
+      } else {
+        high = mid - 1;
+      }
+    }
+
+    return best;
   };
 
   const findFittingParagraphEndOffset = (block, paragraph, startOffset) => {
@@ -11309,6 +11929,204 @@ function buildPaginatedPreview(sourceRoot, options = {}, documentTitle = "") {
     return true;
   };
 
+  const paginateQuestionAnswerBoxBlock = (block) => {
+    if (!block?.classList?.contains("question-answer-box")) {
+      return false;
+    }
+
+    const fragments = expandQuestionAnswerBoxForPagination(block);
+
+    if (fragments.length <= 1) {
+      return false;
+    }
+
+    if (block.isConnected) {
+      block.remove();
+    }
+
+    pendingBlocks.unshift(...fragments);
+    return true;
+  };
+
+  const paginateDailyForeignPressV2SourceNoteFragmentBlock = (block) => {
+    if (!block?.classList?.contains("daily-foreign-press-v2-source-note-fragment")) {
+      return false;
+    }
+
+    const items = Array.from(block.children || []);
+
+    if (items.length < 2) {
+      return false;
+    }
+
+    if (block.isConnected) {
+      block.remove();
+    }
+
+    if (!currentPage) {
+      startNewPage();
+    }
+
+    let fittingItemCount = findFittingDailyForeignPressV2SourceNoteFragmentCount(block, 0);
+    const hasOnlyKeepWithNextBlock = currentPage.article.childElementCount === 1
+      && shouldKeepPaginatedBlockWithNext(currentPage.article.firstElementChild);
+
+    if (fittingItemCount === 0 && currentPage.article.childElementCount > 0 && !hasOnlyKeepWithNextBlock) {
+      commitCurrentPage();
+      startNewPage();
+      fittingItemCount = findFittingDailyForeignPressV2SourceNoteFragmentCount(block, 0);
+    }
+
+    if (fittingItemCount === 0) {
+      fittingItemCount = 1;
+    }
+
+    const firstSlice = createPaginatedDailyForeignPressV2SourceNoteFragmentSlice(
+      block,
+      0,
+      fittingItemCount,
+      fittingItemCount >= items.length,
+    );
+
+    if (!firstSlice) {
+      return false;
+    }
+
+    currentPage.article.appendChild(firstSlice);
+    applyMathLayout(firstSlice);
+
+    if (fittingItemCount < items.length) {
+      const remainder = createPaginatedDailyForeignPressV2SourceNoteFragmentSlice(
+        block,
+        fittingItemCount,
+        items.length - fittingItemCount,
+        true,
+      );
+
+      if (remainder) {
+        const sourceUnitToken = block.dataset?.sourceUnitToken || "";
+        let insertionIndex = 0;
+
+        while (
+          insertionIndex < pendingBlocks.length
+          && pendingBlocks[insertionIndex]?.dataset?.sourceUnitToken === sourceUnitToken
+        ) {
+          const lane = pendingBlocks[insertionIndex]?.dataset?.sourceFragmentLane || "";
+          const laneShouldStayBeforeNote = lane === "prose" || lane === "translation";
+          const isEarlierNoteRemainder = lane === "note";
+
+          if (!laneShouldStayBeforeNote && !isEarlierNoteRemainder) {
+            break;
+          }
+
+          insertionIndex += 1;
+        }
+
+        pendingBlocks.splice(insertionIndex, 0, remainder);
+      }
+    }
+
+    return true;
+  };
+
+  const paginateDailyForeignPressV2VocabPageGroupBlock = (block) => {
+    if (!block?.classList?.contains("daily-foreign-press-v2-vocab-page-group")) {
+      return false;
+    }
+
+    const items = Array.from(block.children || []);
+
+    if (items.length < 2) {
+      return false;
+    }
+
+    if (block.isConnected) {
+      block.remove();
+    }
+
+    if (!currentPage) {
+      startNewPage();
+    }
+
+    let fittingItemCount = findFittingDailyForeignPressV2VocabPageGroupCount(block, 0);
+    const hasOnlyKeepWithNextBlock = currentPage.article.childElementCount === 1
+      && shouldKeepPaginatedBlockWithNext(currentPage.article.firstElementChild);
+
+    if (fittingItemCount === 0 && currentPage.article.childElementCount > 0 && !hasOnlyKeepWithNextBlock) {
+      commitCurrentPage();
+      startNewPage();
+      fittingItemCount = findFittingDailyForeignPressV2VocabPageGroupCount(block, 0);
+    }
+
+    if (fittingItemCount === 0) {
+      fittingItemCount = 1;
+    }
+
+    const firstSlice = createPaginatedDailyForeignPressV2VocabPageGroupSlice(
+      block,
+      0,
+      fittingItemCount,
+      fittingItemCount >= items.length,
+    );
+
+    if (!firstSlice) {
+      return false;
+    }
+
+    currentPage.article.appendChild(firstSlice);
+    applyMathLayout(firstSlice);
+
+    if (fittingItemCount < items.length) {
+      const remainder = createPaginatedDailyForeignPressV2VocabPageGroupSlice(
+        block,
+        fittingItemCount,
+        items.length - fittingItemCount,
+        true,
+      );
+
+      if (remainder) {
+        pendingBlocks.unshift(remainder);
+      }
+    }
+
+    return true;
+  };
+
+  const deferDailyForeignPressV2SourceNoteFragmentBlock = (block) => {
+    if (!block?.classList?.contains("daily-foreign-press-v2-source-note-fragment")) {
+      return false;
+    }
+
+    const sourceUnitToken = block.dataset?.sourceUnitToken || "";
+    if (!sourceUnitToken) {
+      return false;
+    }
+
+    let lastContentIndex = -1;
+
+    pendingBlocks.forEach((candidate, index) => {
+      if (candidate?.dataset?.sourceUnitToken !== sourceUnitToken) {
+        return;
+      }
+
+      const lane = candidate.dataset?.sourceFragmentLane || "";
+      if (lane === "prose" || lane === "translation") {
+        lastContentIndex = index;
+      }
+    });
+
+    if (lastContentIndex < 0) {
+      return false;
+    }
+
+    if (block.isConnected) {
+      block.remove();
+    }
+
+    pendingBlocks.splice(lastContentIndex + 1, 0, block);
+    return true;
+  };
+
   const paginateDailyForeignPressSourceUnitBlock = (block) => {
     if (!block?.classList?.contains("daily-foreign-press-source-unit-fragment")) {
       return false;
@@ -11327,8 +12145,40 @@ function buildPaginatedPreview(sourceRoot, options = {}, documentTitle = "") {
     return true;
   };
 
+  const paginateDailyForeignPressV2UnitBlock = (block) => {
+    if (!block?.classList?.contains("daily-foreign-press-v2-unit-fragment")) {
+      return false;
+    }
+
+    const isSourceUnit = block.dataset?.layoutUnitKind === "source"
+      || block.classList.contains("daily-foreign-press-v2-layout-unit-source")
+      || Boolean(block.querySelector(":scope > .daily-foreign-press-v2-layout-unit-body > .daily-foreign-press-v2-source-shell"));
+    const fragments = isSourceUnit
+      ? expandDailyForeignPressV2SourceUnitContentForPagination(block)
+      : expandDailyForeignPressV2LayoutUnitContentForPagination(block);
+
+    if (!fragments.length) {
+      return false;
+    }
+
+    if (block.isConnected) {
+      block.remove();
+    }
+
+    pendingBlocks.unshift(...fragments);
+    return true;
+  };
+
   const splitOverflowBlock = (block) => (
+    deferDailyForeignPressV2SourceNoteFragmentBlock(block)
+    ||
+    paginateDailyForeignPressV2VocabPageGroupBlock(block)
+    ||
+    paginateDailyForeignPressV2UnitBlock(block)
+    ||
     paginateDailyForeignPressSourceUnitBlock(block)
+    || paginateQuestionAnswerBoxBlock(block)
+    || paginateDailyForeignPressV2SourceNoteFragmentBlock(block)
     || paginateTableBlock(block)
     || paginateListBlock(block)
     || paginateParagraphBlock(block)
@@ -11369,22 +12219,22 @@ function buildPaginatedPreview(sourceRoot, options = {}, documentTitle = "") {
     }
 
     if (
-      isBlockFirstPagination
-      && shouldKeepPaginatedBlockWithNext(block)
+      shouldKeepPaginatedBlockWithNext(block)
       && pendingBlocks.length
       && currentPage.article.childElementCount > 0
     ) {
-      const nextBlock = pendingBlocks[0];
-      const nextProbeBlock = createKeepWithNextPaginationProbeBlock(nextBlock);
+      const nextProbeBlocks = getKeepWithNextProbeBlocks(block, pendingBlocks);
 
       currentPage.article.appendChild(block);
-      currentPage.article.appendChild(nextProbeBlock);
       applyMathLayout(block);
-      applyMathLayout(nextProbeBlock);
+      nextProbeBlocks.forEach((probe) => {
+        currentPage.article.appendChild(probe);
+        applyMathLayout(probe);
+      });
 
       const pairFits = pageHasRoom();
 
-      nextProbeBlock.remove();
+      nextProbeBlocks.forEach((probe) => probe.remove());
       block.remove();
 
       if (!pairFits) {
@@ -11397,6 +12247,13 @@ function buildPaginatedPreview(sourceRoot, options = {}, documentTitle = "") {
     applyMathLayout(block);
 
     if (pageHasRoom()) {
+      continue;
+    }
+
+    if (
+      preferSequentialFill
+      && splitOverflowBlock(block)
+    ) {
       continue;
     }
 
@@ -11414,6 +12271,16 @@ function buildPaginatedPreview(sourceRoot, options = {}, documentTitle = "") {
       }
     } else if (splitOverflowBlock(block)) {
       continue;
+    }
+
+    if (moveOverflowBlockWithPreviousKeptBlockToNextPage(block)) {
+      if (pageHasRoom()) {
+        continue;
+      }
+
+      if (splitOverflowBlock(block)) {
+        continue;
+      }
     }
 
     if (currentPage.article.childElementCount === 1) {
@@ -11436,6 +12303,7 @@ function buildPaginatedPreview(sourceRoot, options = {}, documentTitle = "") {
   }
 
   commitCurrentPage();
+  normalizeDailyForeignPressV2SourcePageGroups(preview);
   workbench.innerHTML = "";
 
   return {
@@ -11965,11 +12833,16 @@ function renderList(lines, startIndex, baseIndent, context, options = {}) {
       const nextMatch = getListMatch(raw);
       const rawDirectives = extractLeadingBlockDirectives(raw.trim());
       const rawStructuredField = startsStructuredFieldLabel(rawDirectives.text || "");
+      const rawDailyForeignPressSourceField = getDailyForeignPressLeadingFieldLabel(
+        rawDirectives.text || "",
+        DAILY_FOREIGN_PRESS_SOURCE_FIELD_LABELS,
+      );
 
       if (
         indent < baseIndent
         || (nextMatch && indent === baseIndent)
         || (indent === baseIndent && rawStructuredField)
+        || (indent === baseIndent && rawDailyForeignPressSourceField)
         || (indent === baseIndent && startsBlock(lines, index, baseIndent))
         || shouldBreakListContinuation(lines, index, baseIndent)
       ) {
@@ -17208,6 +18081,137 @@ function decodeDispositionFileName(value) {
   }
 }
 
+function isLocalExportOrigin(hostname) {
+  const normalized = String(hostname || "").trim().toLowerCase();
+  return normalized === "127.0.0.1"
+    || normalized === "localhost"
+    || normalized === "::1"
+    || normalized === "[::1]"
+    || normalized.endsWith(".localhost");
+}
+
+function shouldPreferBrowserNativeDownload(options = {}) {
+  if (options.preferBrowserDownload === true) {
+    return true;
+  }
+
+  if (options.preferBrowserDownload === false) {
+    return false;
+  }
+
+  if (typeof window === "undefined" || !window.location) {
+    return false;
+  }
+
+  const userAgent = typeof navigator !== "undefined" ? String(navigator.userAgent || "").toLowerCase() : "";
+  return /iphone|ipad|ipod|android|micromessenger|qqbrowser|ucbrowser|miuibrowser|huaweibrowser|honorbrowser/.test(userAgent);
+}
+
+function shouldAllowBrowserNativeDownloadFallback() {
+  if (typeof window === "undefined" || !window.location) {
+    return false;
+  }
+
+  return !isLocalExportOrigin(window.location.hostname);
+}
+
+function submitBrowserNativeDownload(actionUrl, fields = {}) {
+  return new Promise((resolve, reject) => {
+    if (typeof document === "undefined" || !document.body) {
+      reject(new Error("当前环境不支持浏览器原生下载。"));
+      return;
+    }
+
+    const frameName = `exportDownloadFrame-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const iframe = document.createElement("iframe");
+    const form = document.createElement("form");
+    let settled = false;
+    let sawPostSubmitLoad = false;
+
+    const cleanup = () => {
+      window.setTimeout(() => {
+        form.remove();
+        iframe.remove();
+      }, 60000);
+    };
+
+    const finalize = (callback) => {
+      if (settled) {
+        return;
+      }
+
+      settled = true;
+      cleanup();
+      callback();
+    };
+
+    iframe.name = frameName;
+    iframe.setAttribute("aria-hidden", "true");
+    iframe.tabIndex = -1;
+    iframe.style.position = "fixed";
+    iframe.style.right = "0";
+    iframe.style.bottom = "0";
+    iframe.style.width = "1px";
+    iframe.style.height = "1px";
+    iframe.style.opacity = "0";
+    iframe.style.pointerEvents = "none";
+    iframe.style.border = "0";
+
+    iframe.addEventListener("load", () => {
+      if (!sawPostSubmitLoad) {
+        sawPostSubmitLoad = true;
+        return;
+      }
+
+      try {
+        const frameDocument = iframe.contentDocument;
+        const contentType = String(frameDocument?.contentType || "").toLowerCase();
+        const text = String(frameDocument?.body?.textContent || "").trim();
+
+        if (contentType.includes("application/json") && text) {
+          const payload = JSON.parse(text);
+          const message = payload?.error?.message || payload?.error;
+
+          if (message) {
+            finalize(() => reject(new Error(message)));
+            return;
+          }
+        }
+      } catch (_error) {
+        // Ignore iframe inspection failures and let the browser own the download.
+      }
+    });
+
+    form.method = "POST";
+    form.action = actionUrl;
+    form.target = frameName;
+    form.acceptCharset = "UTF-8";
+    form.enctype = "application/x-www-form-urlencoded";
+    form.style.display = "none";
+
+    Object.entries(fields).forEach(([name, value]) => {
+      const field = document.createElement("textarea");
+      field.name = name;
+      field.value = String(value == null ? "" : value);
+      form.appendChild(field);
+    });
+
+    document.body.appendChild(iframe);
+    document.body.appendChild(form);
+
+    try {
+      form.submit();
+    } catch (error) {
+      finalize(() => reject(error));
+      return;
+    }
+
+    window.setTimeout(() => {
+      finalize(resolve);
+    }, 400);
+  });
+}
+
 async function requestNativePdfExport(html, fileName, options = {}) {
   const timeoutMs = Math.max(1000, Number(options.timeoutMs) || PDF_EXPORT_REQUEST_TIMEOUT_MS);
   const controller = typeof AbortController === "function" ? new AbortController() : null;
@@ -17219,6 +18223,18 @@ async function requestNativePdfExport(html, fileName, options = {}) {
     : "";
 
   try {
+    if (shouldPreferBrowserNativeDownload(options)) {
+      await submitBrowserNativeDownload(PDF_EXPORT_API_URL, {
+        html,
+        fileName,
+      });
+
+      return {
+        browserHandled: true,
+        fileName,
+      };
+    }
+
     const response = await fetch(PDF_EXPORT_API_URL, {
       method: "POST",
       headers: {
@@ -17260,8 +18276,20 @@ async function requestNativePdfExport(html, fileName, options = {}) {
     }
 
     if (failedToFetch) {
+      if (shouldAllowBrowserNativeDownloadFallback()) {
+        await submitBrowserNativeDownload(PDF_EXPORT_API_URL, {
+          html,
+          fileName,
+        });
+
+        return {
+          browserHandled: true,
+          fileName,
+        };
+      }
+
       throw new Error(
-        `无法连接到导出服务。请确认当前页面是通过 http://127.0.0.1:3210 打开的，并且已经登录；如果你现在是从 ${currentOrigin || "其他地址"} 打开的，就会出现这个错误。`,
+        `无法连接到导出服务。请确认当前页面和导出接口来自同一地址，并且本机导出服务仍在运行。当前打开地址：${currentOrigin || "其他地址"}。`,
       );
     }
 
@@ -17284,6 +18312,19 @@ async function requestNativePngZipExport(html, fileName, options = {}) {
     : "";
 
   try {
+    if (shouldPreferBrowserNativeDownload(options)) {
+      await submitBrowserNativeDownload(PNG_ZIP_EXPORT_API_URL, {
+        html,
+        fileName,
+      });
+
+      return {
+        browserHandled: true,
+        fileName,
+        pageCount: 0,
+      };
+    }
+
     const response = await fetch(PNG_ZIP_EXPORT_API_URL, {
       method: "POST",
       headers: {
@@ -17326,8 +18367,21 @@ async function requestNativePngZipExport(html, fileName, options = {}) {
     }
 
     if (failedToFetch) {
+      if (shouldAllowBrowserNativeDownloadFallback()) {
+        await submitBrowserNativeDownload(PNG_ZIP_EXPORT_API_URL, {
+          html,
+          fileName,
+        });
+
+        return {
+          browserHandled: true,
+          fileName,
+          pageCount: 0,
+        };
+      }
+
       throw new Error(
-        `无法连接到导出服务。请确认当前页面是通过 http://127.0.0.1:3210 打开的，并且已经登录；如果你现在是从 ${currentOrigin || "其他地址"} 打开的，就会出现这个错误。`,
+        `无法连接到导出服务。请确认当前页面和导出接口来自同一地址，并且本机导出服务仍在运行。当前打开地址：${currentOrigin || "其他地址"}。`,
       );
     }
 
@@ -17808,6 +18862,48 @@ function stripKnowledgeLeadingRoleLabel(block, label) {
     }
     element.innerHTML = source.replace(rolePattern, "");
     return true;
+  };
+
+  if (block.matches?.("p, blockquote")) {
+    return stripFromElement(block);
+  }
+
+  if (["UL", "OL"].includes(block.tagName)) {
+    const firstItemParagraph = block.querySelector(":scope > li .list-item-copy > p, :scope > li > p");
+    return stripFromElement(firstItemParagraph);
+  }
+
+  return stripFromElement(block.querySelector?.(":scope > p, :scope .list-item-copy > p"));
+}
+
+function stripDailyForeignPressSourceRoleLabel(block, label) {
+  const normalizedLabel = String(label || "").replace(/\s+/g, " ").trim();
+  if (!block || !normalizedLabel) {
+    return false;
+  }
+
+  const textPattern = new RegExp(`^(${escapePatternToken(normalizedLabel)})([:：]\\s*)`);
+  const kickerPattern = new RegExp(
+    `^(<span class="content-kicker">)${escapePatternToken(normalizedLabel)}([:：]\\s*)(</span>)`,
+  );
+
+  const stripFromElement = (element) => {
+    if (!element?.innerHTML) {
+      return false;
+    }
+
+    const source = element.innerHTML.trim();
+    if (kickerPattern.test(source)) {
+      element.innerHTML = source.replace(kickerPattern, "");
+      return true;
+    }
+
+    if (textPattern.test(source)) {
+      element.innerHTML = source.replace(textPattern, "");
+      return true;
+    }
+
+    return false;
   };
 
   if (block.matches?.("p, blockquote")) {
@@ -18413,6 +19509,7 @@ function enhanceKnowledgeMode(root) {
 const DAILY_FOREIGN_PRESS_HERO_LABELS = Object.freeze([
   "栏目",
   "来源",
+  "作者",
   "日期",
   "难度",
   "阅读时间",
@@ -18442,6 +19539,22 @@ const DAILY_FOREIGN_PRESS_SOURCE_TRANSLATION_LABELS = Object.freeze([
   "翻译",
 ]);
 
+const DAILY_FOREIGN_PRESS_SOURCE_FIELD_LABELS = Object.freeze([
+  "原文",
+  ...DAILY_FOREIGN_PRESS_SOURCE_NOTE_LABELS,
+  ...DAILY_FOREIGN_PRESS_SOURCE_TRANSLATION_LABELS,
+]);
+
+const DAILY_FOREIGN_PRESS_V2_HERO_META_LABELS = Object.freeze([
+  "栏目",
+  "来源",
+  "作者",
+  "日期",
+  "难度",
+  "阅读时间",
+  "适合",
+]);
+
 const DAILY_FOREIGN_PRESS_SENTENCE_LABELS = Object.freeze([
   "原句",
   "拆解",
@@ -18461,6 +19574,21 @@ const DAILY_FOREIGN_PRESS_VOCAB_LABELS = Object.freeze([
   "迁移",
 ]);
 
+const DAILY_FOREIGN_PRESS_V2_VOCAB_ENTRY_LABELS = Object.freeze([
+  "表达",
+  "核心表达",
+  "词汇",
+  "单词",
+  "短语",
+  "词组",
+  "固定搭配",
+]);
+
+const DAILY_FOREIGN_PRESS_V2_PRACTICE_OPTION_LINE_REGEX = /^([A-HＡ-Ｈ])(?:[.．、)）:：])\s*(.+)$/;
+const DAILY_FOREIGN_PRESS_V2_ANSWER_LINE_REGEX = /^(\d+)\s*[.．、)）]?\s*(?:答案\s*[:：])?\s*(.+)$/;
+const DAILY_FOREIGN_PRESS_V2_ANALYSIS_MARKER_REGEX = /^[【\[]?\s*解析\s*[】\]]?\s*$/;
+const DAILY_FOREIGN_PRESS_V2_ANSWER_SECTION_LABEL_REGEX = /(答案|解析|译文|仿写|翻译|参考|选择题|中译英|英译中)/;
+
 const DAILY_FOREIGN_PRESS_REVIEW_LABELS = Object.freeze([
   "练习",
   "翻译",
@@ -18473,6 +19601,7 @@ const DAILY_FOREIGN_PRESS_SECTION_THEME_MAP = Object.freeze({
   "背景速览": "background",
   "原文区": "source",
   "原文精选": "source",
+  "重点词汇": "vocab",
   "翻译区": "translation",
   "逐句精读": "deep-read",
   "长难句解析": "syntax",
@@ -18484,6 +19613,13 @@ const DAILY_FOREIGN_PRESS_SECTION_THEME_MAP = Object.freeze({
   "练习答案": "answers",
   "复盘": "review",
 });
+
+function normalizeDailyForeignPressSectionText(title) {
+  return String(title?.textContent || title || "")
+    .replace(/\s+/g, "")
+    .replace(/[：:|｜·・]/g, "")
+    .trim();
+}
 
 function decorateDailyForeignPressRoles(root) {
   root.querySelectorAll("p, li > .list-item-copy > p").forEach((paragraph) => {
@@ -18544,21 +19680,267 @@ function createDailyForeignPressSourceUnit(title = null) {
   return { unit, prose, notes, translations };
 }
 
+function createDailyForeignPressV2LayoutUnit(title = null, kind = "flow") {
+  const unit = document.createElement("section");
+  const body = document.createElement("div");
+  const normalizedKind = sanitizeBlockToken(kind, "flow") || "flow";
+  let header = null;
+
+  unit.className = `daily-foreign-press-v2-layout-unit daily-foreign-press-v2-layout-unit-${normalizedKind}`;
+  unit.dataset.layoutUnitKind = normalizedKind;
+
+  if (title) {
+    header = document.createElement("header");
+    header.className = "daily-foreign-press-v2-layout-unit-header";
+    title.classList.add("daily-foreign-press-v2-layout-unit-title");
+    header.appendChild(title);
+    unit.appendChild(header);
+  } else {
+    unit.classList.add("daily-foreign-press-v2-layout-unit-root");
+  }
+
+  body.className = "daily-foreign-press-v2-layout-unit-body";
+  unit.appendChild(body);
+  return { unit, header, body };
+}
+
+function createDailyForeignPressV2SourceUnit(title = null) {
+  const unitState = createDailyForeignPressV2LayoutUnit(title, "source");
+  const shell = document.createElement("div");
+  const main = document.createElement("div");
+  const prose = document.createElement("div");
+  const notes = document.createElement("aside");
+  const translations = document.createElement("div");
+
+  if (title) {
+    title.classList.add("daily-foreign-press-v2-source-title");
+  }
+
+  shell.className = "daily-foreign-press-v2-source-shell";
+  main.className = "daily-foreign-press-v2-source-main";
+  prose.className = "daily-foreign-press-v2-source-prose";
+  notes.className = "daily-foreign-press-v2-source-notes";
+  translations.className = "daily-foreign-press-v2-source-translations";
+
+  main.appendChild(prose);
+  main.appendChild(translations);
+  shell.appendChild(main);
+  shell.appendChild(notes);
+  unitState.body.appendChild(shell);
+
+  return {
+    unit: unitState.unit,
+    header: unitState.header,
+    body: unitState.body,
+    main,
+    prose,
+    notes,
+    translations,
+  };
+}
+
+function finalizeDailyForeignPressV2SourceUnit(unitState) {
+  if (!unitState) {
+    return;
+  }
+
+  unitState.unit.classList.toggle(
+    "daily-foreign-press-v2-source-unit-has-notes",
+    unitState.notes.childElementCount > 0,
+  );
+
+  unitState.unit.classList.toggle(
+    "daily-foreign-press-v2-source-unit-has-translations",
+    unitState.translations.childElementCount > 0,
+  );
+
+  if (!unitState.translations.childElementCount) {
+    unitState.translations.remove();
+  }
+}
+
+function buildDailyForeignPressV2SourceBoard(body, blocks) {
+  if (!body) {
+    return;
+  }
+
+  const board = document.createElement("section");
+  board.className = "daily-foreign-press-v2-source-board";
+  let currentUnit = createDailyForeignPressV2SourceUnit();
+  let currentLane = "prose";
+
+  const commitUnit = () => {
+    if (
+      currentUnit.prose.childElementCount
+      || currentUnit.notes.childElementCount
+      || currentUnit.translations.childElementCount
+    ) {
+      finalizeDailyForeignPressV2SourceUnit(currentUnit);
+      board.appendChild(currentUnit.unit);
+    }
+  };
+
+  blocks.forEach((block) => {
+    if (block.tagName === "H3") {
+      commitUnit();
+      currentUnit = createDailyForeignPressV2SourceUnit(block);
+      currentLane = "prose";
+      return;
+    }
+
+    if (block.tagName === "HR") {
+      commitUnit();
+      block.classList.add("daily-foreign-press-v2-divider");
+      body.appendChild(block);
+      currentUnit = createDailyForeignPressV2SourceUnit();
+      currentLane = "prose";
+      return;
+    }
+
+    if (block.tagName === "H4") {
+      block.classList.add("daily-foreign-press-v2-minor-title");
+    }
+
+    block.classList.add("daily-foreign-press-v2-block", classifyDailyForeignPressV2Block(block));
+    const fieldLabel = getDailyForeignPressSourceFieldLabel(block);
+
+    if (fieldLabel === "翻译") {
+      currentLane = "translations";
+      block.classList.add("daily-foreign-press-v2-source-translation-block");
+      currentUnit.translations.appendChild(block);
+      return;
+    }
+
+    if (["重点词", "词注", "边注"].includes(fieldLabel)) {
+      currentLane = "notes";
+      return;
+    }
+
+    if (fieldLabel === "原文") {
+      if (
+        currentUnit.prose.childElementCount
+        || currentUnit.translations.childElementCount
+        || currentUnit.notes.childElementCount
+      ) {
+        commitUnit();
+        currentUnit = createDailyForeignPressV2SourceUnit();
+      }
+
+      currentLane = "prose";
+      block.classList.add("daily-foreign-press-v2-source-prose-block");
+      currentUnit.prose.appendChild(block);
+      return;
+    }
+
+    if (currentLane === "translations") {
+      block.classList.add("daily-foreign-press-v2-source-translation-block");
+      currentUnit.translations.appendChild(block);
+      return;
+    }
+
+    if (currentLane === "notes") {
+      return;
+    }
+
+    block.classList.add("daily-foreign-press-v2-source-prose-block");
+    currentUnit.prose.appendChild(block);
+  });
+
+  commitUnit();
+
+  if (board.childElementCount) {
+    body.appendChild(board);
+  }
+}
+
+function buildDailyForeignPressV2FlowBoardBody(body, blocks) {
+  if (!body) {
+    return;
+  }
+
+  let currentUnit = createDailyForeignPressV2LayoutUnit();
+
+  const commitUnit = () => {
+    if (currentUnit.header || currentUnit.body.childElementCount) {
+      body.appendChild(currentUnit.unit);
+    }
+  };
+
+  blocks.forEach((block) => {
+    if (block.tagName === "H3") {
+      commitUnit();
+      currentUnit = createDailyForeignPressV2LayoutUnit(block);
+      return;
+    }
+
+    if (block.tagName === "HR") {
+      commitUnit();
+      block.classList.add("daily-foreign-press-v2-divider");
+      body.appendChild(block);
+      currentUnit = createDailyForeignPressV2LayoutUnit();
+      return;
+    }
+
+    if (block.tagName === "H4") {
+      block.classList.add("daily-foreign-press-v2-minor-title");
+    }
+
+    block.classList.add("daily-foreign-press-v2-block", classifyDailyForeignPressV2Block(block));
+    currentUnit.body.appendChild(block);
+  });
+
+  commitUnit();
+}
+
+function getDailyForeignPressBlockLeadText(block) {
+  if (!block || !block.tagName) {
+    return "";
+  }
+
+  if (["UL", "OL"].includes(block.tagName)) {
+    const firstItemText = block.querySelector?.(":scope > li:first-child .list-item-text")
+      || block.querySelector?.(":scope > li:first-child p")
+      || block.querySelector?.(":scope > li:first-child");
+    return String(firstItemText?.textContent || block.textContent || "").replace(/\u00a0/g, " ").trim();
+  }
+
+  return String(block.textContent || "").replace(/\u00a0/g, " ").trim();
+}
+
+function getDailyForeignPressLeadingFieldLabel(text, labels) {
+  const normalized = stripLeadingStrongLabelMarkup(String(text || ""))
+    .replace(/\u00a0/g, " ")
+    .trim()
+    .replace(/^[>+\-*•\s]+/, "")
+    .trim();
+
+  if (!normalized || !Array.isArray(labels) || !labels.length) {
+    return "";
+  }
+
+  const labelPattern = labels.map(escapePatternToken).join("|");
+  const bracketMatch = normalized.match(new RegExp(`^[【\\[「『（(]\\s*(${labelPattern})\\s*[】\\]」』）)]\\s*`));
+  if (bracketMatch) {
+    return bracketMatch[1].trim();
+  }
+
+  const plainMatch = normalized.match(new RegExp(`^(${labelPattern})\\s*(?:[:：]|[-－–—]|\\s+|$)`));
+  return plainMatch ? plainMatch[1].trim() : "";
+}
+
 function getDailyForeignPressSourceFieldLabel(block) {
   if (!block || !block.textContent) {
     return "";
   }
 
-  if (!["P", "BLOCKQUOTE"].includes(block.tagName || "")) {
+  if (!["P", "BLOCKQUOTE", "UL", "OL"].includes(block.tagName || "")) {
     return "";
   }
 
-  const text = String(block.textContent || "").replace(/\u00a0/g, " ").trim();
-  if (!startsStructuredFieldLabel(text)) {
-    return "";
-  }
-
-  return getStructuredFieldLabel(text);
+  return getDailyForeignPressLeadingFieldLabel(
+    getDailyForeignPressBlockLeadText(block),
+    DAILY_FOREIGN_PRESS_SOURCE_FIELD_LABELS,
+  );
 }
 
 function isDailyForeignPressSourceNoteBlock(block) {
@@ -18699,8 +20081,27 @@ function buildDailyForeignPressSourceBoard(body, blocks) {
 }
 
 function getDailyForeignPressSectionTheme(title) {
-  const text = String(title?.textContent || "").replace(/\s+/g, " ").trim();
-  return DAILY_FOREIGN_PRESS_SECTION_THEME_MAP[text] || "default";
+  const rawText = String(title?.textContent || "").replace(/\s+/g, " ").trim();
+  const text = normalizeDailyForeignPressSectionText(rawText);
+
+  if (!text) {
+    return "default";
+  }
+
+  if (DAILY_FOREIGN_PRESS_SECTION_THEME_MAP[rawText]) {
+    return DAILY_FOREIGN_PRESS_SECTION_THEME_MAP[rawText];
+  }
+
+  if (text.includes("原文")) return "source";
+  if (text.includes("背景")) return "background";
+  if (text.includes("翻译区")) return "translation";
+  if (text.includes("长难句") || text.includes("句法") || text.includes("拆解")) return "syntax";
+  if (text.includes("表达") || text.includes("迁移")) return "transfer";
+  if (text.includes("词汇复盘") || text.endsWith("复盘")) return "review";
+  if (text.includes("练习答案") || text.endsWith("答案")) return "answers";
+  if (text.includes("练习") || text.includes("习题")) return "practice";
+  if (text.includes("词汇")) return "vocab";
+  return DAILY_FOREIGN_PRESS_SECTION_THEME_MAP[rawText] || "default";
 }
 
 function classifyDailyForeignPressBlock(block) {
@@ -18743,6 +20144,841 @@ function classifyDailyForeignPressBlock(block) {
   }
 
   return "daily-foreign-press-block-flow";
+}
+
+function classifyDailyForeignPressV2Block(block) {
+  return String(classifyDailyForeignPressBlock(block)).replace(/^daily-foreign-press-/, "daily-foreign-press-v2-");
+}
+
+function getDailyForeignPressDecoratedLabel(block) {
+  const kickerText = String(block?.querySelector?.(":scope > .content-kicker")?.textContent || "")
+    .replace(/[：:\s]+$/g, "")
+    .trim();
+
+  if (kickerText) {
+    return kickerText;
+  }
+
+  return getDailyForeignPressLeadingFieldLabel(
+    getDailyForeignPressBlockLeadText(block),
+    DAILY_FOREIGN_PRESS_HERO_LABELS,
+  );
+}
+
+function isDailyForeignPressV2VocabEntryLeadBlock(block) {
+  if (!block || !block.tagName) {
+    return false;
+  }
+
+  if (!["P", "BLOCKQUOTE", "UL", "OL"].includes(block.tagName)) {
+    return false;
+  }
+
+  return DAILY_FOREIGN_PRESS_V2_VOCAB_ENTRY_LABELS.includes(
+    getDailyForeignPressLeadingFieldLabel(
+      getDailyForeignPressBlockLeadText(block),
+      DAILY_FOREIGN_PRESS_V2_VOCAB_ENTRY_LABELS,
+    ),
+  );
+}
+
+function isDailyForeignPressV2VocabFallbackLeadBlock(block) {
+  if (!block || !block.tagName) {
+    return false;
+  }
+
+  return ["P", "BLOCKQUOTE"].includes(block.tagName);
+}
+
+function promoteDailyForeignPressV2VocabItem(block, order) {
+  if (!block || !order) {
+    return null;
+  }
+
+  const item = document.createElement("section");
+  item.className = "daily-foreign-press-v2-vocab-item";
+  item.dataset.vocabOrder = String(order);
+  block.before(item);
+  item.appendChild(block);
+  block.classList.add("daily-foreign-press-v2-vocab-lead");
+  applyDailyForeignPressV2VocabOrderLabel(block, order);
+  return item;
+}
+
+function applyDailyForeignPressV2VocabOrderLabel(block, order) {
+  if (!block) {
+    return false;
+  }
+
+  const orderText = `${order}.`;
+  const decorateElement = (element) => {
+    if (!element) {
+      return false;
+    }
+
+    const kicker = element.querySelector(":scope > .content-kicker");
+    if (kicker) {
+      kicker.textContent = orderText;
+      kicker.dataset.mdLabel = orderText;
+      kicker.classList.add("daily-foreign-press-v2-vocab-order");
+      return true;
+    }
+
+    const label = document.createElement("span");
+    label.className = "content-kicker daily-foreign-press-v2-vocab-order";
+    label.dataset.serializationSkip = "true";
+    label.dataset.mdLabel = orderText;
+    label.textContent = orderText;
+    element.insertBefore(label, element.firstChild);
+    return true;
+  };
+
+  if (block.matches?.("p, blockquote")) {
+    return decorateElement(block);
+  }
+
+  if (["UL", "OL"].includes(block.tagName)) {
+    return decorateElement(block.querySelector(":scope > li .list-item-copy > p, :scope > li > p"));
+  }
+
+  return decorateElement(block.querySelector(":scope > p, :scope .list-item-copy > p"));
+}
+
+function normalizeDailyForeignPressV2VocabUnitBody(unitBody, startOrder = 0) {
+  if (!unitBody) {
+    return startOrder;
+  }
+
+  let order = startOrder;
+  let currentItem = null;
+  const children = Array.from(unitBody.children || []);
+  const hasExplicitLead = children.some((child) => isDailyForeignPressV2VocabEntryLeadBlock(child));
+
+  children.forEach((child) => {
+    if (child.classList?.contains("daily-foreign-press-v2-vocab-item")) {
+      currentItem = child;
+      return;
+    }
+
+    if (child.tagName === "HR" || child.tagName === "H4") {
+      currentItem = null;
+      return;
+    }
+
+    if (
+      isDailyForeignPressV2VocabEntryLeadBlock(child)
+      || (!hasExplicitLead && isDailyForeignPressV2VocabFallbackLeadBlock(child))
+    ) {
+      order += 1;
+      currentItem = promoteDailyForeignPressV2VocabItem(child, order);
+      return;
+    }
+
+    if (currentItem) {
+      currentItem.appendChild(child);
+    }
+  });
+
+  return order;
+}
+
+function normalizeDailyForeignPressV2VocabBoard(board) {
+  if (!board?.matches?.('.daily-foreign-press-v2-board[data-daily-foreign-press-theme="vocab"]')) {
+    return;
+  }
+
+  let order = 0;
+  board.querySelectorAll(":scope > .daily-foreign-press-v2-board-body > .daily-foreign-press-v2-layout-unit > .daily-foreign-press-v2-layout-unit-body").forEach((unitBody) => {
+    order = normalizeDailyForeignPressV2VocabUnitBody(unitBody, order);
+  });
+}
+
+function normalizeDailyForeignPressV2PracticeOptionLabel(value) {
+  const source = String(value || "").trim();
+  if (!source) {
+    return "";
+  }
+
+  const char = source[0];
+  const code = char.charCodeAt(0);
+  const normalized = code >= 65313 && code <= 65320
+    ? String.fromCharCode(code - 65248)
+    : char.toUpperCase();
+
+  return /^[A-H]$/.test(normalized) ? normalized : char;
+}
+
+function splitDailyForeignPressV2PracticeHtmlLines(html) {
+  return String(html || "")
+    .split(/<br\s*\/?>/i)
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+function parseDailyForeignPressV2PracticeOptionLine(lineHtml) {
+  const source = String(lineHtml || "").trim();
+  if (!source) {
+    return null;
+  }
+
+  const plain = extractPlainTextFromHtml(source).replace(/\u00a0/g, " ").trim();
+  const match = plain.match(DAILY_FOREIGN_PRESS_V2_PRACTICE_OPTION_LINE_REGEX);
+
+  if (!match) {
+    return null;
+  }
+
+  const contentHtml = source
+    .replace(/^(?:<(?:strong|b)>\s*[A-HＡ-Ｈ](?:[.．、)）:：])\s*<\/(?:strong|b)>|[A-HＡ-Ｈ](?:[.．、)）:：]))(?:\s|&nbsp;|　)*/i, "")
+    .trim();
+
+  return {
+    label: `${normalizeDailyForeignPressV2PracticeOptionLabel(match[1])}.`,
+    html: contentHtml || escapeHtml(match[2]),
+  };
+}
+
+function createDailyForeignPressV2PracticeParagraph(prototype, className, labelClassName, labelText, textClassName, html) {
+  const paragraph = prototype?.cloneNode(false) || document.createElement("p");
+
+  paragraph.classList.remove("list-item-line", "list-item-line-ordered", "list-item-line-bullet");
+  paragraph.classList.add("daily-foreign-press-v2-block", "daily-foreign-press-v2-block-flow", className);
+  paragraph.innerHTML = [
+    `<span class="${labelClassName}" data-serialization-skip="true">${escapeHtml(labelText)}</span>`,
+    `<span class="${textClassName}">${html}</span>`,
+  ].join("");
+  return paragraph;
+}
+
+function extractDailyForeignPressV2PracticeQuestionContent(item, fallbackIndex = 0) {
+  const body = item?.querySelector?.(":scope > .list-item-body");
+  const stemParagraph = body?.querySelector?.(":scope > .list-item-copy > p");
+  const markerText = String(stemParagraph?.querySelector?.(":scope > .inline-list-marker-ordered")?.textContent || "").trim()
+    || `${fallbackIndex + 1}.`;
+  const lineEntries = [];
+
+  if (stemParagraph) {
+    const stemTextHtml = String(stemParagraph.querySelector(":scope > .list-item-text")?.innerHTML || "").trim();
+    splitDailyForeignPressV2PracticeHtmlLines(stemTextHtml).forEach((lineHtml) => {
+      lineEntries.push({ html: lineHtml, prototype: stemParagraph });
+    });
+  }
+
+  Array.from(body?.children || []).forEach((child) => {
+    if (child.classList?.contains("list-item-copy") || !child.matches?.("p, blockquote")) {
+      return;
+    }
+
+    splitDailyForeignPressV2PracticeHtmlLines(child.innerHTML).forEach((lineHtml) => {
+      lineEntries.push({ html: lineHtml, prototype: child });
+    });
+  });
+
+  const stemLines = [];
+  const options = [];
+  let currentOption = null;
+
+  lineEntries.forEach((entry) => {
+    const option = parseDailyForeignPressV2PracticeOptionLine(entry.html);
+
+    if (option) {
+      currentOption = {
+        ...option,
+        prototype: entry.prototype,
+      };
+      options.push(currentOption);
+      return;
+    }
+
+    if (currentOption) {
+      currentOption.html = currentOption.html
+        ? `${currentOption.html}<br>${entry.html}`
+        : entry.html;
+      return;
+    }
+
+    stemLines.push(entry.html);
+  });
+
+  options.sort((left, right) => left.label.localeCompare(right.label, "en"));
+
+  return {
+    markerText,
+    stemHtml: stemLines.join("<br>").trim(),
+    stemPrototype: stemParagraph,
+    options,
+  };
+}
+
+function normalizeDailyForeignPressV2PracticeChoiceList(list) {
+  if (!list?.matches?.("ol.note-list.ordered-list")) {
+    return false;
+  }
+
+  const items = getPaginatedListItems(list);
+  const questions = items.map((item, index) => extractDailyForeignPressV2PracticeQuestionContent(item, index));
+
+  if (!questions.some((question) => question.options.length)) {
+    return false;
+  }
+
+  const fragment = document.createDocumentFragment();
+
+  questions.forEach((question, index) => {
+    if (question.stemHtml) {
+      const stem = createDailyForeignPressV2PracticeParagraph(
+        question.stemPrototype,
+        "daily-foreign-press-v2-practice-question-stem",
+        "daily-foreign-press-v2-practice-question-number",
+        question.markerText || `${index + 1}.`,
+        "daily-foreign-press-v2-practice-question-text",
+        question.stemHtml,
+      );
+      stem.dataset.practiceQuestionIndex = String(index + 1);
+      fragment.appendChild(stem);
+    }
+
+    question.options.forEach((option) => {
+      const optionBlock = createDailyForeignPressV2PracticeParagraph(
+        option.prototype,
+        "daily-foreign-press-v2-practice-option",
+        "daily-foreign-press-v2-practice-option-label",
+        option.label,
+        "daily-foreign-press-v2-practice-option-text",
+        option.html,
+      );
+      optionBlock.dataset.practiceQuestionIndex = String(index + 1);
+      fragment.appendChild(optionBlock);
+    });
+  });
+
+  list.replaceWith(fragment);
+  return true;
+}
+
+function normalizeDailyForeignPressV2PracticeLooseOptionBlock(block, questionIndex = "") {
+  if (!block?.matches?.("p, blockquote")) {
+    return null;
+  }
+
+  const option = parseDailyForeignPressV2PracticeOptionLine(block.innerHTML);
+  if (!option) {
+    return null;
+  }
+
+  const optionBlock = createDailyForeignPressV2PracticeParagraph(
+    block,
+    "daily-foreign-press-v2-practice-option",
+    "daily-foreign-press-v2-practice-option-label",
+    option.label,
+    "daily-foreign-press-v2-practice-option-text",
+    option.html,
+  );
+
+  if (questionIndex) {
+    optionBlock.dataset.practiceQuestionIndex = questionIndex;
+  }
+
+  return optionBlock;
+}
+
+function normalizeDailyForeignPressV2PracticeBoard(board) {
+  if (!board?.matches?.('.daily-foreign-press-v2-board[data-daily-foreign-press-theme="practice"]')) {
+    return;
+  }
+
+  board.querySelectorAll("ol.note-list.ordered-list").forEach((list) => {
+    normalizeDailyForeignPressV2PracticeChoiceList(list);
+  });
+
+  board.querySelectorAll(":scope > .daily-foreign-press-v2-board-body > .daily-foreign-press-v2-layout-unit > .daily-foreign-press-v2-layout-unit-body").forEach((unitBody) => {
+    let currentQuestionIndex = "";
+
+    Array.from(unitBody.children || []).forEach((child) => {
+      if (child.classList?.contains("daily-foreign-press-v2-practice-question-stem")) {
+        currentQuestionIndex = child.dataset.practiceQuestionIndex || currentQuestionIndex || "";
+        return;
+      }
+
+      if (child.classList?.contains("daily-foreign-press-v2-practice-option")) {
+        currentQuestionIndex = child.dataset.practiceQuestionIndex || currentQuestionIndex || "";
+        return;
+      }
+
+      const normalizedOption = normalizeDailyForeignPressV2PracticeLooseOptionBlock(child, currentQuestionIndex);
+      if (!normalizedOption) {
+        currentQuestionIndex = "";
+        return;
+      }
+
+      child.replaceWith(normalizedOption);
+    });
+  });
+}
+
+function extractDailyForeignPressV2AnswerEntry(block) {
+  if (!block?.matches?.("p, blockquote")) {
+    return null;
+  }
+
+  const plain = extractPlainTextFromHtml(block.innerHTML).replace(/\u00a0/g, " ").trim();
+  const match = plain.match(DAILY_FOREIGN_PRESS_V2_ANSWER_LINE_REGEX);
+  if (!match) {
+    return null;
+  }
+
+  const number = String(match[1] || "").trim();
+  const answerText = String(match[2] || "").trim();
+  if (!number || !answerText) {
+    return null;
+  }
+
+  return {
+    number,
+    answerText,
+  };
+}
+
+function isDailyForeignPressV2AnalysisMarker(block) {
+  if (!block?.matches?.("p, blockquote")) {
+    return false;
+  }
+
+  const plain = extractPlainTextFromHtml(block.innerHTML).replace(/\u00a0/g, " ").trim();
+  return DAILY_FOREIGN_PRESS_V2_ANALYSIS_MARKER_REGEX.test(plain);
+}
+
+function createDailyForeignPressV2AnswerLine(entry) {
+  const paragraph = document.createElement("p");
+  const lineHtml = String(entry?.html || "").trim() || escapeHtml(entry.answerText);
+  const prefixHtml = entry.number
+    ? `<span class="daily-foreign-press-v2-answer-number" data-serialization-skip="true">${escapeHtml(`${entry.number}、`)}</span>`
+    : `<span class="daily-foreign-press-v2-answer-prefix" data-serialization-skip="true">答案：</span>`;
+  paragraph.className = "daily-foreign-press-v2-block daily-foreign-press-v2-block-flow daily-foreign-press-v2-answer-line";
+  paragraph.innerHTML = `${prefixHtml}<span class="daily-foreign-press-v2-answer-value">${lineHtml}</span>`;
+  return paragraph;
+}
+
+function applyDailyForeignPressV2AnswerRoleLabel(block, label = "解析", kind = "analysis") {
+  const normalizedLabel = String(label || "").trim() || "解析";
+  if (!block || !normalizedLabel) {
+    return false;
+  }
+
+  const labelRule = {
+    labels: [normalizedLabel],
+    classNames: ["daily-foreign-press-role", "daily-foreign-press-role-review", `daily-foreign-press-v2-answer-${sanitizeBlockToken(kind, "analysis")}-block`],
+  };
+
+  block.classList.add(`daily-foreign-press-v2-answer-${sanitizeBlockToken(kind, "analysis")}-block`);
+
+  if (block.matches?.("p, blockquote")) {
+    if (decorateLeadingLabel(block, [labelRule])) {
+      return true;
+    }
+
+    block.classList.add("daily-foreign-press-role", "daily-foreign-press-role-review");
+    if (!block.querySelector(":scope > .content-kicker")) {
+      const kicker = document.createElement("span");
+      kicker.className = "content-kicker";
+      kicker.dataset.serializationSkip = "true";
+      kicker.dataset.mdLabel = normalizedLabel;
+      kicker.textContent = normalizedLabel;
+      block.insertBefore(kicker, block.firstChild);
+    }
+    return true;
+  }
+
+  return false;
+}
+
+function applyDailyForeignPressV2AnswerAnalysisLabel(block) {
+  return applyDailyForeignPressV2AnswerRoleLabel(block, "解析", "analysis");
+}
+
+function stripDailyForeignPressV2AnswerLeadHtml(html) {
+  return String(html || "")
+    .replace(/^(?:<(?:strong|b)>\s*)?答案(?:\s*[:：])(?:\s*<\/(?:strong|b)>)?(?:\s|&nbsp;|　)*/i, "")
+    .trim();
+}
+
+function normalizeDailyForeignPressV2AnswerMarkerText(value, fallback = "") {
+  const plain = extractPlainTextFromHtml(String(value || "")).replace(/\u00a0/g, " ").trim();
+  const match = plain.match(/^([0-9０-９一二三四五六七八九十百千]+)\s*[.．、)）]?$/);
+  return match ? normalizeQuestionBodyNumberText(match[1]) : fallback;
+}
+
+function createDailyForeignPressV2AnswerLooseParagraph(prototype, html) {
+  const paragraph = prototype?.cloneNode(false) || document.createElement("p");
+  paragraph.classList.remove("list-item-line", "list-item-line-ordered", "list-item-line-bullet");
+  paragraph.innerHTML = String(html || "").trim();
+  return paragraph;
+}
+
+function extractDailyForeignPressV2AnswerSegmentsFromList(list) {
+  if (!list?.matches?.("ol, ul")) {
+    return [];
+  }
+
+  return getPaginatedListItems(list).flatMap((item, index) => {
+    const body = item?.querySelector?.(":scope > .list-item-body");
+    const paragraph = body?.querySelector?.(":scope > .list-item-copy > p");
+    const marker = paragraph?.querySelector?.(":scope > .inline-list-marker-ordered, :scope > .inline-list-marker-bullet");
+    const markerText = normalizeDailyForeignPressV2AnswerMarkerText(marker?.textContent || "", String(index + 1));
+    const lineHtmlEntries = splitDailyForeignPressV2PracticeHtmlLines(
+      String(paragraph?.querySelector?.(":scope > .list-item-text")?.innerHTML || paragraph?.innerHTML || "").trim(),
+    );
+    const answerSourceHtml = String(lineHtmlEntries.shift() || "").trim();
+    const answerHtml = stripDailyForeignPressV2AnswerLeadHtml(answerSourceHtml);
+    const answerText = extractPlainTextFromHtml(answerHtml || answerSourceHtml).replace(/\u00a0/g, " ").trim();
+
+    if (!answerText) {
+      return [];
+    }
+
+    const segments = [{
+      type: "answer",
+      entry: {
+        number: markerText,
+        answerText,
+        html: answerHtml || escapeHtml(answerText),
+      },
+    }];
+
+    lineHtmlEntries.forEach((lineHtml) => {
+      const block = createDailyForeignPressV2AnswerLooseParagraph(paragraph, lineHtml);
+      segments.push({
+        type: normalizeDailyForeignPressV2AnswerSubtitleBlock(block) ? "subtitle" : "block",
+        block,
+      });
+    });
+
+    return segments;
+  });
+}
+
+function isDailyForeignPressV2AnswerSubtitleBlock(block) {
+  if (!block?.matches?.("p, blockquote")) {
+    return false;
+  }
+
+  const plain = extractPlainTextFromHtml(block.innerHTML).replace(/\u00a0/g, " ").trim();
+  if (!plain || plain.length > 24 || !/[：:]$/.test(plain)) {
+    return false;
+  }
+
+  return block.querySelector("strong, b") !== null || /^[^\s：:]{2,20}[：:]$/.test(plain);
+}
+
+function normalizeDailyForeignPressV2AnswerSubtitleBlock(block) {
+  if (!isDailyForeignPressV2AnswerSubtitleBlock(block)) {
+    return false;
+  }
+
+  const plain = extractPlainTextFromHtml(block.innerHTML).replace(/\u00a0/g, " ").trim().replace(/[：:]\s*$/g, "");
+  block.classList.add("daily-foreign-press-v2-minor-title", "daily-foreign-press-v2-answer-subtitle");
+  block.textContent = plain;
+  return true;
+}
+
+function isDailyForeignPressV2AnswerPlainSectionLabelBlock(block) {
+  if (!block?.matches?.("p, blockquote")) {
+    return false;
+  }
+
+  const plain = extractPlainTextFromHtml(block.innerHTML).replace(/\u00a0/g, " ").trim();
+  if (!plain || plain.length > 24) {
+    return false;
+  }
+
+  if (
+    extractDailyForeignPressV2AnswerEntry(block)
+    || isDailyForeignPressV2AnalysisMarker(block)
+    || /[。！？!?；;，,]/.test(plain)
+  ) {
+    return false;
+  }
+
+  return DAILY_FOREIGN_PRESS_V2_ANSWER_SECTION_LABEL_REGEX.test(plain)
+    || block.querySelector("strong, b") !== null;
+}
+
+function normalizeDailyForeignPressV2AnswerBoundaryBlock(block) {
+  if (!block || block.nodeType !== Node.ELEMENT_NODE) {
+    return false;
+  }
+
+  if (block.classList?.contains("daily-foreign-press-v2-answer-subtitle")) {
+    return true;
+  }
+
+  if (/^H[3-6]$/.test(block.tagName || "")) {
+    block.classList.add("daily-foreign-press-v2-minor-title", "daily-foreign-press-v2-answer-subtitle");
+    return true;
+  }
+
+  if (isDailyForeignPressV2AnswerPlainSectionLabelBlock(block)) {
+    block.classList.add("daily-foreign-press-v2-minor-title", "daily-foreign-press-v2-answer-subtitle");
+    block.textContent = extractPlainTextFromHtml(block.innerHTML).replace(/\u00a0/g, " ").trim();
+    return true;
+  }
+
+  return normalizeDailyForeignPressV2AnswerSubtitleBlock(block);
+}
+
+function createDailyForeignPressV2UnnumberedAnswerEntry(block) {
+  if (!block?.matches?.("p, blockquote")) {
+    return null;
+  }
+
+  const html = String(block.innerHTML || "").trim();
+  const answerHtml = stripDailyForeignPressV2AnswerLeadHtml(html) || html;
+  const answerText = extractPlainTextFromHtml(answerHtml).replace(/\u00a0/g, " ").trim();
+
+  if (!answerText) {
+    return null;
+  }
+
+  return {
+    number: "",
+    answerText,
+    html: answerHtml,
+  };
+}
+
+function createDailyForeignPressV2AnswerBlocksFromBox(box) {
+  if (!box?.classList?.contains("question-answer-box")) {
+    return [];
+  }
+
+  const rows = Array.from(box.querySelectorAll(":scope > .question-answer-box-row, :scope > .answer-analysis-block-body > .question-answer-box-row"));
+  if (!rows.length) {
+    return [];
+  }
+
+  const output = [];
+  let currentItem = null;
+
+  const pushAnswerEntry = (entry) => {
+    if (!entry) {
+      return;
+    }
+
+    const item = document.createElement("section");
+    item.className = "daily-foreign-press-v2-answer-item";
+    if (entry.number) {
+      item.dataset.answerIndex = entry.number;
+    }
+    item.appendChild(createDailyForeignPressV2AnswerLine(entry));
+    output.push(item);
+    currentItem = item;
+  };
+
+  rows.forEach((row) => {
+    const kind = String(row.dataset.answerBlockKind || "").trim() || "analysis";
+    const label = String(
+      row.dataset.answerBlockLabel
+      || row.querySelector(":scope > .question-answer-box-label")?.dataset.mdLabel
+      || QUESTION_DETAIL_KIND_LABELS[kind]
+      || "解析"
+    ).trim() || "解析";
+    const bodyChildren = Array.from(row.querySelector(":scope > .answer-analysis-block-row-body")?.children || []);
+
+    bodyChildren.forEach((child) => {
+      if (normalizeDailyForeignPressV2AnswerBoundaryBlock(child)) {
+        currentItem = null;
+        output.push(child);
+        return;
+      }
+
+      const listSegments = extractDailyForeignPressV2AnswerSegmentsFromList(child);
+      if (listSegments.length) {
+        listSegments.forEach((segment) => {
+          if (segment.type === "answer") {
+            pushAnswerEntry(segment.entry);
+            return;
+          }
+
+          if (segment.type === "subtitle") {
+            currentItem = null;
+            output.push(segment.block);
+            return;
+          }
+
+          if (segment.type === "block") {
+            if (currentItem && kind !== "answer") {
+              applyDailyForeignPressV2AnswerRoleLabel(segment.block, label, kind);
+              currentItem.appendChild(segment.block);
+              return;
+            }
+
+            output.push(segment.block);
+            currentItem = null;
+          }
+        });
+        return;
+      }
+
+      if (kind === "answer") {
+        const entry = createDailyForeignPressV2UnnumberedAnswerEntry(child);
+        if (entry) {
+          pushAnswerEntry(entry);
+          return;
+        }
+      }
+
+      if (currentItem && kind !== "answer") {
+        applyDailyForeignPressV2AnswerRoleLabel(child, label, kind);
+        currentItem.appendChild(child);
+        return;
+      }
+
+      output.push(child);
+      currentItem = null;
+    });
+  });
+
+  return output;
+}
+
+function normalizeDailyForeignPressV2AnswerUnitBody(unitBody) {
+  if (!unitBody) {
+    return false;
+  }
+
+  const blocks = Array.from(unitBody.children || []);
+  if (!blocks.length) {
+    return false;
+  }
+
+  const hasDirectAnswerEntry = blocks.some((child) => Boolean(extractDailyForeignPressV2AnswerEntry(child)));
+  if (!hasDirectAnswerEntry) {
+    return false;
+  }
+
+  let answerCount = 0;
+  const fragment = document.createDocumentFragment();
+  let currentItem = null;
+
+  const commitCurrentItem = () => {
+    if (!currentItem) {
+      return;
+    }
+
+    fragment.appendChild(currentItem.element);
+    currentItem = null;
+  };
+
+  blocks.forEach((child) => {
+    if (child.tagName === "HR") {
+      commitCurrentItem();
+      fragment.appendChild(child);
+      return;
+    }
+
+    if (normalizeDailyForeignPressV2AnswerBoundaryBlock(child)) {
+      commitCurrentItem();
+      fragment.appendChild(child);
+      return;
+    }
+
+    const answerEntry = extractDailyForeignPressV2AnswerEntry(child);
+    if (answerEntry) {
+      commitCurrentItem();
+      answerCount += 1;
+      const item = document.createElement("section");
+      item.className = "daily-foreign-press-v2-answer-item";
+      item.dataset.answerIndex = answerEntry.number;
+      item.appendChild(createDailyForeignPressV2AnswerLine(answerEntry));
+      currentItem = {
+        element: item,
+        hasAnalysis: false,
+        pendingAnalysisLabel: false,
+      };
+      return;
+    }
+
+    if (isDailyForeignPressV2AnalysisMarker(child)) {
+      if (currentItem) {
+        currentItem.pendingAnalysisLabel = true;
+      }
+      return;
+    }
+
+    if (!currentItem) {
+      fragment.appendChild(child);
+      return;
+    }
+
+    if (!currentItem.hasAnalysis || currentItem.pendingAnalysisLabel) {
+      applyDailyForeignPressV2AnswerAnalysisLabel(child);
+      currentItem.pendingAnalysisLabel = false;
+    }
+
+    currentItem.element.appendChild(child);
+    currentItem.hasAnalysis = true;
+  });
+
+  commitCurrentItem();
+
+  if (!answerCount) {
+    return false;
+  }
+
+  unitBody.innerHTML = "";
+  unitBody.appendChild(fragment);
+  return true;
+}
+
+function flattenDailyForeignPressV2AnswerBoard(board) {
+  const body = board?.querySelector?.(":scope > .daily-foreign-press-v2-board-body");
+  if (!body) {
+    return;
+  }
+
+  const fragment = document.createDocumentFragment();
+
+  Array.from(body.children || []).forEach((child) => {
+    if (!child.classList?.contains("daily-foreign-press-v2-layout-unit")) {
+      fragment.appendChild(child);
+      return;
+    }
+
+    const title = child.querySelector(":scope > .daily-foreign-press-v2-layout-unit-header > .daily-foreign-press-v2-layout-unit-title");
+    const unitBody = child.querySelector(":scope > .daily-foreign-press-v2-layout-unit-body");
+
+    if (title) {
+      title.classList.add("daily-foreign-press-v2-minor-title", "daily-foreign-press-v2-answer-subtitle");
+      fragment.appendChild(title);
+    }
+
+    Array.from(unitBody?.children || []).forEach((unitChild) => {
+      if (unitChild.classList?.contains("question-answer-box")) {
+        const answerBlocks = createDailyForeignPressV2AnswerBlocksFromBox(unitChild);
+        if (answerBlocks.length) {
+          answerBlocks.forEach((answerBlock) => fragment.appendChild(answerBlock));
+          return;
+        }
+      }
+
+      fragment.appendChild(unitChild);
+    });
+  });
+
+  body.innerHTML = "";
+  body.appendChild(fragment);
+}
+
+function normalizeDailyForeignPressV2AnswerBoard(board) {
+  if (!board?.matches?.('.daily-foreign-press-v2-board[data-daily-foreign-press-theme="answers"]')) {
+    return;
+  }
+
+  board.querySelectorAll(":scope > .daily-foreign-press-v2-board-body > .daily-foreign-press-v2-layout-unit > .daily-foreign-press-v2-layout-unit-body").forEach((unitBody) => {
+    normalizeDailyForeignPressV2AnswerUnitBody(unitBody);
+  });
+
+  flattenDailyForeignPressV2AnswerBoard(board);
 }
 
 function removeDailyForeignPressGeneratedMarkers(root) {
@@ -18916,6 +21152,144 @@ function enhanceDailyForeignPressMode(root) {
       body.classList.toggle("daily-foreign-press-board-body-single", body.children.length === 1);
       board.appendChild(body);
     }
+    fragment.appendChild(board);
+  }
+
+  root.innerHTML = "";
+  root.appendChild(fragment);
+}
+
+function enhanceDailyForeignPressV2Mode(root) {
+  removeDailyForeignPressGeneratedMarkers(root);
+  decorateDailyForeignPressRoles(root);
+
+  const children = Array.from(root.children);
+  if (!children.length) {
+    return;
+  }
+
+  const firstHeading = children.find((element) => element.tagName === "H1");
+  const leadBlocks = [];
+
+  if (firstHeading) {
+    let heroCursor = firstHeading.nextElementSibling;
+    while (heroCursor && heroCursor.tagName !== "H2") {
+      leadBlocks.push(heroCursor);
+      heroCursor = heroCursor.nextElementSibling;
+    }
+  }
+
+  if (leadBlocks.length) {
+    const hero = document.createElement("section");
+    const badge = document.createElement("p");
+    const meta = document.createElement("div");
+    const metaLine = document.createElement("p");
+    const lede = document.createElement("div");
+
+    hero.className = "daily-foreign-press-v2-hero";
+    badge.className = "daily-foreign-press-v2-hero-badge";
+    badge.textContent = "Daily Foreign Press 2.0";
+    meta.className = "daily-foreign-press-v2-hero-meta";
+    metaLine.className = "daily-foreign-press-v2-hero-meta-line";
+    lede.className = "daily-foreign-press-v2-hero-lede";
+
+    leadBlocks.forEach((block) => {
+      block.classList.add("daily-foreign-press-v2-hero-block");
+      const label = getDailyForeignPressDecoratedLabel(block);
+      if (DAILY_FOREIGN_PRESS_V2_HERO_META_LABELS.includes(label)) {
+        const item = document.createElement("span");
+        item.className = "daily-foreign-press-v2-hero-meta-item";
+        item.innerHTML = block.innerHTML;
+        metaLine.appendChild(item);
+        block.remove();
+        return;
+      }
+
+      lede.appendChild(block);
+    });
+
+    hero.appendChild(badge);
+    if (metaLine.childElementCount) {
+      meta.appendChild(metaLine);
+    }
+    if (meta.childElementCount) {
+      hero.appendChild(meta);
+    }
+    if (lede.childElementCount) {
+      hero.appendChild(lede);
+    }
+    firstHeading.insertAdjacentElement("afterend", hero);
+  }
+
+  const fragment = document.createDocumentFragment();
+  const normalizedChildren = Array.from(root.children);
+  let index = 0;
+  let boardIndex = 0;
+
+  while (index < normalizedChildren.length) {
+    const element = normalizedChildren[index];
+
+    if (element.classList?.contains("daily-foreign-press-v2-hero")) {
+      fragment.appendChild(element);
+      index += 1;
+      continue;
+    }
+
+    if (element.tagName !== "H2") {
+      fragment.appendChild(element);
+      index += 1;
+      continue;
+    }
+
+    boardIndex += 1;
+    const board = document.createElement("section");
+    const header = document.createElement("header");
+    const body = document.createElement("div");
+    const theme = getDailyForeignPressSectionTheme(element);
+    const sectionTitle = String(element.textContent || "").replace(/\s+/g, " ").trim();
+
+    board.className = "daily-foreign-press-v2-board";
+    board.dataset.dailyForeignPressTheme = theme;
+    board.dataset.dailyForeignPressOrder = String(boardIndex);
+    board.dataset.dailyForeignPressSection = sectionTitle;
+
+    header.className = "daily-foreign-press-v2-board-header";
+    element.classList.add("daily-foreign-press-v2-board-title");
+    header.appendChild(element);
+
+    body.className = "daily-foreign-press-v2-board-body";
+
+    index += 1;
+    const blocks = [];
+    while (index < normalizedChildren.length && !["H1", "H2"].includes(normalizedChildren[index].tagName)) {
+      blocks.push(normalizedChildren[index]);
+      index += 1;
+    }
+
+    if (theme === "source") {
+      buildDailyForeignPressV2SourceBoard(body, blocks);
+    } else {
+      buildDailyForeignPressV2FlowBoardBody(body, blocks);
+    }
+
+    board.appendChild(header);
+    if (body.children.length) {
+      body.classList.toggle("daily-foreign-press-v2-board-body-single", body.children.length === 1);
+      board.appendChild(body);
+    }
+
+    if (theme === "practice") {
+      normalizeDailyForeignPressV2PracticeBoard(board);
+    }
+
+    if (theme === "vocab") {
+      normalizeDailyForeignPressV2VocabBoard(board);
+    }
+
+    if (theme === "answers") {
+      normalizeDailyForeignPressV2AnswerBoard(board);
+    }
+
     fragment.appendChild(board);
   }
 
@@ -20918,6 +23292,8 @@ function enhanceRenderedArticle(root, mode) {
 
   if (renderMode === DAILY_FOREIGN_PRESS_MODE) {
     enhanceDailyForeignPressMode(root);
+  } else if (renderMode === DAILY_FOREIGN_PRESS_V2_MODE) {
+    enhanceDailyForeignPressV2Mode(root);
   } else if (renderMode === RECITE_DICTATION_MODE) {
     enhanceReciteDictationMode(root);
   } else if (renderMode === MARGIN_NOTES_MODE) {
@@ -21465,6 +23841,7 @@ function formatLayoutPresetShortLabel(label) {
 function getLayoutPresetPreviewKind(presetId, mode) {
   const id = String(presetId || "");
 
+  if (mode === DAILY_FOREIGN_PRESS_V2_MODE || id.includes("daily-foreign-press-2-")) return DAILY_FOREIGN_PRESS_V2_MODE;
   if (mode === DAILY_FOREIGN_PRESS_MODE || id.includes("daily-foreign-press-")) return DAILY_FOREIGN_PRESS_MODE;
   if (mode === RECITE_DICTATION_MODE || id.includes("recite-dictation-")) return RECITE_DICTATION_MODE;
   if (mode === MARGIN_NOTES_MODE || id.includes("margin-notes-")) return MARGIN_NOTES_MODE;
@@ -21496,6 +23873,8 @@ function getLayoutPresetPreviewKind(presetId, mode) {
 function getLayoutPresetPreviewTheme(presetId) {
   const id = String(presetId || "");
 
+  if (id.includes("central-masthead")) return "folio";
+  if (id.includes("archive-ledger")) return "ledger";
   if (id.includes("daily-foreign-press")) return "research";
   if (id.includes("recite-dictation")) return "compact";
   if (id.includes("obsidian")) return "obsidian";
@@ -21549,16 +23928,26 @@ function createLayoutPresetPreviewSvg(preset, mode) {
   const card = (x, y, width, height, className = "layout-preset-svg-card") => {
     svg.appendChild(createSvgElement("rect", { x, y, width, height, rx: 4, class: className }));
   };
+  const path = (d, className = "layout-preset-svg-rule") => {
+    svg.appendChild(createSvgElement("path", { d, class: className }));
+  };
 
   wrap.className = `layout-preset-preview layout-preset-preview-${kind} layout-preset-theme-${theme}`;
+  if (kind === DAILY_FOREIGN_PRESS_V2_MODE) {
+    wrap.classList.add("layout-preset-preview-daily-foreign-press-v2");
+  }
   svg.classList.add("layout-preset-svg");
   svg.appendChild(createSvgElement("rect", { x: 0, y: 0, width: 120, height: 72, rx: 10, class: "layout-preset-svg-backdrop" }));
-  svg.appendChild(createSvgElement("path", { d: "M0 0H120V22C91 16 77 28 55 21C34 14 18 17 0 24Z", class: "layout-preset-svg-wash" }));
-  svg.appendChild(createSvgElement("rect", { x: 10, y: 9, width: 102, height: 56, rx: 8, class: "layout-preset-svg-shadow" }));
-  svg.appendChild(createSvgElement("rect", { x: 7, y: 6, width: 104, height: 58, rx: 8, class: "layout-preset-svg-page" }));
-  svg.appendChild(createSvgElement("rect", { x: 13, y: 11, width: 32, height: 4, rx: 2, class: "layout-preset-svg-topbar" }));
-  svg.appendChild(createSvgElement("circle", { cx: 100, cy: 13, r: 2, class: "layout-preset-svg-dot" }));
-  svg.appendChild(createSvgElement("circle", { cx: 94, cy: 13, r: 2, class: "layout-preset-svg-dot-muted" }));
+  if (kind === DAILY_FOREIGN_PRESS_V2_MODE) {
+    svg.appendChild(createSvgElement("rect", { x: 7, y: 6, width: 104, height: 58, rx: 5, class: "layout-preset-svg-page" }));
+  } else {
+    svg.appendChild(createSvgElement("path", { d: "M0 0H120V22C91 16 77 28 55 21C34 14 18 17 0 24Z", class: "layout-preset-svg-wash" }));
+    svg.appendChild(createSvgElement("rect", { x: 10, y: 9, width: 102, height: 56, rx: 8, class: "layout-preset-svg-shadow" }));
+    svg.appendChild(createSvgElement("rect", { x: 7, y: 6, width: 104, height: 58, rx: 8, class: "layout-preset-svg-page" }));
+    svg.appendChild(createSvgElement("rect", { x: 13, y: 11, width: 32, height: 4, rx: 2, class: "layout-preset-svg-topbar" }));
+    svg.appendChild(createSvgElement("circle", { cx: 100, cy: 13, r: 2, class: "layout-preset-svg-dot" }));
+    svg.appendChild(createSvgElement("circle", { cx: 94, cy: 13, r: 2, class: "layout-preset-svg-dot-muted" }));
+  }
 
   if (preset?.id === "knowledge-obsidian-vault") {
     svg.appendChild(createSvgElement("path", { d: "M16 17H52L58 23V55L52 61H16L10 55V23Z", class: "layout-preset-svg-card" }));
@@ -21643,6 +24032,48 @@ function createLayoutPresetPreviewSvg(preset, mode) {
     line(48, 52, 22);
     svg.appendChild(createSvgElement("path", { d: "M103 20V56", class: "layout-preset-svg-grid" }));
     svg.appendChild(createSvgElement("path", { d: "M101 26H105M101 34H105M101 42H105M101 50H105", class: "layout-preset-svg-motif-line" }));
+  } else if (kind === DAILY_FOREIGN_PRESS_V2_MODE) {
+    path("M16 14H102", "layout-preset-svg-rule");
+    path("M16 58H102", "layout-preset-svg-rule");
+
+    if (preset?.id === "daily-foreign-press-2-central-masthead") {
+      line(44, 11, 32, "layout-preset-svg-accent");
+      path("M22 19H98M22 22H98", "layout-preset-svg-rule");
+      line(33, 28, 54, "layout-preset-svg-line");
+      line(41, 34, 38);
+      path("M20 38V56", "layout-preset-svg-grid");
+      path("M28 39H75M28 46H75M28 53H75", "layout-preset-svg-rule");
+      path("M82 38V56", "layout-preset-svg-grid");
+      line(86, 41, 13, "layout-preset-svg-accent");
+      path("M86 47H99M86 52H95", "layout-preset-svg-rule");
+    } else if (preset?.id === "daily-foreign-press-2-archive-ledger") {
+      svg.appendChild(createSvgElement("rect", { x: 14, y: 14, width: 6, height: 44, rx: 2, class: "layout-preset-svg-ticket" }));
+      [20, 28, 36, 44, 52].forEach((cy) => {
+        svg.appendChild(createSvgElement("circle", { cx: 17, cy, r: 1, class: "layout-preset-svg-dot-muted" }));
+      });
+      path("M22 16H102", "layout-preset-svg-rule");
+      line(26, 23, 46, "layout-preset-svg-accent");
+      path("M26 30H95M26 36H91", "layout-preset-svg-rule");
+      path("M26 42H84M26 49H84M26 56H84", "layout-preset-svg-rule");
+      path("M89 40V58", "layout-preset-svg-grid");
+      path("M92 43H100M92 49H100M92 55H96", "layout-preset-svg-rule");
+    } else if (preset?.id === "daily-foreign-press-2-editorial-brief") {
+      line(20, 12, 26, "layout-preset-svg-accent");
+      path("M20 18H101", "layout-preset-svg-rule");
+      line(20, 25, 60, "layout-preset-svg-line");
+      line(20, 31, 40);
+      path("M20 38H73M20 44H73M20 50H73", "layout-preset-svg-rule");
+      path("M82 24V56", "layout-preset-svg-grid");
+      path("M86 28H100M86 34H100M86 40H98M86 46H98M86 52H94", "layout-preset-svg-rule");
+    } else {
+      line(22, 13, 28, "layout-preset-svg-accent");
+      path("M22 20H100", "layout-preset-svg-rule");
+      line(22, 27, 46);
+      path("M22 35H72M22 41H72M22 47H72", "layout-preset-svg-rule");
+      path("M80 34V56", "layout-preset-svg-grid");
+      path("M84 38H98M84 44H98M84 50H94", "layout-preset-svg-rule");
+      path("M22 55H96", "layout-preset-svg-rule");
+    }
   } else if (kind === DAILY_FOREIGN_PRESS_MODE) {
     card(16, 17, 88, 13, "layout-preset-svg-card");
     card(16, 35, 42, 20, "layout-preset-svg-muted");
@@ -21975,4 +24406,3 @@ if (typeof module !== "undefined" && module.exports) {
     renderMarkdown,
   };
 }
-

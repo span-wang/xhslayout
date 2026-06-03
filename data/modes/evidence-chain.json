@@ -1,0 +1,39 @@
+{
+  "id": "evidence-chain",
+  "name": "证据链笔记",
+  "title": "证据链笔记模式",
+  "summary": "把定义、条件、陷阱、真题落点压进同一视野，适合考研考证高频考点的系统复习。",
+  "highlights": [
+    "知识与题目联动",
+    "背诵闸门清楚",
+    "复盘密度高"
+  ],
+  "scenarios": [
+    "考研政治与法硕",
+    "法考与教资",
+    "医学与财会概念型考点"
+  ],
+  "privateSyntax": [
+    ":::evidence-map 标题",
+    ":::exam-matrix 标题",
+    ":::recite-gate 标题"
+  ],
+  "layoutFeatures": [
+    "左骨架中考点右闸门",
+    "固定栏宽降低跳读成本",
+    "真题落点矩阵稳定续页"
+  ],
+  "sort": 12,
+  "enabled": true,
+  "renderMode": "knowledge",
+  "templateFile": "evidence-chain.txt",
+  "templateVersion": "2026-06-01.1",
+  "updatedAt": "2026-06-01T00:00:00.000Z",
+  "placeholders": [
+    {
+      "key": "sourceContent",
+      "label": "原始资料",
+      "required": true
+    }
+  ]
+}

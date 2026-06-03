@@ -66,16 +66,21 @@ function createStaticAssetsService(deps) {
       };
     }
 
+    // This tool is used as a local editor during active iteration.
+    // Keep CSS/JS revalidating even when a version query is present so the
+    // browser does not pin stale frontend code across quick local changes.
+    if (extension === ".css" || extension === ".js" || extension === ".mjs") {
+      return {
+        "Cache-Control": "no-cache, max-age=0, must-revalidate",
+        "Pragma": "no-cache",
+        "Expires": "0",
+      };
+    }
+
     if (requestUrl.searchParams.has("v") || longLivedStaticExtensions.has(extension)) {
       return {
         "Cache-Control": "public, max-age=31536000, immutable",
         "Surrogate-Control": "public, max-age=31536000, immutable",
-      };
-    }
-
-    if (extension === ".css" || extension === ".js" || extension === ".mjs") {
-      return {
-        "Cache-Control": "public, max-age=300, must-revalidate",
       };
     }
 

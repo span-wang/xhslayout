@@ -1265,6 +1265,94 @@ async function initPagedApp() {
     return state.elementStylePresets;
   }
 
+  function migrateDailyForeignPressV2LegacyMarkdown(markdown = "") {
+    const normalized = String(markdown || "").replace(/\r\n?/g, "\n");
+
+    if (!normalized.trim() || /^##\s+重点词汇\s*$/m.test(normalized)) {
+      return normalized;
+    }
+
+    const lines = normalized.split("\n");
+    const sourceStart = lines.findIndex((line) => /^##\s+(?:原文区|原文精选)\s*$/.test(line.trim()));
+
+    if (sourceStart < 0) {
+      return normalized;
+    }
+
+    let sourceEnd = lines.length;
+    for (let index = sourceStart + 1; index < lines.length; index += 1) {
+      if (/^##\s+/.test(lines[index].trim())) {
+        sourceEnd = index;
+        break;
+      }
+    }
+
+    const keptLines = [];
+    const vocabBlocks = [];
+    let cursor = sourceStart + 1;
+
+    const isLegacySourceMetaLine = (value) => /^(重点词|词注|边注)[:：]/.test(value.trim());
+    const startsSourceContentLine = (value) => /^(原文|翻译)[:：]/.test(value.trim());
+    const startsHeadingLine = (value) => /^(#{1,3})\s+/.test(value.trim());
+
+    while (cursor < sourceEnd) {
+      const line = lines[cursor];
+
+      if (!isLegacySourceMetaLine(line)) {
+        keptLines.push(line);
+        cursor += 1;
+        continue;
+      }
+
+      const blockLines = [];
+      let blockCursor = cursor;
+
+      while (blockCursor < sourceEnd) {
+        const currentLine = lines[blockCursor];
+        const trimmed = currentLine.trim();
+
+        if (
+          blockCursor > cursor
+          && (
+            startsHeadingLine(currentLine)
+            || startsSourceContentLine(currentLine)
+            || isLegacySourceMetaLine(currentLine)
+          )
+        ) {
+          break;
+        }
+
+        if (trimmed || blockLines.length) {
+          blockLines.push(currentLine);
+        }
+
+        blockCursor += 1;
+      }
+
+      if (blockLines.length) {
+        vocabBlocks.push(blockLines.join("\n").trimEnd());
+      }
+
+      cursor = blockCursor;
+    }
+
+    if (!vocabBlocks.length) {
+      return normalized;
+    }
+
+    const output = [
+      ...lines.slice(0, sourceStart + 1),
+      ...keptLines,
+      "",
+      "## 重点词汇",
+      "",
+      vocabBlocks.join("\n\n"),
+      ...lines.slice(sourceEnd),
+    ];
+
+    return output.join("\n").replace(/\n{3,}/g, "\n\n").trimEnd();
+  }
+
   function applyLayoutHistoryEntry(entry) {
     const normalized = sanitizeLayoutHistoryEntry(entry);
 
@@ -1272,9 +1360,13 @@ async function initPagedApp() {
       return false;
     }
 
-    textarea.value = normalized.markdown;
-
     const snapshot = normalized.snapshot;
+    const restoredMarkdown = snapshot.mode === "daily-foreign-press-2"
+      ? migrateDailyForeignPressV2LegacyMarkdown(normalized.markdown)
+      : normalized.markdown;
+
+    textarea.value = restoredMarkdown;
+
     state.theme = snapshot.theme;
     state.mode = snapshot.mode;
     state.questionAnswerLayout = snapshot.questionAnswerLayout;
@@ -2912,6 +3004,13 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
     const result = await requestNativePngZipExport(html, fileName, {
       timeoutMs: PDF_EXPORT_REQUEST_TIMEOUT_MS,
     });
+
+    if (result?.browserHandled) {
+      setExportProgress(100, `${statusLabel}已提交给浏览器下载`);
+      flashStatus(`${statusLabel}已提交给浏览器下载`);
+      return;
+    }
+
     setExportProgress(92, `${statusLabel}已生成，正在下载...`);
     downloadBlob(result.fileName || fileName, result.blob);
     setExportProgress(100, `${statusLabel}已导出`);
@@ -2948,6 +3047,7 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
     setExportProgress(58, "正在生成打印 PDF...");
     const result = await requestNativePdfExport(html, fileName, {
       timeoutMs: PDF_EXPORT_REQUEST_TIMEOUT_MS,
+      preferBrowserDownload: false,
     });
     setExportProgress(92, "打印 PDF 已生成，正在打开...");
 
@@ -2982,6 +3082,12 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
       result = await requestNativePdfExport(html, fileName, {
         timeoutMs: PDF_EXPORT_REQUEST_TIMEOUT_MS,
       });
+
+      if (result?.browserHandled) {
+        setExportProgress(100, "PDF 已提交给浏览器下载");
+        flashStatus("PDF 已提交给浏览器下载");
+        return;
+      }
 
       window.clearTimeout(stallHintTimer);
       setExportProgress(92, "PDF 已生成，正在下载...");
@@ -5679,4 +5785,3 @@ if (typeof document !== "undefined") {
 if (typeof module !== "undefined" && module.exports) {
   module.exports = require("./app-markdown.js");
 }
-
