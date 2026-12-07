@@ -567,6 +567,14 @@ function main() {
     { control: { id: "smoke-block", role: "demo" } },
   );
 
+  const nestedFormattingHtml = pipeline.renderMarkdownToHtml(
+    "{{red:{{brush-glow:{{text-style color=#204a73;size=24:局部}}}}}} **{{text-style size=20:粗体}}** {{text-style size=18:`code`}}",
+    { mode: "knowledge" },
+  );
+  assert(/class="tone-red"><span class="brush-inline brush-inline-glow"><span class="inline-text-style" data-md-text-color="#204a73" data-md-text-size="24"[^>]*>局部<\/span><\/span><\/span>/.test(nestedFormattingHtml), "formatting should survive nested tone and brush tokens");
+  assert(/<strong><span class="inline-text-style" data-md-text-size="20"[^>]*>粗体<\/span><\/strong>/.test(nestedFormattingHtml), "formatting should preserve surrounding bold markup");
+  assert(/data-md-text-size="18"[^>]*><code>code<\/code><\/span>/.test(nestedFormattingHtml), "formatting should preserve nested inline code");
+
   assert(title === "第一章 总论", `unexpected title: ${title}`);
   assert(/mindmap|brush-inline|answer-analysis-block/.test(html), "rendered html is missing expected extended syntax markers");
   assert(patchResult && typeof patchResult.markdown === "string", "patch result is invalid");

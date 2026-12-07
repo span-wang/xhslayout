@@ -2038,6 +2038,7 @@ const EXPORT_STYLE_FALLBACK = `
 
 const PDF_EXPORT_API_URL = "/api/export-pdf";
 const PNG_ZIP_EXPORT_API_URL = "/api/export-png-zip";
+const DOCX_EXPORT_API_URL = "/api/export-docx";
 const MODE_REGISTRY_API_URL = "/api/v1/modes";
 const MARKDOWN_TEMPLATES_API_URL = "/api/v1/markdown-templates";
 const MARKDOWN_DOCUMENTS_API_URL = "/api/v1/markdown-documents";
@@ -4765,7 +4766,7 @@ function buildBlockTextStyleCss(style) {
     declarations.push(`margin-bottom:${safeStyle.spacing}px`);
   }
 
-  return declarations.join(";");
+  return declarations.map((declaration) => `${declaration} !important`).join(";");
 }
 
 function extractLeadingBlockTextStyleToken(text) {
@@ -5159,50 +5160,6 @@ function unwrapElementPreserveChildren(element) {
   element.remove();
 }
 
-function stripInlineTextStyleDescendants(root) {
-  if (!root || typeof root.querySelectorAll !== "function") {
-    return;
-  }
-
-  Array.from(root.querySelectorAll(".inline-text-style")).forEach(unwrapElementPreserveChildren);
-}
-
-function rangeSelectsEntireNodeContents(range, node) {
-  if (!range || !node) {
-    return false;
-  }
-
-  const probe = document.createRange();
-  probe.selectNodeContents(node);
-  return range.compareBoundaryPoints(Range.START_TO_START, probe) === 0
-    && range.compareBoundaryPoints(Range.END_TO_END, probe) === 0;
-}
-
-function findSelectedInlineTextStyleAncestor(root, range) {
-  if (!root || !range) {
-    return null;
-  }
-
-  const startElement = range.startContainer.nodeType === Node.ELEMENT_NODE
-    ? range.startContainer
-    : range.startContainer.parentElement;
-  const endElement = range.endContainer.nodeType === Node.ELEMENT_NODE
-    ? range.endContainer
-    : range.endContainer.parentElement;
-  const startAncestor = startElement && typeof startElement.closest === "function"
-    ? startElement.closest(".inline-text-style")
-    : null;
-  const endAncestor = endElement && typeof endElement.closest === "function"
-    ? endElement.closest(".inline-text-style")
-    : null;
-
-  if (!startAncestor || startAncestor !== endAncestor || !root.contains(startAncestor)) {
-    return null;
-  }
-
-  return rangeSelectsEntireNodeContents(range, startAncestor) ? startAncestor : null;
-}
-
 function findBalancedInlineTokenEnd(source, contentStartIndex) {
   let depth = 1;
 
@@ -5229,43 +5186,23 @@ function findBalancedInlineTokenEnd(source, contentStartIndex) {
   return -1;
 }
 
-function replaceBalancedInlineToken(source, tokenName, replacer) {
-  const input = String(source || "");
-  const opener = `{{${tokenName} `;
+function replaceBalancedInlineTokens(source, replacer) {
+  const openers = /\{\{(?:(text-style) ([^:{}]*):|(chem|red|blue|green|gold|brush-(?:glow|mist|underline|tag)|blank):)/g;
   let cursor = 0;
   let output = "";
+  let match;
 
-  while (cursor < input.length) {
-    const tokenStart = input.indexOf(opener, cursor);
+  while ((match = openers.exec(source))) {
+    const contentStart = openers.lastIndex;
+    const tokenEnd = findBalancedInlineTokenEnd(source, contentStart);
+    if (tokenEnd === -1) continue;
 
-    if (tokenStart === -1) {
-      output += input.slice(cursor);
-      break;
-    }
-
-    output += input.slice(cursor, tokenStart);
-    const styleStart = tokenStart + opener.length;
-    const separatorIndex = input.indexOf(":", styleStart);
-
-    if (separatorIndex === -1) {
-      output += input.slice(tokenStart);
-      break;
-    }
-
-    const tokenEnd = findBalancedInlineTokenEnd(input, separatorIndex + 1);
-
-    if (tokenEnd === -1) {
-      output += input.slice(tokenStart);
-      break;
-    }
-
-    const rawStyle = input.slice(styleStart, separatorIndex);
-    const content = input.slice(separatorIndex + 1, tokenEnd);
-    output += replacer(rawStyle, content);
-    cursor = tokenEnd + 2;
+    output += source.slice(cursor, match.index);
+    output += replacer(match[1] || match[3], match[2], source.slice(contentStart, tokenEnd));
+    cursor = openers.lastIndex = tokenEnd + 2;
   }
 
-  return output;
+  return output + source.slice(cursor);
 }
 
 function getInlineTextStyleFromElement(element) {
@@ -9707,7 +9644,16 @@ function createPaginatedParagraphSlice(paragraph, startOffset, endOffset, isLast
 
   range.setStart(rangeStart.node, rangeStart.offset);
   range.setEnd(rangeEnd.node, rangeEnd.offset);
-  slice.appendChild(range.cloneContents());
+  let contents = range.cloneContents();
+  let ancestor = range.commonAncestorContainer;
+  if (ancestor.nodeType === Node.TEXT_NODE) ancestor = ancestor.parentElement;
+  while (ancestor && ancestor !== paragraph) {
+    const wrapper = ancestor.cloneNode(false);
+    wrapper.appendChild(contents);
+    contents = wrapper;
+    ancestor = ancestor.parentElement;
+  }
+  slice.appendChild(contents);
   range.detach();
 
   slice.classList.add("article-paragraph-page-fragment");
@@ -12495,45 +12441,44 @@ function parseInlines(text, depth = 0) {
 
   source = tokenizeInlineMath(source, mathTokens);
 
-  let html = escapeHtml(source);
+  const inlineTokens = [];
+  const stashInline = (markup) => {
+    const token = `%%LAYOUTINLINE${inlineTokens.length}%%`;
+    inlineTokens.push(markup);
+    return token;
+  };
+  // Render the outermost custom token as a unit before Markdown delimiters.
+  // Otherwise replacing a nested text style first breaks a surrounding brush,
+  // color highlight or blank when its content is parsed again.
+  let html = replaceBalancedInlineTokens(escapeHtml(source), (token, rawStyle, content) => {
+    if (token === "chem") return stashInline(renderChemInline(decodeHtmlEntities(content)));
+    if (token === "blank") {
+      const blank = parseBlankInlineContent(content);
+      const answer = decodeHtmlEntities(blank.content);
+      const lengthAttrs = blank.length
+        ? ` data-md-blank-length="${escapeAttribute(blank.length.token)}" style="--recite-blank-width:${escapeAttribute(blank.length.css)};"`
+        : "";
+      return stashInline(`<span class="recite-blank" data-md-inline="blank" data-recite-answer="${escapeAttribute(answer)}"${lengthAttrs}><span class="recite-blank-answer">${renderNestedInlineContent(blank.content)}</span></span>`);
+    }
+    if (token === INLINE_TEXT_STYLE_TOKEN) {
+      const style = sanitizeInlineTextStyle(parseStyleDeclarationMap(rawStyle));
+      const styleAttr = buildInlineTextStyleCss(style);
+      const dataAttrs = [
+        style.color ? ` data-md-text-color="${escapeAttribute(style.color)}"` : "",
+        style.font ? ` data-md-text-font="${escapeAttribute(style.font)}"` : "",
+        style.size !== "" ? ` data-md-text-size="${escapeAttribute(String(style.size))}"` : "",
+      ].join("");
+      const styleHtml = styleAttr ? ` style="${escapeAttribute(styleAttr)}"` : "";
+      return stashInline(`<span class="inline-text-style"${dataAttrs}${styleHtml}>${renderNestedInlineContent(content)}</span>`);
+    }
+    const className = token.startsWith("brush-") ? `brush-inline brush-inline-${token.slice(6)}` : `tone-${token}`;
+    return stashInline(`<span class="${className}">${renderNestedInlineContent(content)}</span>`);
+  });
   html = html.replace(/&lt;br\s*\/?&gt;/gi, "<br>");
   html = collapseHtmlBreakRuns(html);
   html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_match, label, url) => {
     const safe = escapeAttribute(safeUrl(url));
     return `<a href="${safe}" target="_blank" rel="noreferrer">${label}</a>`;
-  });
-
-  html = replaceBalancedInlineToken(html, INLINE_TEXT_STYLE_TOKEN, (rawStyle, content) => {
-    const style = sanitizeInlineTextStyle(parseStyleDeclarationMap(rawStyle));
-    const styleAttr = buildInlineTextStyleCss(style);
-    const dataAttrs = [
-      style.color ? ` data-md-text-color="${escapeAttribute(style.color)}"` : "",
-      style.font ? ` data-md-text-font="${escapeAttribute(style.font)}"` : "",
-      style.size !== "" ? ` data-md-text-size="${escapeAttribute(String(style.size))}"` : "",
-    ].join("");
-    const styleHtml = styleAttr ? ` style="${escapeAttribute(styleAttr)}"` : "";
-    return `<span class="inline-text-style"${dataAttrs}${styleHtml}>${renderNestedInlineContent(content)}</span>`;
-  });
-
-  html = html.replace(/\{\{chem:([^}]+)\}\}/g, (_match, content) => {
-    return renderChemInline(decodeHtmlEntities(content));
-  });
-
-  html = html.replace(/\{\{(red|blue|green|gold):([^}]+)\}\}/g, (_match, tone, content) => {
-    return `<span class="tone-${tone}">${renderNestedInlineContent(content)}</span>`;
-  });
-
-  html = html.replace(/\{\{brush-(glow|mist|underline|tag):([^}]+)\}\}/g, (_match, brush, content) => {
-    return `<span class="brush-inline brush-inline-${brush}">${renderNestedInlineContent(content)}</span>`;
-  });
-
-  html = html.replace(/\{\{blank:([^}]+)\}\}/g, (_match, content) => {
-    const blank = parseBlankInlineContent(content);
-    const answer = decodeHtmlEntities(blank.content);
-    const lengthAttrs = blank.length
-      ? ` data-md-blank-length="${escapeAttribute(blank.length.token)}" style="--recite-blank-width:${escapeAttribute(blank.length.css)};"`
-      : "";
-    return `<span class="recite-blank" data-md-inline="blank" data-recite-answer="${escapeAttribute(answer)}"${lengthAttrs}><span class="recite-blank-answer">${renderNestedInlineContent(blank.content)}</span></span>`;
   });
 
   html = html.replace(/==(.+?)==/g, '<span class="brush-mark">$1</span>');
@@ -12543,6 +12488,8 @@ function parseInlines(text, depth = 0) {
   html = html.replace(/_([^_]+)_/g, "<em>$1</em>");
   html = html.replace(/\+\+([^+]+)\+\+/g, "<u>$1</u>");
   html = html.replace(/~~([^~]+)~~/g, "<del>$1</del>");
+
+  html = html.replace(/%%LAYOUTINLINE(\d+)%%/g, (token, index) => inlineTokens[index] ?? token);
 
   codeTokens.forEach((tokenHtml, index) => {
     html = html.replace(`%%LAYOUTCODE${index}%%`, tokenHtml);
@@ -16392,9 +16339,8 @@ function getEditablePreviewHost(root, target) {
   }
 
   const base = target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement;
-  return base && typeof base.closest === "function"
-    ? base.closest("[data-preview-editable='true']")
-    : null;
+  const host = base?.closest("[data-preview-editable='true']");
+  return host && root.contains(host) ? host : null;
 }
 
 function isBlockStyleEditableHost(element) {
@@ -16519,25 +16465,19 @@ function applyInlineStyleToPreviewSelection(root, styleKey, savedRange) {
   }
 
   const range = savedRange.cloneRange();
-  if (range.collapsed || !isRangeInsideRoot(root, range)) {
+  if (range.collapsed || !isRangeInsideRoot(root, range) || !range.toString().trim()) {
     return false;
   }
 
   const startHost = getEditablePreviewHost(root, range.startContainer);
   const endHost = getEditablePreviewHost(root, range.endContainer);
 
-  if (!startHost || startHost !== endHost) {
+  if (!startHost || startHost !== endHost || !getPreviewFormattingSourceBlock(startHost)) {
     return false;
   }
 
   const wrapper = document.createElement(style.tagName);
-  const extracted = range.extractContents();
-
-  if (!extracted.textContent || !extracted.textContent.trim()) {
-    return false;
-  }
-
-  wrapper.appendChild(extracted);
+  wrapper.appendChild(range.extractContents());
   range.insertNode(wrapper);
 
   const selection = window.getSelection();
@@ -16549,151 +16489,181 @@ function applyInlineStyleToPreviewSelection(root, styleKey, savedRange) {
   }
 
   return true;
+}
+
+// For text formatting, a split paragraph is safe to save only as one complete block.
+function getPreviewFormattingSourceBlock(target) {
+  const base = target?.nodeType === Node.ELEMENT_NODE ? target : target?.parentElement;
+  const fragment = base?.closest("p.article-paragraph-page-fragment[data-md-block='paragraph'][data-md-block-id][data-md-source-start][data-md-source-end]");
+  return fragment && !fragment.closest("[data-serialization-skip='true'], .page-sheet-header, .page-sheet-footer")
+    ? fragment
+    : getPreviewSourcePatchBlock(target);
+}
+
+function getPreviewFormattingBlockPeers(root, blockId) {
+  return Array.from(root.querySelectorAll(
+    `[data-md-block-id="${CSS.escape(blockId)}"][data-md-source-start][data-md-source-end]`,
+  ));
+}
+
+function getPreviewFormattingPatchBlocks(root, targets) {
+  const blocks = [...new Set(targets.map(getPreviewFormattingSourceBlock))].filter(Boolean);
+  const seenFragments = new Set();
+  return blocks.flatMap((block) => {
+    if (blocks.some((other) => other !== block && other.contains(block))) return [];
+    if (!block.matches("p.article-paragraph-page-fragment")) return [block];
+    const blockId = block.dataset.mdBlockId;
+    if (seenFragments.has(blockId)) return [];
+    seenFragments.add(blockId);
+    const fragments = getPreviewFormattingBlockPeers(root, blockId).filter((peer) => peer.matches("p.article-paragraph-page-fragment"));
+    return [createMergedParagraphFromPaginatedFragments(fragments)];
+  });
+}
+
+function getPreviewEditableTextHosts(root, range) {
+  return Array.from(root.querySelectorAll("[data-preview-editable='true']"))
+    .filter((host) => range.intersectsNode(host) && !host.closest("[contenteditable='false']"));
 }
 
 function applyInlineTextStyleToPreviewSelection(root, stylePatch, savedRange) {
-  if (!root || !savedRange) {
-    return false;
+  if (!savedRange || savedRange.collapsed || !isRangeInsideRoot(root, savedRange)) {
+    return null;
   }
 
-  const range = savedRange.cloneRange();
-  if (range.collapsed || !isRangeInsideRoot(root, range)) {
-    return false;
-  }
-
-  const startHost = getEditablePreviewHost(root, range.startContainer);
-  const endHost = getEditablePreviewHost(root, range.endContainer);
-
-  if (!startHost || startHost !== endHost) {
-    return false;
-  }
-
-  const existingWrapper = findSelectedInlineTextStyleAncestor(root, range);
-  if (existingWrapper) {
-    setInlineTextStyleOnElement(existingWrapper, stylePatch);
-
-    const selection = window.getSelection();
-    if (selection) {
-      const nextRange = document.createRange();
-      nextRange.selectNodeContents(existingWrapper);
-      selection.removeAllRanges();
-      selection.addRange(nextRange);
+  const plan = [];
+  for (const host of getPreviewEditableTextHosts(root, savedRange)) {
+    const runs = [];
+    const wrappers = [];
+    const visit = (node, style = {}) => {
+      const isText = node.nodeType === Node.TEXT_NODE;
+      // Code and non-editable inline objects have their own serialization rules.
+      // Keep them intact when moving a surrounding text-style span.
+      if (isText || node.matches?.("code, [contenteditable='false'], [aria-hidden='true'], [data-serialization-skip='true']")) {
+        const value = node.textContent;
+        const canSplit = isText || (node.tagName === "CODE" && node.firstChild?.nodeType === Node.TEXT_NODE && node.childNodes.length === 1);
+        const textNode = isText ? node : node.firstChild;
+        const selected = canSplit && value && savedRange.intersectsNode(node);
+        const start = selected && savedRange.startContainer === textNode ? savedRange.startOffset : 0;
+        const end = selected ? (savedRange.endContainer === textNode ? savedRange.endOffset : value.length) : 0;
+        runs.push({ node, value, style, start, end });
+        return;
+      }
+      if (node.nodeType !== Node.ELEMENT_NODE || node.hasAttribute("data-preview-editable")) {
+        return;
+      }
+      if (node.classList.contains("inline-text-style")) {
+        wrappers.push(node);
+        style = { ...style };
+        for (const [key, value] of Object.entries(getInlineTextStyleFromElement(node))) {
+          if (value !== "") style[key] = value;
+        }
+      }
+      Array.from(node.childNodes).forEach((child) => visit(child, style));
+    };
+    Array.from(host.childNodes).forEach((node) => visit(node));
+    if (runs.some(({ start, end }) => end > start)) {
+      if (!getPreviewFormattingSourceBlock(host)) return null;
+      plan.push({ host, runs, wrappers });
     }
-
-    return true;
+  }
+  if (!plan.length || !plan.some(({ runs }) => runs.some(({ start, end, value }) => value.slice(start, end).trim()))) {
+    return null;
   }
 
-  const extracted = range.extractContents();
-  if (!extracted.textContent || !extracted.textContent.trim()) {
-    return false;
+  let first = null;
+  let last = null;
+  for (const { runs, wrappers } of plan) {
+    for (const { node, value, style, start, end } of runs) {
+      const selected = end > start;
+      if (!selected && !hasInlineTextStyle(style)) continue;
+      const fragment = document.createDocumentFragment();
+      const appendRun = (content, nextStyle, isSelected = false) => {
+        if (!content) return;
+        const run = document.createTextNode(content);
+        let output = run;
+        if (node.tagName === "CODE") {
+          output = node.cloneNode(false);
+          output.appendChild(run);
+        }
+        if (hasInlineTextStyle(nextStyle)) {
+          const wrapper = document.createElement("span");
+          setInlineTextStyleOnElement(wrapper, nextStyle);
+          wrapper.appendChild(output);
+          output = wrapper;
+        }
+        fragment.appendChild(output);
+        if (isSelected) {
+          first ||= run;
+          last = run;
+        }
+      };
+      if (selected) {
+        appendRun(value.slice(0, start), style);
+        appendRun(value.slice(start, end), { ...style, ...stylePatch }, true);
+        appendRun(value.slice(end), style);
+        node.replaceWith(fragment);
+      } else {
+        const wrapper = document.createElement("span");
+        setInlineTextStyleOnElement(wrapper, style);
+        node.before(wrapper);
+        wrapper.appendChild(node);
+      }
+    }
+    wrappers.forEach(unwrapElementPreserveChildren);
   }
 
-  const fragmentRoot = document.createElement("div");
-  fragmentRoot.appendChild(extracted);
-  stripInlineTextStyleDescendants(fragmentRoot);
-
-  const wrapper = document.createElement("span");
-  setInlineTextStyleOnElement(wrapper, stylePatch);
-  while (fragmentRoot.firstChild) {
-    wrapper.appendChild(fragmentRoot.firstChild);
-  }
-  range.insertNode(wrapper);
-
-  const selection = window.getSelection();
-  if (selection) {
-    const nextRange = document.createRange();
-    nextRange.selectNodeContents(wrapper);
-    selection.removeAllRanges();
-    selection.addRange(nextRange);
-  }
-
-  return true;
+  const range = document.createRange();
+  range.setStart(first, 0);
+  range.setEnd(last, last.length);
+  return { range, targets: plan.map(({ host }) => host) };
 }
 
 function getPreviewBlockStyleTargets(root, savedRange, fallbackHost = null) {
-  if (!root) {
-    return [];
-  }
+  const blocks = savedRange && isRangeInsideRoot(root, savedRange)
+    ? getPreviewEditableTextHosts(root, savedRange).filter(isBlockStyleEditableHost)
+    : (root.contains(fallbackHost) && isBlockStyleEditableHost(fallbackHost) ? [fallbackHost] : []);
 
-  const blocks = Array.from(root.querySelectorAll("[data-preview-editable='true']")).filter(isBlockStyleEditableHost);
-
-  if (savedRange && isRangeInsideRoot(root, savedRange)) {
-    const matches = blocks.filter((element) => {
-      try {
-        return savedRange.intersectsNode(element);
-      } catch (_error) {
-        return false;
-      }
-    });
-
-    if (matches.length) {
-      return matches;
+  const targets = new Set();
+  for (const element of blocks) {
+    const block = getPreviewFormattingSourceBlock(element);
+    if (!block) return [];
+    if (block.matches("p.article-paragraph-page-fragment")) {
+      getPreviewFormattingBlockPeers(root, block.dataset.mdBlockId).forEach((peer) => targets.add(peer));
+    } else {
+      targets.add(element);
     }
   }
-
-  return fallbackHost && isBlockStyleEditableHost(fallbackHost) ? [fallbackHost] : [];
+  return Array.from(targets);
 }
 
-function applyBlockTextStyleToPreviewTargets(root, stylePatch, savedRange, fallbackHost = null) {
-  const targets = getPreviewBlockStyleTargets(root, savedRange, fallbackHost);
+function getPreviewTextBoundaryBookmark(root, node, offset) {
+  if (!node || !root.contains(node)) return null;
+  const host = getEditablePreviewHost(root, node);
+  const block = getPreviewFormattingSourceBlock(host);
+  if (!block) return null;
 
-  if (!targets.length) {
-    return false;
-  }
-
-  targets.forEach((element) => {
-    setBlockTextStyleOnElement(element, stylePatch);
-  });
-
-  return true;
+  const prefix = document.createRange();
+  prefix.selectNodeContents(host);
+  prefix.setEnd(node, offset);
+  return {
+    blockId: block.dataset.mdBlockId,
+    hostIndex: host === block ? -1 : Array.from(block.querySelectorAll("[data-preview-editable='true']")).indexOf(host),
+    offset: getPaginatedParagraphOffset(block) + prefix.toString().length,
+  };
 }
 
-function clearBlockTextStyleFromPreviewTargets(root, savedRange, fallbackHost = null) {
-  const targets = getPreviewBlockStyleTargets(root, savedRange, fallbackHost);
-
-  if (!targets.length) {
-    return false;
+function resolvePreviewTextBoundaryBookmark(root, bookmark, preferNext = false) {
+  if (!bookmark) return null;
+  const peers = getPreviewFormattingBlockPeers(root, bookmark.blockId);
+  let block = peers[0];
+  for (const peer of peers) {
+    const start = getPaginatedParagraphOffset(peer);
+    if (start < bookmark.offset || (preferNext && start === bookmark.offset)) block = peer;
   }
-
-  targets.forEach(clearBlockTextStyleOnElement);
-  return true;
-}
-
-function clearInlineTextStyleFromPreviewSelection(root, savedRange) {
-  if (!root || !savedRange) {
-    return false;
-  }
-
-  const range = savedRange.cloneRange();
-  if (range.collapsed || !isRangeInsideRoot(root, range)) {
-    return false;
-  }
-
-  const startHost = getEditablePreviewHost(root, range.startContainer);
-  const endHost = getEditablePreviewHost(root, range.endContainer);
-
-  if (!startHost || startHost !== endHost) {
-    return false;
-  }
-
-  const existingWrapper = findSelectedInlineTextStyleAncestor(root, range);
-  if (existingWrapper) {
-    unwrapElementPreserveChildren(existingWrapper);
-    return true;
-  }
-
-  const extracted = range.extractContents();
-  const fragmentRoot = document.createElement("div");
-  fragmentRoot.appendChild(extracted);
-  stripInlineTextStyleDescendants(fragmentRoot);
-
-  const content = document.createDocumentFragment();
-  while (fragmentRoot.firstChild) {
-    content.appendChild(fragmentRoot.firstChild);
-  }
-
-  range.insertNode(content);
-  return true;
+  if (!block) return null;
+  const host = bookmark.hostIndex < 0 ? block : block.querySelectorAll("[data-preview-editable='true']")[bookmark.hostIndex];
+  if (!host?.matches("[data-preview-editable='true']")) return null;
+  return getRangeTextPosition(host, bookmark.offset - getPaginatedParagraphOffset(block));
 }
 
 function applyBrushToPreviewSelection(root, brushStyle, savedRange) {
@@ -16702,26 +16672,21 @@ function applyBrushToPreviewSelection(root, brushStyle, savedRange) {
   }
 
   const range = savedRange.cloneRange();
-  if (range.collapsed || !isRangeInsideRoot(root, range)) {
+  if (range.collapsed || !isRangeInsideRoot(root, range) || !range.toString().trim()) {
     return false;
   }
 
   const startHost = getEditablePreviewHost(root, range.startContainer);
   const endHost = getEditablePreviewHost(root, range.endContainer);
 
-  if (!startHost || startHost !== endHost) {
+  if (!startHost || startHost !== endHost || !getPreviewFormattingSourceBlock(startHost)) {
     return false;
   }
 
   const wrapper = document.createElement("span");
   wrapper.className = `brush-inline brush-inline-${brushStyle}`;
 
-  const extracted = range.extractContents();
-  if (!extracted.textContent || !extracted.textContent.trim()) {
-    return false;
-  }
-
-  wrapper.appendChild(extracted);
+  wrapper.appendChild(range.extractContents());
   range.insertNode(wrapper);
 
   const selection = window.getSelection();
@@ -18260,7 +18225,7 @@ async function requestNativePdfExport(html, fileName, options = {}) {
         // Ignore non-JSON error bodies.
       }
 
-      throw new Error(message);
+      throw new Error(`PDF 导出失败：${message}`);
     }
 
     return {
@@ -18380,6 +18345,71 @@ async function requestNativePngZipExport(html, fileName, options = {}) {
         };
       }
 
+      throw new Error(
+        `无法连接到导出服务。请确认当前页面和导出接口来自同一地址，并且本机导出服务仍在运行。当前打开地址：${currentOrigin || "其他地址"}。`,
+      );
+    }
+
+    throw error;
+  } finally {
+    if (timeoutId) {
+      window.clearTimeout(timeoutId);
+    }
+  }
+}
+
+async function requestNativeDocxExport(markdown, fileName, options = {}) {
+  const timeoutMs = Math.max(1000, Number(options.timeoutMs) || PDF_EXPORT_REQUEST_TIMEOUT_MS);
+  const controller = typeof AbortController === "function" ? new AbortController() : null;
+  const timeoutId = controller
+    ? window.setTimeout(() => controller.abort(), timeoutMs)
+    : 0;
+  const currentOrigin = typeof window !== "undefined" && window.location
+    ? `${window.location.protocol}//${window.location.host}`
+    : "";
+
+  try {
+    const response = await fetch(DOCX_EXPORT_API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      signal: controller ? controller.signal : undefined,
+      body: JSON.stringify({
+        markdown,
+        fileName,
+        title: options.title || "",
+      }),
+    });
+
+    if (!response.ok) {
+      let message = `DOCX export failed with status ${response.status}.`;
+
+      try {
+        const payload = await response.json();
+        if (payload && payload.error) {
+          message = payload.error;
+        }
+      } catch (_error) {
+        // Ignore non-JSON error bodies.
+      }
+
+      throw new Error(message);
+    }
+
+    return {
+      blob: await response.blob(),
+      fileName: getDispositionFileName(response.headers.get("content-disposition")) || fileName,
+    };
+  } catch (error) {
+    const aborted = error && (error.name === "AbortError" || /timeout/i.test(String(error.message || "")));
+    const failedToFetch = error && /failed to fetch|load failed|networkerror/i.test(String(error.message || ""));
+
+    if (aborted) {
+      throw new Error("DOCX 导出超时，请重试。");
+    }
+
+    if (failedToFetch) {
       throw new Error(
         `无法连接到导出服务。请确认当前页面和导出接口来自同一地址，并且本机导出服务仍在运行。当前打开地址：${currentOrigin || "其他地址"}。`,
       );

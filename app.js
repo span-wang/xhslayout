@@ -1437,7 +1437,8 @@ async function initPagedApp() {
   let previewSelectionHost = null;
   const pendingPreviewSourcePatchBlocks = new Map();
   let elementStylePresetDialog = null;
-  let preservePreviewSelection = false;
+  let previewToolsOpen = true;
+  let pointerInPreviewTools = false;
   let activeTableCellSelection = null;
   let tableCellSelectionDrag = null;
   let suppressNextTableClick = false;
@@ -1553,7 +1554,7 @@ async function initPagedApp() {
   }
 
   function setPreviewDrawer(openPanel) {
-    const showTools = openPanel === "tools";
+    const showTools = previewToolsOpen;
     const showInspector = openPanel === "inspector";
 
     if (previewEditorTools) {
@@ -3182,14 +3183,24 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
   await restoreCustomFontsFromStorage();
   syncCustomFontSelectOptions();
 
-  function preserveSelectionForToolbar() {
-    preservePreviewSelection = true;
+  function isPreviewFormattingControl(target) {
+    return Boolean(previewEditorTools?.contains(target)
+      || target?.closest?.("#previewToolsToggle, [data-inline-style], [data-brush-style], [data-text-color], [data-selection-align], [data-paragraph-step]"));
   }
 
-  function releaseSelectionAfterToolbar() {
-    window.setTimeout(() => {
-      preservePreviewSelection = false;
-    }, 0);
+  function updatePreviewSelectionHighlight() {
+    if (!window.CSS?.highlights || typeof Highlight !== "function") return;
+    if (previewSelectionRange && (pointerInPreviewTools || isPreviewFormattingControl(document.activeElement))) {
+      CSS.highlights.set("preview-format-selection", new Highlight(previewSelectionRange));
+    } else {
+      CSS.highlights.delete("preview-format-selection");
+    }
+  }
+
+  function setPreviewSelection(range, host = getEditablePreviewHost(canvas, range?.startContainer)) {
+    previewSelectionRange = range && !range.collapsed ? range.cloneRange() : null;
+    previewSelectionHost = host;
+    updatePreviewSelectionHighlight();
   }
 
   function queuePreviewSourcePatchBlocks(blocks) {
@@ -3212,10 +3223,6 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
     }
   }
 
-  function queuePreviewSourcePatchRange(range = previewSelectionRange, fallbackHost = previewSelectionHost) {
-    queuePreviewSourcePatchBlocks(collectPreviewSourcePatchBlocksFromRange(canvas, range, fallbackHost));
-  }
-
   function insertManualPageBreakAtPreviewCursor() {
     const selection = window.getSelection();
     const liveRange = selection && selection.rangeCount ? selection.getRangeAt(0) : null;
@@ -3231,61 +3238,45 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
     return insertManualPageBreakAtTextIndex(textarea, getTextIndexAfterMarkdownLine(textarea.value, endLine));
   }
 
-  function commitPreviewFormatting(message, { rerender = true, deferRerender = false } = {}) {
-    syncPreviewToTextarea();
+  function commitPreviewFormatting(message, targets, affectsPagination = false) {
+    const lineCount = textarea.value.split("\n").length;
+    queuePreviewSourcePatchBlocks(getPreviewFormattingPatchBlocks(canvas, targets));
+    const markdown = syncPreviewToTextarea();
 
-    if (rerender) {
+    if (markdown.split("\n").length !== lineCount) {
+      // The source line map must be refreshed before a later edit in another block.
       renderNow();
-    } else if (deferRerender) {
+    } else if (affectsPagination) {
       window.clearTimeout(renderTimer);
-      renderTimer = window.setTimeout(renderNow, 900);
+      renderTimer = window.setTimeout(renderNow, 300);
     }
-
-    if (message) {
-      flashStatus(message);
-    }
+    if (message) flashStatus(message);
   }
 
   function applySelectedTextStyle(stylePatch, message) {
-    preserveSelectionForToolbar();
-
-    const affectedBlocks = collectPreviewSourcePatchBlocksFromRange(canvas, previewSelectionRange, previewSelectionHost);
-    if (applyInlineTextStyleToPreviewSelection(canvas, stylePatch, previewSelectionRange)) {
-      queuePreviewSourcePatchBlocks(affectedBlocks);
-      commitPreviewFormatting(message, { rerender: false, deferRerender: true });
-      releaseSelectionAfterToolbar();
+    if (previewSelectionRange) {
+      const result = applyInlineTextStyleToPreviewSelection(canvas, stylePatch, previewSelectionRange);
+      if (!result) return false;
+      setPreviewSelection(result.range);
+      if (!isPreviewFormattingControl(document.activeElement)) restoreSelectionRange(result.range);
+      commitPreviewFormatting(message, result.targets, "size" in stylePatch || "font" in stylePatch);
       return true;
     }
 
-    if (applyBlockTextStyleToPreviewTargets(canvas, stylePatch, previewSelectionRange, previewSelectionHost)) {
-      queuePreviewSourcePatchRange();
-      commitPreviewFormatting(message, { rerender: false, deferRerender: true });
-      releaseSelectionAfterToolbar();
-      return true;
-    }
-
+    if (applySelectedParagraphStyle(stylePatch, message)) return true;
     if (document.activeElement === textarea && applyInlineTextStyleToTextarea(textarea, stylePatch)) {
       renderNow();
       flashStatus(message);
-      releaseSelectionAfterToolbar();
       return true;
     }
-
-    releaseSelectionAfterToolbar();
     return false;
   }
 
   function applySelectedParagraphStyle(stylePatch, message) {
-    preserveSelectionForToolbar();
-
-    if (!applyBlockTextStyleToPreviewTargets(canvas, stylePatch, previewSelectionRange, previewSelectionHost)) {
-      releaseSelectionAfterToolbar();
-      return false;
-    }
-
-    queuePreviewSourcePatchRange();
-    commitPreviewFormatting(message, { rerender: false, deferRerender: true });
-    releaseSelectionAfterToolbar();
+    const targets = getPreviewBlockStyleTargets(canvas, previewSelectionRange, previewSelectionHost);
+    if (!targets.length) return false;
+    targets.forEach((element) => setBlockTextStyleOnElement(element, stylePatch));
+    commitPreviewFormatting(message, targets, Object.keys(stylePatch).some((key) => key !== "color"));
     return true;
   }
 
@@ -3319,8 +3310,7 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
       }
     });
 
-    queuePreviewSourcePatchBlocks(targets.map(getPreviewSourcePatchBlock).filter(Boolean));
-    commitPreviewFormatting("已调整段落", { rerender: false, deferRerender: true });
+    commitPreviewFormatting("已调整段落", targets, true);
     return true;
   }
 
@@ -3711,52 +3701,27 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
   }
 
   function handlePreviewSelectionChange() {
+    if (pointerInPreviewTools || isPreviewFormattingControl(document.activeElement)) return;
     const selection = window.getSelection();
-
-    if (!selection || !selection.rangeCount) {
-      previewSelectionRange = null;
-      previewSelectionHost = null;
-      return;
-    }
-
-    const range = selection.getRangeAt(0);
+    const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
     if (!isRangeInsideRoot(canvas, range)) {
-      previewSelectionRange = null;
-      previewSelectionHost = null;
+      setPreviewSelection(null);
       return;
     }
 
+    setPreviewSelection(range);
     const selectedElement = range.startContainer.nodeType === Node.ELEMENT_NODE
       ? range.startContainer
       : range.startContainer.parentElement;
-
-    previewSelectionHost = selectedElement ? getEditablePreviewHost(canvas, selectedElement) : null;
-
-    if (selectedElement) {
-      const selectedCard = getCardLayoutElementFromTarget(selectedElement);
-      const targetGroup = getGroupIdForPreviewElement(selectedElement);
-      if (selectedCard) {
-        selectCardLayout(selectedCard);
-        selectElementStyleGroup(targetGroup === "card" ? "card" : targetGroup);
-        if (range.collapsed) {
-          return;
-        }
-        previewSelectionRange = range.cloneRange();
-        return;
-      }
-
-      selectElementStyleGroup(targetGroup);
-    }
-
-    if (range.collapsed) {
-      previewSelectionRange = null;
-      return;
-    }
-
-    previewSelectionRange = range.cloneRange();
+    const selectedCard = getCardLayoutElementFromTarget(selectedElement);
+    const targetGroup = getGroupIdForPreviewElement(selectedElement);
+    if (selectedCard) selectCardLayout(selectedCard);
+    selectElementStyleGroup(targetGroup);
   }
 
   function handlePreviewKeydown(event) {
+    pointerInPreviewTools = false;
+    updatePreviewSelectionHighlight();
     const mathElement = getPreviewMathElement(canvas, event.target);
 
     if (mathElement && (event.key === "Enter" || event.key === " ")) {
@@ -4253,6 +4218,7 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
   }
 
   function renderNow() {
+    window.clearTimeout(renderTimer);
     if (previewHasPendingSync) {
       if (document.activeElement === textarea) {
         cancelPendingPreviewSync();
@@ -4309,6 +4275,17 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
       delete canvas.dataset.canvasMode;
     }
     canvas.style.margin = "0";
+    const selection = window.getSelection();
+    const liveRange = selection?.rangeCount ? selection.getRangeAt(0) : null;
+    const restoreNative = canvas.contains(document.activeElement);
+    const caret = restoreNative && liveRange?.collapsed && isRangeInsideRoot(canvas, liveRange) ? liveRange : null;
+    const rangeBeforeRender = previewSelectionRange || caret;
+    const startBookmark = rangeBeforeRender
+      ? getPreviewTextBoundaryBookmark(canvas, rangeBeforeRender.startContainer, rangeBeforeRender.startOffset)
+      : getPreviewTextBoundaryBookmark(canvas, previewSelectionHost, 0);
+    const endBookmark = previewSelectionRange
+      ? getPreviewTextBoundaryBookmark(canvas, previewSelectionRange.endContainer, previewSelectionRange.endOffset)
+      : null;
     const paginated = buildPaginatedPreview(measureCanvas, getDocumentOptions(title), title);
     canvas.replaceChildren(...Array.from(paginated.element.childNodes));
     markPreviewEditableNodes(canvas);
@@ -4324,6 +4301,20 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
     refreshActiveTableCellSelection();
     syncWpsMindmapExportButtonState();
     schedulePreviewCanvasFit();
+
+    const start = resolvePreviewTextBoundaryBookmark(canvas, startBookmark, true);
+    const end = endBookmark ? resolvePreviewTextBoundaryBookmark(canvas, endBookmark) : start;
+    setPreviewSelection(null);
+    if (start && end) {
+      const range = document.createRange();
+      range.setStart(start.node, start.offset);
+      range.setEnd(end.node, end.offset);
+      setPreviewSelection(range);
+      if (restoreNative) {
+        previewSelectionHost?.focus({ preventScroll: true });
+        restoreSelectionRange(range);
+      }
+    }
 
     state.latestCharacterCount = markdown.trim().length;
     state.latestBlockCount = countTrackedBlocks(measureCanvas);
@@ -4366,10 +4357,7 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
     cancelPendingPreviewSync();
     scheduleRender();
   });
-  textarea.addEventListener("focus", () => {
-    previewSelectionRange = null;
-    previewSelectionHost = null;
-  });
+  textarea.addEventListener("focus", () => setPreviewSelection(null));
   canvas.addEventListener("pointerdown", handlePreviewPointerDown);
   canvas.addEventListener("click", handlePreviewClick);
   canvas.addEventListener("keydown", handlePreviewKeydown);
@@ -4410,26 +4398,33 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
   document.addEventListener("selectionchange", handlePreviewSelectionChange);
   bindMindmapSvgResizeUpdates();
 
+  document.addEventListener("pointerdown", (event) => {
+    pointerInPreviewTools = isPreviewFormattingControl(event.target);
+    if (!pointerInPreviewTools && !canvas.contains(event.target) && !event.target.closest?.(".preview-stage")) {
+      setPreviewSelection(null);
+    }
+    updatePreviewSelectionHighlight();
+  }, true);
+  document.addEventListener("focusin", (event) => {
+    if (canvas.contains(event.target)) {
+      pointerInPreviewTools = false;
+    } else if (!isPreviewFormattingControl(event.target)) {
+      setPreviewSelection(null);
+    }
+    updatePreviewSelectionHighlight();
+  });
+
+  previewEditorTools?.addEventListener("mousedown", (event) => {
+    if (event.target.closest?.("button") && previewSelectionHost) event.preventDefault();
+  });
+
   previewToolsToggle?.addEventListener("click", () => {
-    setPreviewDrawer(previewEditorTools?.hidden ? "tools" : "");
+    previewToolsOpen = !previewToolsOpen;
+    setPreviewDrawer(elementStylePanel?.hidden ? "" : "inspector");
   });
 
   inspectorToggle?.addEventListener("click", () => {
     setPreviewDrawer(elementStylePanel?.hidden ? "inspector" : "");
-  });
-
-  [
-    ...textColorButtons,
-    ...selectionAlignButtons,
-    ...paragraphStepButtons,
-    previewFontFamilySelect,
-    previewFontSizeSelect,
-    previewTextColorInput,
-    clearTextStyleBtn,
-    clearParagraphStyleBtn,
-  ].filter(Boolean).forEach((control) => {
-    control.addEventListener("mousedown", preserveSelectionForToolbar);
-    control.addEventListener("blur", releaseSelectionAfterToolbar);
   });
 
   articleStyleControls.forEach((control) => {
@@ -4639,60 +4634,23 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
 
   paragraphStepButtons.forEach((button) => {
     button.addEventListener("click", () => {
-      preserveSelectionForToolbar();
-
       if (!stepSelectedParagraphStyle(String(button.getAttribute("data-paragraph-step") || ""))) {
         flashStatus("请先在右侧预览中选中目标段落，或把光标放在段落里");
       }
-
-      releaseSelectionAfterToolbar();
     });
   });
 
   clearTextStyleBtn?.addEventListener("click", () => {
-    preserveSelectionForToolbar();
-
-    const affectedBlocks = collectPreviewSourcePatchBlocksFromRange(canvas, previewSelectionRange, previewSelectionHost);
-    if (clearInlineTextStyleFromPreviewSelection(canvas, previewSelectionRange)) {
-      queuePreviewSourcePatchBlocks(affectedBlocks);
-      commitPreviewFormatting("已清除局部文字样式");
-      releaseSelectionAfterToolbar();
-      return;
+    const message = previewSelectionRange ? "已清除局部文字样式" : "已清除段落文字样式";
+    if (!applySelectedTextStyle({ color: "", font: "", size: "" }, message)) {
+      flashStatus("请先在右侧预览中选中文字，或把光标放在目标段落里");
     }
-
-    if (applyBlockTextStyleToPreviewTargets(
-      canvas,
-      { color: "", font: "", size: "" },
-      previewSelectionRange,
-      previewSelectionHost,
-    )) {
-      queuePreviewSourcePatchRange();
-      commitPreviewFormatting("已清除段落文字样式");
-      releaseSelectionAfterToolbar();
-      return;
-    }
-
-    releaseSelectionAfterToolbar();
-    flashStatus("请先在右侧预览中选中文字，或把光标放在目标段落里");
   });
 
   clearParagraphStyleBtn?.addEventListener("click", () => {
-    preserveSelectionForToolbar();
-
-    if (applyBlockTextStyleToPreviewTargets(
-      canvas,
-      { align: "", indent: "", spacing: "" },
-      previewSelectionRange,
-      previewSelectionHost,
-    )) {
-      queuePreviewSourcePatchRange();
-      commitPreviewFormatting("已清除段落格式");
-      releaseSelectionAfterToolbar();
-      return;
+    if (!applySelectedParagraphStyle({ align: "", indent: "", spacing: "" }, "已清除段落格式")) {
+      flashStatus("请先在右侧预览中选中目标段落，或把光标放在段落里");
     }
-
-    releaseSelectionAfterToolbar();
-    flashStatus("请先在右侧预览中选中目标段落，或把光标放在段落里");
   });
 
   pageHeaderToggle?.addEventListener("change", (event) => {
@@ -5053,14 +5011,48 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
     renderNow();
   }, { capture: true });
 
-  bindWordExportButton(
-    downloadWordBtn,
-    textarea,
-    measureCanvas,
-    (title) => getDocumentOptions(title),
-    { busy: false },
-    flashStatus,
-  );
+  downloadWordBtn?.addEventListener("click", async () => {
+    if (exportBusy) {
+      return;
+    }
+
+    exportBusy = true;
+    downloadWordBtn.disabled = true;
+
+    try {
+      const title = extractTitle(textarea.value);
+      setExportProgress(12, "正在整理 Markdown 文档...");
+      const result = await requestNativeDocxExport(
+        textarea.value,
+        `${sanitizeFileName(title)}.docx`,
+        {
+          title,
+          timeoutMs: PDF_EXPORT_REQUEST_TIMEOUT_MS,
+        },
+      );
+      setExportProgress(90, "DOCX 已生成，正在下载...");
+      downloadBlob(result.fileName || `${sanitizeFileName(title)}.docx`, result.blob);
+      setExportProgress(100, "Word 已导出");
+      flashStatus("Word 已导出");
+    } catch (error) {
+      console.error(error);
+      try {
+        const title = extractTitle(textarea.value);
+        const wordHtml = await buildWordDocumentHtml(measureCanvas, getDocumentOptions(title));
+        downloadFile(`${sanitizeFileName(title)}.doc`, wordHtml, "application/msword;charset=utf-8");
+        flashStatus("DOCX 导出失败，已自动改用兼容 Word 导出");
+      } catch (fallbackError) {
+        console.error(fallbackError);
+        flashStatus(`Word 导出失败：${error && error.message ? error.message : "请重试"}`);
+      }
+    } finally {
+      exportBusy = false;
+      downloadWordBtn.disabled = false;
+      window.setTimeout(() => {
+        clearExportProgress();
+      }, 1000);
+    }
+  });
 
   downloadWpsMindmapBtn?.addEventListener("click", () => {
     renderNow();
@@ -5161,7 +5153,7 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
 
     button.addEventListener("click", (event) => {
       const brushStyle = sanitizeChoice(button.getAttribute("data-brush-style"), BRUSH_LABELS, "glow");
-      const affectedBlocks = collectPreviewSourcePatchBlocksFromRange(canvas, previewSelectionRange, previewSelectionHost);
+      const host = previewSelectionHost;
 
       if (!applyBrushToPreviewSelection(canvas, brushStyle, previewSelectionRange)) {
         return;
@@ -5169,9 +5161,8 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
 
       event.preventDefault();
       event.stopImmediatePropagation();
-      queuePreviewSourcePatchBlocks(affectedBlocks);
-      syncPreviewToTextarea();
-      flashStatus(`宸叉坊鍔?${BRUSH_LABELS[brushStyle]}`);
+      setPreviewSelection(window.getSelection().getRangeAt(0));
+      commitPreviewFormatting(`已添加 ${BRUSH_LABELS[brushStyle]}`, [host], true);
     }, { capture: true });
   });
 
@@ -5182,7 +5173,7 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
 
     button.addEventListener("click", (event) => {
       const styleKey = sanitizeChoice(button.getAttribute("data-inline-style"), INLINE_STYLE_OPTIONS, "bold");
-      const affectedBlocks = collectPreviewSourcePatchBlocksFromRange(canvas, previewSelectionRange, previewSelectionHost);
+      const host = previewSelectionHost;
 
       if (!applyInlineStyleToPreviewSelection(canvas, styleKey, previewSelectionRange)) {
         return;
@@ -5190,9 +5181,8 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
 
       event.preventDefault();
       event.stopImmediatePropagation();
-      queuePreviewSourcePatchBlocks(affectedBlocks);
-      syncPreviewToTextarea();
-      flashStatus(`已应用${INLINE_STYLE_OPTIONS[styleKey].label}`);
+      setPreviewSelection(window.getSelection().getRangeAt(0));
+      commitPreviewFormatting(`已应用${INLINE_STYLE_OPTIONS[styleKey].label}`, [host], true);
     }, { capture: true });
 
     button.addEventListener("click", () => {

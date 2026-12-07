@@ -81,6 +81,7 @@
     const buildExportHtml = resolveFunction(runtimeSource, "buildExportHtml");
     const buildExportDocumentHtml = resolveFunction(runtimeSource, "buildExportDocumentHtml");
     const buildExportDocumentHtmlFromPreview = resolveFunction(runtimeSource, "buildExportDocumentHtmlFromPreview");
+    const createDocumentModel = resolveFunction(runtimeSource, "createDocumentModel");
 
     return {
       version: PIPELINE_VERSION,
@@ -138,6 +139,9 @@
         : null,
       buildExportDocumentHtmlFromPreview: typeof buildExportDocumentHtmlFromPreview === "function"
         ? (previewRoot, sourceCanvas, options = {}) => buildExportDocumentHtmlFromPreview(previewRoot, sourceCanvas, options)
+        : null,
+      createDocumentModel: typeof createDocumentModel === "function"
+        ? (markdown, options = {}) => createDocumentModel(markdown, options)
         : null,
     };
   }

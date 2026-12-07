@@ -12,6 +12,7 @@
     "remote:stop": "%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe -ExecutionPolicy Bypass -File scripts/stop-local-server.ps1"
   },
   "dependencies": {
+    "docx": "^9.7.1",
     "mysql2": "^3.22.3",
     "pdfjs-dist": "^5.7.284",
     "playwright-core": "^1.59.1"

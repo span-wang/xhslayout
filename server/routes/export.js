@@ -7,6 +7,7 @@ function createExportRouteHandlers(deps) {
     buildAttachmentContentDisposition,
     exportPdfFromHtml,
     exportPngZipFromHtml,
+    exportDocxFromMarkdown,
   } = deps;
 
   function parseExportPayload(rawBody, contentType, invalidMessage) {
@@ -40,7 +41,14 @@ function createExportRouteHandlers(deps) {
       return;
     }
 
-    const pdfBuffer = await exportPdfFromHtml(html);
+    let pdfBuffer = null;
+
+    try {
+      pdfBuffer = await exportPdfFromHtml(html);
+    } catch (error) {
+      console.error("[export-pdf]", error);
+      throw error;
+    }
 
     setCorsHeaders(response);
     response.writeHead(200, {
@@ -67,7 +75,14 @@ function createExportRouteHandlers(deps) {
 
     const zipFileName = requestedFileName.toLowerCase().endsWith(".zip") ? requestedFileName : `${requestedFileName}.zip`;
     const fileBaseName = zipFileName.replace(/\.zip$/i, "") || "export";
-    const result = await exportPngZipFromHtml(html, fileBaseName);
+    let result = null;
+
+    try {
+      result = await exportPngZipFromHtml(html, fileBaseName);
+    } catch (error) {
+      console.error("[export-png-zip]", error);
+      throw error;
+    }
 
     setCorsHeaders(response);
     response.writeHead(200, {
@@ -80,9 +95,44 @@ function createExportRouteHandlers(deps) {
     response.end(result.buffer);
   }
 
+  async function handleExportDocx(request, response) {
+    const rawBody = await collectRequestBody(request);
+    const payload = parseExportPayload(rawBody, request.headers["content-type"], "DOCX 导出请求体不是合法的 JSON。");
+    const fileName = String(payload.fileName || "export.docx").replace(/[\\/:*?\"<>|]/g, "-");
+    const markdown = String(payload.markdown || "");
+
+    if (!markdown.trim()) {
+      sendJson(response, 400, {
+        error: "Missing export markdown.",
+      });
+      return;
+    }
+
+    let result = null;
+
+    try {
+      result = await exportDocxFromMarkdown(markdown, {
+        fallbackTitle: payload.title || "",
+      });
+    } catch (error) {
+      console.error("[export-docx]", error);
+      throw error;
+    }
+
+    setCorsHeaders(response);
+    response.writeHead(200, {
+      "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "Content-Disposition": buildAttachmentContentDisposition(fileName.toLowerCase().endsWith(".docx") ? fileName : `${fileName}.docx`, "export"),
+      "Content-Length": result.buffer.length,
+      "Cache-Control": "no-store",
+    });
+    response.end(result.buffer);
+  }
+
   return {
     handleExportPdf,
     handleExportPngZip,
+    handleExportDocx,
   };
 }
 

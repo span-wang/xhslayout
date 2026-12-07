@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <title>Markdown 自动排版工具</title>
   <link rel="stylesheet" href="vendor/katex/katex.min.css?v=2026-05-18-cache-v1">
-  <link rel="stylesheet" href="styles.css?v=2026-05-25-dfp-v2-answers-v3">
+  <link rel="stylesheet" href="styles.css?v=2026-12-07-preview-tools-v1">
   <script>
     (() => {
       const cacheVersion = "2026-05-25-dfp-v2-answers-v3";
@@ -715,73 +715,121 @@
       </section>
 
       <main class="preview-panel">
-          <div class="preview-toolbar">
-            <div class="preview-toolbar-meta">
-              <p class="preview-label">排版预览</p>
-              <div class="status-stack">
-                <p id="statusText" class="status-text">等待输入</p>
-                <div id="exportProgress" class="export-progress" hidden aria-hidden="true">
-                  <div class="export-progress-track">
-                    <div id="exportProgressBar" class="export-progress-bar"></div>
-                  </div>
-                  <p id="exportProgressText" class="export-progress-text">正在准备导出...</p>
+        <div class="preview-toolbar">
+          <div class="preview-toolbar-meta">
+            <p class="preview-label">排版预览</p>
+            <div class="status-stack">
+              <p id="statusText" class="status-text">等待输入</p>
+              <div id="exportProgress" class="export-progress" hidden aria-hidden="true">
+                <div class="export-progress-track">
+                  <div id="exportProgressBar" class="export-progress-bar"></div>
                 </div>
+                <p id="exportProgressText" class="export-progress-text">正在准备导出...</p>
               </div>
             </div>
+          </div>
           <div class="preview-toolbar-controls" aria-label="预览面板">
             <div id="previewHeaderActions" class="preview-header-actions" aria-label="预览快捷操作"></div>
-            <button id="previewToolsToggle" type="button" class="preview-drawer-toggle" aria-controls="previewEditorTools" aria-expanded="false">工具</button>
+            <button id="previewToolsToggle" type="button" class="preview-drawer-toggle" aria-controls="previewEditorTools" aria-expanded="true">编辑工具</button>
             <button id="inspectorToggle" type="button" class="preview-drawer-toggle" aria-controls="elementStylePanel" aria-expanded="false">参数</button>
           </div>
-          <div id="previewEditorTools" class="preview-actions preview-actions-editor" role="toolbar" aria-label="预览编辑工具">
-            <div class="preview-toolbar-group" role="group" aria-label="文字强调">
-              <button type="button" class="preview-action-button preview-action-button-mini" data-inline-style="bold">粗</button>
-              <button type="button" class="preview-action-button preview-action-button-mini" data-inline-style="italic">斜</button>
-              <button type="button" class="preview-action-button preview-action-button-mini" data-inline-style="underline">下</button>
-              <button type="button" class="preview-action-button preview-action-button-mini" data-inline-style="strikethrough">删</button>
-              <button type="button" class="preview-action-button preview-action-button-mini" data-inline-style="code">码</button>
-              <button id="formulaEditorBtn" type="button" class="preview-action-button preview-action-button-mini">LaTeX</button>
+        </div>
+        <div id="previewEditorTools" class="preview-actions preview-actions-editor" role="toolbar" aria-label="预览编辑工具">
+          <div class="preview-toolbar-group" role="group" aria-label="文字强调">
+            <button type="button" class="preview-action-button preview-action-button-mini" data-inline-style="bold" aria-label="加粗">粗</button>
+            <button type="button" class="preview-action-button preview-action-button-mini" data-inline-style="italic" aria-label="斜体">斜</button>
+            <button type="button" class="preview-action-button preview-action-button-mini" data-inline-style="underline" aria-label="下划线">下</button>
+            <button type="button" class="preview-action-button preview-action-button-mini" data-inline-style="strikethrough" aria-label="删除线">删</button>
+            <button type="button" class="preview-action-button preview-action-button-mini" data-inline-style="code" aria-label="行内代码">码</button>
+            <button id="formulaEditorBtn" type="button" class="preview-action-button preview-action-button-mini">LaTeX</button>
+          </div>
+          <div class="preview-toolbar-group preview-toolbar-group-fields" role="group" aria-label="文字样式">
+            <select id="previewFontFamilySelect" class="preview-select" title="选中文本字体">
+              <option value="">字体</option>
+              <option value="sans">雅黑</option>
+              <option value="serif">宋体</option>
+              <option value="kaiti">楷体</option>
+              <option value="rounded">圆体</option>
+              <option value="xingkai">行楷</option>
+              <option value="wenkai">文楷</option>
+              <option value="pen">钢笔</option>
+              <option value="notehand">手札</option>
+              <option value="xinwei">新魏</option>
+              <option value="shuti">舒体</option>
+              <option value="yaoti">姚体</option>
+              <option value="handwriting">手写</option>
+            </select>
+            <select id="previewFontSizeSelect" class="preview-select preview-select-size" title="选中文本字号">
+              <option value="">字号</option>
+              <option value="12">12</option>
+              <option value="14">14</option>
+              <option value="16">16</option>
+              <option value="18">18</option>
+              <option value="20">20</option>
+              <option value="22">22</option>
+              <option value="24">24</option>
+              <option value="28">28</option>
+              <option value="32">32</option>
+            </select>
+            <label class="preview-color-field" title="文字颜色">
+              <input id="previewTextColorInput" aria-label="自定义文字颜色" class="preview-color-input" type="color" value="#1f2933">
+            </label>
+            <div class="preview-color-swatches" role="group" aria-label="快捷颜色">
+              <button type="button" class="preview-color-chip" data-text-color="#1f2933" aria-label="应用文字颜色 #1f2933" style="--swatch:#1f2933;"></button>
+              <button type="button" class="preview-color-chip" data-text-color="#204a73" aria-label="应用文字颜色 #204a73" style="--swatch:#204a73;"></button>
+              <button type="button" class="preview-color-chip" data-text-color="#9f3f36" aria-label="应用文字颜色 #9f3f36" style="--swatch:#9f3f36;"></button>
+              <button type="button" class="preview-color-chip" data-text-color="#355d4d" aria-label="应用文字颜色 #355d4d" style="--swatch:#355d4d;"></button>
             </div>
-            <div class="preview-toolbar-group preview-toolbar-group-fields" role="group" aria-label="文字样式">
-              <select id="previewFontFamilySelect" class="preview-select" title="选中文本字体">
-                <option value="">字体</option>
-                <option value="sans">雅黑</option>
-                <option value="serif">宋体</option>
-                <option value="kaiti">楷体</option>
-                <option value="rounded">圆体</option>
-                <option value="xingkai">行楷</option>
-                <option value="wenkai">文楷</option>
-                <option value="pen">钢笔</option>
-                <option value="notehand">手札</option>
-                <option value="xinwei">新魏</option>
-                <option value="shuti">舒体</option>
-                <option value="yaoti">姚体</option>
-                <option value="handwriting">手写</option>
+            <button id="clearTextStyleBtn" aria-label="清除文字样式" type="button" class="preview-action-button preview-action-button-mini">清字</button>
+          </div>
+          <div class="preview-toolbar-group" role="group" aria-label="段落样式">
+            <button type="button" class="preview-action-button preview-action-button-mini" data-selection-align="left">左</button>
+            <button type="button" class="preview-action-button preview-action-button-mini" data-selection-align="justify">两</button>
+            <button type="button" class="preview-action-button preview-action-button-mini" data-selection-align="center">中</button>
+            <button type="button" class="preview-action-button preview-action-button-mini" data-selection-align="right">右</button>
+            <button type="button" class="preview-action-button preview-action-button-mini" data-paragraph-step="indent-decrease">缩-</button>
+            <button type="button" class="preview-action-button preview-action-button-mini" data-paragraph-step="indent-increase">缩+</button>
+            <button type="button" class="preview-action-button preview-action-button-mini" data-paragraph-step="spacing-decrease">距-</button>
+            <button type="button" class="preview-action-button preview-action-button-mini" data-paragraph-step="spacing-increase">距+</button>
+            <button id="clearParagraphStyleBtn" type="button" class="preview-action-button preview-action-button-mini">清段</button>
+          </div>
+          <div class="preview-toolbar-group" role="group" aria-label="表格工具">
+            <button id="mergeCellsBtn" type="button" class="preview-action-button preview-action-button-mini">并格</button>
+            <button id="splitCellBtn" type="button" class="preview-action-button preview-action-button-mini">拆格</button>
+          </div>
+          <div class="preview-toolbar-group" role="group" aria-label="分页工具">
+            <button id="forcePageBreakBtn" type="button" class="preview-action-button preview-action-button-mini" title="在光标位置强制分页">分页</button>
+            <label class="preview-strategy-field" for="previewPaginationStrategySelect" title="分页策略">
+              <span>分页</span>
+              <select id="previewPaginationStrategySelect">
+                <option value="split-first">贴线分割</option>
+                <option value="block-first">整块优先</option>
               </select>
-              <select id="previewFontSizeSelect" class="preview-select preview-select-size" title="选中文本字号">
-                <option value="">字号</option>
-                <option value="12">12</option>
-                <option value="14">14</option>
-                <option value="16">16</option>
-                <option value="18">18</option>
-                <option value="20">20</option>
-                <option value="22">22</option>
-                <option value="24">24</option>
-                <option value="28">28</option>
-                <option value="32">32</option>
-              </select>
-              <label class="preview-color-field" title="文字颜色">
-                <input id="previewTextColorInput" class="preview-color-input" type="color" value="#1f2933">
-              </label>
+            </label>
+          </div>
+        </div>
+        <div id="elementStylePanel" class="element-style-panel preview-drawer-panel" hidden>
+          <div class="element-style-head">
+            <p class="element-style-title">元素参数</p>
+            <p class="element-style-note">选中预览文字或把光标放入段落后调节。</p>
+          </div>
+          <div class="element-style-grid" role="toolbar" aria-label="元素参数调节">
+            <div class="preview-toolbar-group" role="group" aria-label="文字样式快捷调节">
+              <button type="button" class="preview-action-button preview-action-button-mini" data-inline-style="bold" aria-label="加粗">粗</button>
+              <button type="button" class="preview-action-button preview-action-button-mini" data-inline-style="italic" aria-label="斜体">斜</button>
+              <button type="button" class="preview-action-button preview-action-button-mini" data-inline-style="underline" aria-label="下划线">下</button>
+              <button type="button" class="preview-action-button preview-action-button-mini" data-inline-style="strikethrough" aria-label="删除线">删</button>
+              <button type="button" class="preview-action-button preview-action-button-mini" data-inline-style="code" aria-label="行内代码">码</button>
+            </div>
+            <div class="preview-toolbar-group preview-toolbar-group-fields" role="group" aria-label="文字颜色快捷调节">
               <div class="preview-color-swatches" role="group" aria-label="快捷颜色">
-                <button type="button" class="preview-color-chip" data-text-color="#1f2933" style="--swatch:#1f2933;"></button>
-                <button type="button" class="preview-color-chip" data-text-color="#204a73" style="--swatch:#204a73;"></button>
-                <button type="button" class="preview-color-chip" data-text-color="#9f3f36" style="--swatch:#9f3f36;"></button>
-                <button type="button" class="preview-color-chip" data-text-color="#355d4d" style="--swatch:#355d4d;"></button>
+                <button type="button" class="preview-color-chip" data-text-color="#1f2933" aria-label="应用文字颜色 #1f2933" style="--swatch:#1f2933;"></button>
+                <button type="button" class="preview-color-chip" data-text-color="#204a73" aria-label="应用文字颜色 #204a73" style="--swatch:#204a73;"></button>
+                <button type="button" class="preview-color-chip" data-text-color="#9f3f36" aria-label="应用文字颜色 #9f3f36" style="--swatch:#9f3f36;"></button>
+                <button type="button" class="preview-color-chip" data-text-color="#355d4d" aria-label="应用文字颜色 #355d4d" style="--swatch:#355d4d;"></button>
               </div>
-              <button id="clearTextStyleBtn" type="button" class="preview-action-button preview-action-button-mini">清字</button>
             </div>
-            <div class="preview-toolbar-group" role="group" aria-label="段落样式">
+            <div class="preview-toolbar-group" role="group" aria-label="段落参数快捷调节">
               <button type="button" class="preview-action-button preview-action-button-mini" data-selection-align="left">左</button>
               <button type="button" class="preview-action-button preview-action-button-mini" data-selection-align="justify">两</button>
               <button type="button" class="preview-action-button preview-action-button-mini" data-selection-align="center">中</button>
@@ -790,54 +838,6 @@
               <button type="button" class="preview-action-button preview-action-button-mini" data-paragraph-step="indent-increase">缩+</button>
               <button type="button" class="preview-action-button preview-action-button-mini" data-paragraph-step="spacing-decrease">距-</button>
               <button type="button" class="preview-action-button preview-action-button-mini" data-paragraph-step="spacing-increase">距+</button>
-              <button id="clearParagraphStyleBtn" type="button" class="preview-action-button preview-action-button-mini">清段</button>
-            </div>
-            <div class="preview-toolbar-group" role="group" aria-label="表格工具">
-              <button id="mergeCellsBtn" type="button" class="preview-action-button preview-action-button-mini">并格</button>
-              <button id="splitCellBtn" type="button" class="preview-action-button preview-action-button-mini">拆格</button>
-            </div>
-            <div class="preview-toolbar-group" role="group" aria-label="分页工具">
-              <button id="forcePageBreakBtn" type="button" class="preview-action-button preview-action-button-mini" title="在光标位置强制分页">分页</button>
-              <label class="preview-strategy-field" for="previewPaginationStrategySelect" title="分页策略">
-                <span>分页</span>
-                <select id="previewPaginationStrategySelect">
-                  <option value="split-first">贴线分割</option>
-                  <option value="block-first">整块优先</option>
-                </select>
-              </label>
-            </div>
-          </div>
-          <div id="elementStylePanel" class="element-style-panel preview-drawer-panel" hidden>
-            <div class="element-style-head">
-              <p class="element-style-title">元素参数</p>
-              <p class="element-style-note">选中预览文字或把光标放入段落后调节。</p>
-            </div>
-            <div class="element-style-grid" role="toolbar" aria-label="元素参数调节">
-              <div class="preview-toolbar-group" role="group" aria-label="文字样式快捷调节">
-                <button type="button" class="preview-action-button preview-action-button-mini" data-inline-style="bold">粗</button>
-                <button type="button" class="preview-action-button preview-action-button-mini" data-inline-style="italic">斜</button>
-                <button type="button" class="preview-action-button preview-action-button-mini" data-inline-style="underline">下</button>
-                <button type="button" class="preview-action-button preview-action-button-mini" data-inline-style="strikethrough">删</button>
-                <button type="button" class="preview-action-button preview-action-button-mini" data-inline-style="code">码</button>
-              </div>
-              <div class="preview-toolbar-group preview-toolbar-group-fields" role="group" aria-label="文字颜色快捷调节">
-                <div class="preview-color-swatches" role="group" aria-label="快捷颜色">
-                  <button type="button" class="preview-color-chip" data-text-color="#1f2933" style="--swatch:#1f2933;"></button>
-                  <button type="button" class="preview-color-chip" data-text-color="#204a73" style="--swatch:#204a73;"></button>
-                  <button type="button" class="preview-color-chip" data-text-color="#9f3f36" style="--swatch:#9f3f36;"></button>
-                  <button type="button" class="preview-color-chip" data-text-color="#355d4d" style="--swatch:#355d4d;"></button>
-                </div>
-              </div>
-              <div class="preview-toolbar-group" role="group" aria-label="段落参数快捷调节">
-                <button type="button" class="preview-action-button preview-action-button-mini" data-selection-align="left">左</button>
-                <button type="button" class="preview-action-button preview-action-button-mini" data-selection-align="justify">两</button>
-                <button type="button" class="preview-action-button preview-action-button-mini" data-selection-align="center">中</button>
-                <button type="button" class="preview-action-button preview-action-button-mini" data-selection-align="right">右</button>
-                <button type="button" class="preview-action-button preview-action-button-mini" data-paragraph-step="indent-decrease">缩-</button>
-                <button type="button" class="preview-action-button preview-action-button-mini" data-paragraph-step="indent-increase">缩+</button>
-                <button type="button" class="preview-action-button preview-action-button-mini" data-paragraph-step="spacing-decrease">距-</button>
-                <button type="button" class="preview-action-button preview-action-button-mini" data-paragraph-step="spacing-increase">距+</button>
-              </div>
             </div>
           </div>
         </div>
@@ -869,13 +869,14 @@
     </div>
   </div>
   <script src="app-api.js?v=2026-05-23-frontend-api-v1" defer></script>
-  <script src="app-core.js?v=2026-05-26-export-remote-fallback-v2" defer></script>
+  <script src="app-core.js?v=2026-12-07-preview-tools-v1" defer></script>
   <script src="app-markdown-runtime.js?v=2026-05-23-markdown-runtime-v1" defer></script>
   <script src="app-markdown-roundtrip.js?v=2026-05-23-markdown-roundtrip-v2" defer></script>
   <script src="app-markdown-serializer.js?v=2026-05-23-markdown-serializer-v2" defer></script>
+  <script src="app-document-model.js?v=2026-06-03-document-model-v1" defer></script>
   <script src="app-markdown.js?v=2026-05-23-markdown-pipeline-v2" defer></script>
   <script src="app-layout-history.js?v=2026-05-23-app-layout-history-v1" defer></script>
   <script src="app-mode-prompts.js?v=2026-05-23-app-mode-prompts-v1" defer></script>
-  <script src="app.js?v=2026-05-26-export-remote-fallback-v2" defer></script>
+  <script src="app.js?v=2026-12-07-preview-tools-v1" defer></script>
 </body>
 </html>

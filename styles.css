@@ -3618,8 +3618,8 @@ hr {
   display: none;
 }
 
-.article-canvas[data-mode="article"] p,
-.article-canvas[data-mode="article"] .list-item-copy > p {
+.article-canvas[data-mode="article"] p[data-md-block="paragraph"],
+.article-canvas[data-mode="article"] .lead-paragraph {
   margin: 0;
   text-align: justify;
   text-justify: inter-ideograph;
@@ -21394,25 +21394,56 @@ body.has-compact-controls .option-panel-page .range-grid-page-meta .range-field 
   font-size: 12px !important;
 }
 
-.preview-actions.preview-actions-editor {
-  position: absolute !important;
-  top: calc(100% + 8px) !important;
-  right: 0 !important;
-  z-index: 60 !important;
-  grid-column: auto !important;
+.preview-panel:has(> .preview-actions-editor:not([hidden])) {
+  grid-template-rows: 46px auto minmax(0, 1fr) !important;
+}
+
+/* This row stays above the independently scrolling preview, not over the page. */
+.preview-panel > .preview-actions.preview-actions-editor {
+  position: relative !important;
+  inset: auto !important;
   display: flex !important;
   flex-wrap: wrap !important;
+  justify-content: flex-start !important;
   align-items: center !important;
-  justify-content: flex-end !important;
-  gap: 6px !important;
-  width: min(760px, calc(100vw - 24px)) !important;
-  max-height: min(52vh, 420px) !important;
-  padding: 10px !important;
-  border: 1px solid rgba(17, 19, 21, 0.1) !important;
+  width: 100% !important;
+  max-height: min(30vh, 150px) !important;
+  padding: 6px !important;
+  border: 1px solid var(--studio-line) !important;
   border-radius: var(--studio-panel-radius) !important;
-  background: rgba(255, 255, 255, 0.98) !important;
-  box-shadow: 0 18px 42px rgba(17, 19, 21, 0.16) !important;
+  background: var(--studio-surface) !important;
   overflow: auto !important;
+  user-select: none;
+}
+
+.preview-panel > .preview-actions-editor > .preview-toolbar-group {
+  flex-wrap: wrap !important;
+  max-width: 100% !important;
+}
+
+.preview-actions-editor .preview-color-chip {
+  min-width: 24px;
+  min-height: 24px;
+}
+
+::highlight(preview-format-selection) {
+  background-color: rgba(67, 134, 207, 0.27);
+}
+
+/* The local text style wraps code so Markdown keeps the code literal. */
+.inline-text-style[data-md-text-color] > code { color: inherit !important; }
+.inline-text-style[data-md-text-font] > code { font-family: inherit !important; }
+.inline-text-style[data-md-text-size] > code { font-size: inherit !important; }
+
+@media print {
+  .preview-panel .preview-toolbar,
+  .preview-panel > .preview-actions.preview-actions-editor {
+    display: none !important;
+  }
+
+  .preview-panel:has(> .preview-actions-editor:not([hidden])) {
+    grid-template-rows: auto !important;
+  }
 }
 
 .preview-actions.preview-actions-editor[hidden],
@@ -28492,14 +28523,7 @@ body.has-compact-controls .range-field input[type="range"].precision-range::-moz
   h4,
   h5,
   h6,
-  div,
-  span,
-  strong,
-  em,
-  a,
-  code,
-  mark,
-  small
+  div
 ) {
   max-width: 100% !important;
   min-width: 0 !important;
@@ -28523,13 +28547,7 @@ body.has-compact-controls .range-field input[type="range"].precision-range::-moz
   h4,
   h5,
   h6,
-  span,
-  strong,
-  em,
-  a,
-  code,
-  mark,
-  small
+  div
 ) {
   white-space: normal !important;
 }

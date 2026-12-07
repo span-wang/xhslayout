@@ -1670,6 +1670,7 @@ const handleGenerateStudyNotes = createStudyNotesRequestHandler({
 const {
   handleExportPdf,
   handleExportPngZip,
+  handleExportDocx,
 } = createExportRouteHandlers({
   sendJson,
   setCorsHeaders,
@@ -1678,6 +1679,7 @@ const {
   buildAttachmentContentDisposition,
   exportPdfFromHtml,
   exportPngZipFromHtml,
+  exportDocxFromMarkdown: require("./server/services/docx-export.js").exportDocxFromMarkdown,
 });
 
 function handleAuthenticationGate(request, response, requestUrl) {
@@ -1787,6 +1789,11 @@ const server = http.createServer(async (request, response) => {
 
     if (request.method === "POST" && requestUrl.pathname === "/api/export-png-zip") {
       await handleExportPngZip(request, response);
+      return;
+    }
+
+    if (request.method === "POST" && requestUrl.pathname === "/api/export-docx") {
+      await handleExportDocx(request, response);
       return;
     }
 
