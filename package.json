@@ -1,20 +1,25 @@
 {
   "name": "layout-for-xhs",
+  "version": "0.1.0",
   "private": true,
   "scripts": {
     "start": "node server.js",
-    "check:syntax": "node --check app.js && node --check app-markdown.js && node --check app-markdown-runtime.js && node --check app-markdown-roundtrip.js && node --check app-markdown-serializer.js && node --check server.js",
+    "check:syntax": "node --check app.js && node --check app-core.js && node --check app-document-model.js && node --check app-layout-history.js && node --check app-mode-prompts.js && node --check app-markdown-inline.js && node --check app-markdown.js && node --check app-markdown-runtime.js && node --check app-markdown-roundtrip.js && node --check app-markdown-serializer.js && node --check server.js && node --check server/services/docx-export.js && node --check tools/workspace-smoke.js",
     "smoke:markdown": "node tools/markdown-pipeline-smoke.js",
     "smoke:api": "node tools/api-smoke.js --start-server",
     "remote:start": "%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe -ExecutionPolicy Bypass -File scripts/start-remote.ps1",
     "remote:named:start": "%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe -ExecutionPolicy Bypass -File scripts/start-named-remote.ps1",
     "remote:named:stop": "%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe -ExecutionPolicy Bypass -File scripts/stop-named-tunnel.ps1",
-    "remote:stop": "%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe -ExecutionPolicy Bypass -File scripts/stop-local-server.ps1"
+    "remote:stop": "%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe -ExecutionPolicy Bypass -File scripts/stop-local-server.ps1",
+    "smoke:workspace": "node tools/workspace-smoke.js"
   },
   "dependencies": {
     "docx": "^9.7.1",
     "mysql2": "^3.22.3",
     "pdfjs-dist": "^5.7.284",
     "playwright-core": "^1.59.1"
+  },
+  "devDependencies": {
+    "jszip": "^3.10.1"
   }
 }

@@ -6,6 +6,10 @@ const createMarkdownRoundtrip = require(path.join(root, "app-markdown-roundtrip.
 const createMarkdownRuntime = require(path.join(root, "app-markdown-runtime.js"));
 const createMarkdownSerializer = require(path.join(root, "app-markdown-serializer.js"));
 const pipeline = require(path.join(root, "app-markdown.js"));
+const { deepEqual, equal, match } = require("node:assert/strict");
+const { parseInlineNodes } = require(path.join(root, "app-document-model.js"));
+const { serializeCodeSpan } = require(path.join(root, "app-markdown-inline.js"));
+const { getLayoutHistoryTitle } = require(path.join(root, "app-core.js"));
 
 function assert(condition, message) {
   if (!condition) {
@@ -289,6 +293,13 @@ function createMockAnswerBlock(title = "", bodyChildNodes = []) {
 }
 
 function main() {
+  equal(getLayoutHistoryTitle("# {{block-style align=center}}2026年12月四级作文"), "2026年12月四级作文");
+  equal(getLayoutHistoryTitle("导语\n# {{#essay}}{{block-style align=center}}**四级** {{text-style color=#3155aa:{{red:作文}}}} [范文](https://example.test) ##"), "四级 作文 范文");
+  equal(getLayoutHistoryTitle("{{block-style align=center}}\n{{brush-tag:第一篇范文}}"), "第一篇范文");
+  equal(getLayoutHistoryTitle("## *复习标题*"), "复习标题");
+  equal(getLayoutHistoryTitle("{{block-style align=center}}**ABCDEFGHIJKLMNOPQRSTUVWXYZ**"), "ABCDEFGHIJKLMNOPQRSTUVWX");
+  equal(getLayoutHistoryTitle("# {{block-style align=center}}", "未填写"), "未填写");
+
   const markdown = fs.readFileSync(path.join(root, "sample.md"), "utf8");
   const runtime = createMarkdownRuntime({
     modeMetadata: { knowledge: { id: "knowledge" } },
@@ -574,6 +585,32 @@ function main() {
   assert(/class="tone-red"><span class="brush-inline brush-inline-glow"><span class="inline-text-style" data-md-text-color="#204a73" data-md-text-size="24"[^>]*>局部<\/span><\/span><\/span>/.test(nestedFormattingHtml), "formatting should survive nested tone and brush tokens");
   assert(/<strong><span class="inline-text-style" data-md-text-size="20"[^>]*>粗体<\/span><\/strong>/.test(nestedFormattingHtml), "formatting should preserve surrounding bold markup");
   assert(/data-md-text-size="18"[^>]*><code>code<\/code><\/span>/.test(nestedFormattingHtml), "formatting should preserve nested inline code");
+
+  // Escape/render only once, and do not let formatting reach a URL or a code span.
+  const { parseInlines } = pipeline;
+  equal(parseInlines("**粗体 *斜体* 粗体**"), "<strong>粗体 <em>斜体</em> 粗体</strong>");
+  equal(parseInlines("==***++~~中文~~++***=="), '<span class="brush-mark"><em><strong><u><del>中文</del></u></strong></em></span>');
+  equal(parseInlines("{{bold:甲}}{{bold:乙}}"), "<strong>甲</strong><strong>乙</strong>");
+  equal(parseInlines("**甲\n乙**"), "<strong>甲<br>乙</strong>");
+  equal(parseInlines("**未闭合"), "**未闭合");
+  equal(parseInlines("甲<br><br/><br />乙"), "甲<br><br>乙");
+  equal(parseInlines("[中文 **粗体**](https://example.com/a_b_c?x=1&y=2)"),
+    '<a href="https://example.com/a_b_c?x=1&amp;y=2" target="_blank" rel="noreferrer">中文 <strong>粗体</strong></a>');
+  equal(parseInlines("%%LAYOUTCODE0%% `中文 $& $1`"), "%%LAYOUTCODE0%% <code>中文 $&amp; $1</code>");
+  match(parseInlines("%%LAYOUTMATH0%% {{red:**$x^2$**}}"), /^%%LAYOUTMATH0%% <span class="tone-red"><strong><span class="math-inline" data-md-math-source="x\^2"/);
+  match(parseInlines(String.raw`{{red:{{chem:\text{A}}}}}`), /data-md-chem-source="\\text\{A}"/);
+  match(parseInlines("{{blank:{{text-style color=#acf:**料 &amp; 事**}}|8px}}"), /data-md-blank-length="8px".*data-md-text-color="#aaccff".*<strong>料 &amp; 事<\/strong>/);
+  equal(parseInlines("{{red:`{{ }}` **中文**}}"), '<span class="tone-red"><code>{{ }}</code> <strong>中文</strong></span>');
+  equal(parseInlines("{{red:<b>中文</b>}}"), '<span class="tone-red">&lt;b&gt;中文&lt;/b&gt;</span>');
+  const literal = "🧪 {{red:文字}} *[]* $x$ ++ ~~~~ == &amp; <br>";
+  equal(parseInlines(serializer.escapeMarkdownPlainText(literal)), literal.replace(/&/g, "&amp;").replace(/<br>/g, "&lt;br&gt;"));
+  const code = "`中文` $& $1 \\ {{ }}";
+  deepEqual(parseInlineNodes(`${serializeCodeSpan(code)}${serializeCodeSpan("相邻")}`), [
+    { type: "code", text: code }, { type: "code", text: "相邻" },
+  ]);
+  deepEqual(parseInlineNodes("**粗体 *斜体***"), [{ type: "mark", mark: "bold", children: [
+    { type: "text", text: "粗体 " }, { type: "mark", mark: "italic", children: [{ type: "text", text: "斜体" }] },
+  ] }]);
 
   assert(title === "第一章 总论", `unexpected title: ${title}`);
   assert(/mindmap|brush-inline|answer-analysis-block/.test(html), "rendered html is missing expected extended syntax markers");

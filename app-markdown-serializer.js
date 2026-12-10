@@ -1,12 +1,12 @@
 // Markdown serializer 基础模块：收拢序列化 helper，作为 app-core.js 进一步拆分的下一步。
 (function attachMarkdownSerializer(root, factory) {
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = factory;
+    module.exports = (deps) => factory(deps, require("./app-markdown-inline.js"));
     return;
   }
 
-  root.createLayoutForXhsMarkdownSerializer = factory;
-})(typeof globalThis !== "undefined" ? globalThis : this, function createMarkdownSerializerFactory(deps = {}) {
+  root.createLayoutForXhsMarkdownSerializer = (deps) => factory(deps, root.LayoutForXhsMarkdownInline);
+})(typeof globalThis !== "undefined" ? globalThis : this, function createMarkdownSerializerFactory(deps = {}, inlineMarkdown) {
   function fallbackNormalizeRedundantHtmlBreaks(value) {
     return String(value || "");
   }
@@ -199,7 +199,7 @@
       .replace(/\u00a0/g, " ")
       .replace(/\r\n?/g, "\n")
       .replace(/\\/g, "\\\\")
-      .replace(/([`*_[\]])/g, "\\$1");
+      .replace(/([`*_[\]{}<$&]|\+(?=\+)|~(?=~)|=(?==))/g, "\\$1");
   }
 
   function serializeInlineMarkdownChildren(element) {
@@ -252,8 +252,8 @@
         return "";
       }
 
-      if (element.dataset?.mdMathVariant === "chem" && element.dataset?.mdChemSource) {
-        return `{{chem:${escapeMarkdownPlainText(element.dataset.mdChemSource)}}}`;
+      if (element.dataset?.mdMathVariant === "chem" && element.dataset.mdChemSource) {
+        return /^\\ce\s*\{/.test(source) ? `{{chem:${element.dataset.mdChemSource}}}` : source;
       }
 
       return `$${source}$`;
@@ -292,7 +292,7 @@
     }
 
     if (hasClass("brush-mark")) {
-      return `==${serializeInlineMarkdownChildren(element)}==`;
+      return `{{highlight:${serializeInlineMarkdownChildren(element)}}}`;
     }
 
     if (hasClass("brush-inline")) {
@@ -308,24 +308,25 @@
       return `{{blank:${serializeInlineMarkdownChildren(element)}${lengthSuffix}}}`;
     }
 
+    // Named marks stay unambiguous next to other marks or spaces.
     if (tagName === "STRONG") {
-      return `**${serializeInlineMarkdownChildren(element)}**`;
+      return `{{bold:${serializeInlineMarkdownChildren(element)}}}`;
     }
 
     if (tagName === "EM") {
-      return `*${serializeInlineMarkdownChildren(element)}*`;
+      return `{{italic:${serializeInlineMarkdownChildren(element)}}}`;
     }
 
     if (tagName === "U") {
-      return `++${serializeInlineMarkdownChildren(element)}++`;
+      return `{{underline:${serializeInlineMarkdownChildren(element)}}}`;
     }
 
     if (tagName === "DEL") {
-      return `~~${serializeInlineMarkdownChildren(element)}~~`;
+      return `{{strike:${serializeInlineMarkdownChildren(element)}}}`;
     }
 
     if (tagName === "CODE" && element.parentElement && String(element.parentElement.tagName || "").toUpperCase() !== "PRE") {
-      return `\`${element.textContent || ""}\``;
+      return inlineMarkdown.serializeCodeSpan(element.textContent);
     }
 
     if (tagName === "A") {

@@ -11,6 +11,8 @@ const STORAGE_KEYS = {
   reciteDictationViewMode: "layout-for-xhs-recite-dictation-view-mode",
   bodyFontFamily: "layout-for-xhs-body-font-family",
   headingFontFamily: "layout-for-xhs-heading-font-family",
+  bodyEnglishFontFamily: "layout-for-xhs-body-english-font-family",
+  headingEnglishFontFamily: "layout-for-xhs-heading-english-font-family",
   paragraphAlign: "layout-for-xhs-paragraph-align",
   fontSize: "layout-for-xhs-font-size",
   heading1Size: "layout-for-xhs-heading1-size",
@@ -61,6 +63,7 @@ const STORAGE_KEYS = {
   layoutPreset: "layout-for-xhs-layout-preset",
   layoutPresetByMode: "layout-for-xhs-layout-preset-by-mode",
   tableLayouts: "layout-for-xhs-table-layouts",
+  compactTableSpacing: "layout-for-xhs-compact-table-spacing",
   cardLayouts: "layout-for-xhs-card-layouts",
   cardOrder: "layout-for-xhs-card-order",
   cardOrderScope: "layout-for-xhs-card-order-scope",
@@ -760,79 +763,148 @@ const INLINE_STYLE_OPTIONS = {
   bold: {
     label: "加粗",
     tagName: "strong",
-    wrapper: "**",
+    mark: "bold",
   },
   italic: {
     label: "斜体",
     tagName: "em",
-    wrapper: "*",
+    mark: "italic",
   },
   underline: {
     label: "下划线",
     tagName: "u",
-    wrapper: "++",
+    mark: "underline",
   },
   strikethrough: {
     label: "删除线",
     tagName: "del",
-    wrapper: "~~",
+    mark: "strike",
   },
   code: {
     label: "行内代码",
     tagName: "code",
-    wrapper: "`",
   },
 };
 
 const FONT_FAMILY_OPTIONS = {
   sans: {
+    group: "无衬线 / 圆体",
     label: "雅黑",
     stack: '"Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif',
   },
+  "source-han-sans": {
+    group: "无衬线 / 圆体",
+    label: "思源黑体",
+    stack: '"Source Han Sans SC", "Noto Sans CJK SC", "Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif',
+  },
+  simhei: {
+    group: "无衬线 / 圆体",
+    label: "黑体",
+    stack: '"SimHei", "Heiti SC", "STHeiti", "Noto Sans CJK SC", sans-serif',
+  },
+  dengxian: {
+    group: "无衬线 / 圆体",
+    label: "等线",
+    stack: '"DengXian", "等线", "PingFang SC", "Microsoft YaHei", sans-serif',
+  },
+  pingfang: {
+    group: "无衬线 / 圆体",
+    label: "苹方",
+    stack: '"PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif',
+  },
   serif: {
+    group: "宋体 / 仿宋",
     label: "宋体",
     stack: '"STSong", "Songti SC", "SimSun", "Noto Serif CJK SC", serif',
   },
+  "source-han-serif": {
+    group: "宋体 / 仿宋",
+    label: "思源宋体",
+    stack: '"Source Han Serif SC", "Noto Serif CJK SC", "Noto Serif SC", "Songti SC", "SimSun", serif',
+  },
+  fangsong: {
+    group: "宋体 / 仿宋",
+    label: "仿宋",
+    stack: '"FangSong", "STFangsong", "FangSong_GB2312", "Songti SC", "SimSun", serif',
+  },
   kaiti: {
+    group: "楷体 / 手写",
     label: "楷体",
     stack: '"STKaiti", "KaiTi", "Kaiti SC", serif',
   },
   rounded: {
+    group: "无衬线 / 圆体",
     label: "圆体",
     stack: '"YouYuan", "Microsoft YaHei", "PingFang SC", sans-serif',
   },
   xingkai: {
+    group: "楷体 / 手写",
     label: "行楷",
     stack: '"STXingkai", "华文行楷", "Xingkai SC", "HanziPen SC", "Kaiti SC", "STKaiti", "KaiTi", cursive',
   },
   wenkai: {
+    group: "楷体 / 手写",
     label: "文楷",
     stack: '"LXGW WenKai", "霞鹜文楷", "Kaiti SC", "STKaiti", "KaiTi", "SimKai", serif',
   },
   pen: {
+    group: "楷体 / 手写",
     label: "钢笔",
     stack: '"HanziPen SC", "HanziPen TC", "Yuanti SC", "YouYuan", "STKaiti", "KaiTi", cursive',
   },
   notehand: {
+    group: "楷体 / 手写",
     label: "手札",
     stack: '"Hannotate SC", "Hannotate TC", "HanziPen SC", "Kaiti SC", "STKaiti", "KaiTi", cursive',
   },
+  lishu: {
+    group: "个性字体",
+    label: "隶书",
+    stack: '"LiSu", "STLiti", "LiSong Pro", "KaiTi", serif',
+  },
   xinwei: {
+    group: "个性字体",
     label: "新魏",
     stack: '"STXinwei", "华文新魏", "FZShuTi", "方正舒体", "STXingkai", "华文行楷", cursive',
   },
   shuti: {
+    group: "个性字体",
     label: "舒体",
     stack: '"FZShuTi", "方正舒体", "STXinwei", "华文新魏", "STKaiti", "KaiTi", cursive',
   },
   yaoti: {
+    group: "个性字体",
     label: "姚体",
     stack: '"FZYaoti", "方正姚体", "YouYuan", "Microsoft YaHei", "PingFang SC", cursive',
   },
   handwriting: {
+    group: "楷体 / 手写",
     label: "手写",
     stack: '"LXGW WenKai", "霞鹜文楷", "HanziPen SC", "Yuanti SC", "YouYuan", "STKaiti", "KaiTi", cursive',
   },
+};
+
+const LOCAL_FONT_OPTION_GROUP = "本地导入";
+const DEFAULT_ENGLISH_FONT_FAMILY = "auto";
+const ENGLISH_FONT_ALIAS_PREFIX = "LayoutForXhsLatin-";
+// Latin letters, combining accents, digits and half-width ASCII punctuation.
+// Han characters and full-width punctuation always use the Chinese stack.
+const ENGLISH_FONT_UNICODE_RANGE = "U+0020-007E, U+00A0-024F, U+0300-036F, U+1D00-1DBF, U+1E00-1EFF, U+2C60-2C7F, U+A720-A7FF, U+AB30-AB6F";
+const ENGLISH_FONT_FAMILY_OPTIONS = {
+  auto: { label: "跟随中文" },
+  arial: { group: "无衬线", label: "Arial", locals: ["Arial", "Liberation Sans", "Arimo"] },
+  calibri: { group: "无衬线", label: "Calibri", locals: ["Calibri", "Carlito", "Liberation Sans", "Arial"] },
+  segoe: { group: "无衬线", label: "Segoe UI", locals: ["Segoe UI", "Helvetica Neue", "DejaVu Sans", "Arial"] },
+  verdana: { group: "无衬线", label: "Verdana", locals: ["Verdana", "DejaVu Sans", "Arial"] },
+  trebuchet: { group: "无衬线", label: "Trebuchet MS", locals: ["Trebuchet MS", "Gill Sans", "Liberation Sans", "Arial"] },
+  georgia: { group: "衬线", label: "Georgia", locals: ["Georgia", "DejaVu Serif", "Times New Roman"] },
+  times: { group: "衬线", label: "Times New Roman", locals: ["Times New Roman", "Liberation Serif", "Tinos"] },
+  cambria: { group: "衬线", label: "Cambria", locals: ["Cambria", "Caladea", "Liberation Serif", "Times New Roman"] },
+  palatino: { group: "衬线", label: "Palatino", locals: ["Palatino Linotype", "Palatino", "TeX Gyre Pagella", "Georgia"] },
+  consolas: { group: "等宽", label: "Consolas", locals: ["Consolas", "Menlo", "DejaVu Sans Mono", "Courier New"] },
+  courier: { group: "等宽", label: "Courier New", locals: ["Courier New", "Liberation Mono", "Cousine"] },
+  comic: { group: "手写", label: "Comic Sans MS", locals: ["Comic Sans MS", "Chalkboard", "Comic Neue", "Trebuchet MS", "Arial"] },
+  "segoe-print": { group: "手写", label: "Segoe Print", locals: ["Segoe Print", "Bradley Hand", "Comic Sans MS", "Arial"], uprightOnly: true },
 };
 
 const PARAGRAPH_ALIGN_OPTIONS = {
@@ -1019,7 +1091,6 @@ const PAGE_HEADER_GAP_MM = 2;
 const PAGE_LAYOUT_FIT_TOLERANCE_PX = 0;
 const EXAM_PAGE_LAYOUT_FIT_TOLERANCE_PX = 2;
 const PAGE_LAYOUT_SAFETY_PX = 3;
-const PAGE_FOOTER_LOGO_HEIGHT_PX = 30;
 const PAGE_FOOTER_LOGO_GAP_PX = 4;
 const EXAM_PAGE_COLUMN_COUNT = 2;
 const PARAGRAPH_PAGINATION_MIN_TEXT_LENGTH = 36;
@@ -1621,7 +1692,7 @@ const ELEMENT_STYLE_SCHEMA = Object.freeze([
       Object.freeze({ key: "fontSize", label: "字号", cssVar: "--element-table-font-size", min: 9, max: 24, step: 1, defaultValue: DEFAULT_TABLE_FONT_SIZE, unit: "px", formatValue: formatPixelValue }),
       Object.freeze({ key: "lineHeight", label: "行高", cssVar: "--element-table-line-height", min: 1, max: 2.2, step: 0.05, defaultValue: 1.2, formatValue: formatLineHeight }),
       Object.freeze({ key: "cellPaddingX", label: "单元格横", cssVar: "--element-table-cell-padding-x", min: 2, max: 30, step: 1, defaultValue: 10, unit: "px", formatValue: formatPixelValue }),
-      Object.freeze({ key: "cellPaddingY", label: "单元格纵", cssVar: "--element-table-cell-padding-y", min: 2, max: 24, step: 1, defaultValue: 8, unit: "px", formatValue: formatPixelValue }),
+      Object.freeze({ key: "cellPaddingY", label: "单元格纵", cssVar: "--element-table-cell-padding-y", min: 2, max: 24, step: 1, defaultValue: 4, unit: "px", formatValue: formatPixelValue }),
       Object.freeze({ key: "spaceAfter", label: "下间距", cssVar: "--element-table-space-after", min: 0, max: 44, step: 1, defaultValue: 14, unit: "px", formatValue: formatPixelValue }),
     ]),
   }),
@@ -2389,8 +2460,37 @@ function formatLayoutHistoryTime(value) {
 }
 
 function getLayoutHistoryTitle(markdown, fallback = "未命名排版") {
-  const extracted = clampLayoutHistoryText(extractTitle(markdown), LAYOUT_HISTORY_MAX_TITLE_LENGTH, "");
-  return extracted || fallback;
+  const lines = normalizeMarkdown(markdown).split("\n").map((line) => line.trim());
+
+  function inlineText(nodes) {
+    return nodes.map((node) => {
+      if (node.children) return inlineText(node.children);
+      if (node.type === "break") return " ";
+      return node.chemSource ?? node.text ?? "";
+    }).join("");
+  }
+
+  function toPlainTitle(line) {
+    const content = line
+      .replace(/^(?:>\s*)+/, "")
+      .replace(/^(?:[-*+]|\d+\.)\s+/, "")
+      .replace(/^#{1,6}\s+(.+)$/, (_match, title) => title.replace(/\s+#+$/, ""))
+      .replace(/^:::(?:[a-z][\w-]*)?(?:\s+|$)/i, "");
+    const { text } = extractLeadingBlockDirectives(content);
+    if (!text || isHorizontalRule(text) || /^```/.test(text)) return "";
+    return inlineText(MARKDOWN_INLINE.parseInlineNodes(text)).replace(/\s+/g, " ").trim();
+  }
+
+  const heading = lines.find((line) => /^#\s+/.test(line));
+  const title = heading ? toPlainTitle(heading) : "";
+  if (title) return clampLayoutHistoryText(title, LAYOUT_HISTORY_MAX_TITLE_LENGTH);
+
+  // Truncate the visible text, not the Markdown that wraps it.
+  for (const line of lines) {
+    const text = toPlainTitle(line);
+    if (text) return text.slice(0, 24).trimEnd();
+  }
+  return fallback;
 }
 
 function getLayoutHistorySummary(markdown) {
@@ -2473,6 +2573,8 @@ function sanitizeLayoutHistorySnapshot(snapshot = {}) {
     layoutPresetByMode,
     bodyFontFamily: sanitizeChoice(snapshot.bodyFontFamily, FONT_FAMILY_OPTIONS, DEFAULT_BODY_FONT_FAMILY),
     headingFontFamily: sanitizeChoice(snapshot.headingFontFamily, FONT_FAMILY_OPTIONS, DEFAULT_HEADING_FONT_FAMILY),
+    bodyEnglishFontFamily: sanitizeEnglishFontFamily(snapshot.bodyEnglishFontFamily),
+    headingEnglishFontFamily: sanitizeEnglishFontFamily(snapshot.headingEnglishFontFamily),
     paragraphAlign: sanitizeChoice(snapshot.paragraphAlign, PARAGRAPH_ALIGN_OPTIONS, DEFAULT_PARAGRAPH_ALIGN),
     elementStyles: normalizeElementStyles(snapshot.elementStyles),
     elementStylePresets: normalizeElementStylePresets(snapshot.elementStylePresets),
@@ -3826,8 +3928,15 @@ function createCustomFontEntryFromFile(file, dataUrl) {
 
 function registerCustomFontOption(entry) {
   FONT_FAMILY_OPTIONS[entry.key] = {
+    group: LOCAL_FONT_OPTION_GROUP,
     label: entry.label,
     stack: `"${entry.familyName}", "LXGW WenKai", "霞鹜文楷", "HanziPen SC", "STKaiti", "KaiTi", cursive`,
+  };
+  ENGLISH_FONT_FAMILY_OPTIONS[entry.key] = {
+    group: LOCAL_FONT_OPTION_GROUP,
+    label: entry.label,
+    familyName: entry.familyName,
+    src: `${buildCssUrlValue(entry.dataUrl)} format("${escapeCssString(entry.format)}")`,
   };
 
   customFontEntries = [
@@ -3852,6 +3961,7 @@ async function loadCustomFontFace(entry) {
   });
   await fontFace.load();
   document.fonts.add(fontFace);
+  registerEnglishFontFaces([entry.key]);
   loadedCustomFontKeys.add(entry.key);
 }
 
@@ -4273,8 +4383,75 @@ function resolveFontFamilyStack(key, fallback = DEFAULT_BODY_FONT_FAMILY) {
   return FONT_FAMILY_OPTIONS[resolvedKey].stack;
 }
 
-function getGlobalFontFamilyValue(state) {
-  return state.bodyFontFamily === state.headingFontFamily ? state.bodyFontFamily : "";
+function sanitizeEnglishFontFamily(key) {
+  return sanitizeChoice(key, ENGLISH_FONT_FAMILY_OPTIONS, DEFAULT_ENGLISH_FONT_FAMILY);
+}
+
+function getEnglishFontAlias(key) {
+  return ENGLISH_FONT_ALIAS_PREFIX + (ENGLISH_FONT_FAMILY_OPTIONS[key].familyName || key);
+}
+
+function getEnglishFontFaces(key) {
+  if (sanitizeEnglishFontFamily(key) === DEFAULT_ENGLISH_FONT_FAMILY) return [];
+  const option = ENGLISH_FONT_FAMILY_OPTIONS[key];
+
+  const family = getEnglishFontAlias(key);
+  if (option.src) return [{ family, src: option.src, weight: "400", style: "normal" }];
+
+  const variants = [
+    ["400", "normal", ["", " Regular"]],
+    ["700", "normal", [" Bold"]],
+    ...(option.uprightOnly ? [] : [
+      ["400", "italic", [" Italic", " Oblique"]],
+      ["700", "italic", [" Bold Italic", " Bold Oblique"]],
+    ]),
+  ];
+  return variants.map(([weight, style, suffixes]) => ({
+    family,
+    src: option.locals.flatMap((name) => suffixes.map((suffix) => `local("${name}${suffix}")`)).join(", "),
+    weight,
+    style,
+  }));
+}
+
+function registerEnglishFontFaces(keys) {
+  if (typeof FontFace !== "function" || typeof document === "undefined" || !document.fonts) return;
+  for (const key of keys) {
+    for (const { family, src, weight, style } of getEnglishFontFaces(key)) {
+      document.fonts.add(new FontFace(family, src, { weight, style, unicodeRange: ENGLISH_FONT_UNICODE_RANGE }));
+    }
+  }
+}
+
+function buildDocumentFontCss(options) {
+  const englishKeys = new Set([options.bodyEnglishFontFamily, options.headingEnglishFontFamily]);
+  const englishCss = Array.from(englishKeys).flatMap(getEnglishFontFaces).map(({ family, src, weight, style }) =>
+    `@font-face{font-family:"${family}";src:${src};font-weight:${weight};font-style:${style};unicode-range:${ENGLISH_FONT_UNICODE_RANGE};}`,
+  );
+  return [buildCustomFontFaceCss(options.customFonts), ...englishCss].filter(Boolean).join("\n");
+}
+
+function getEnglishFontPrefix(key) {
+  const englishKey = sanitizeEnglishFontFamily(key);
+  return englishKey === DEFAULT_ENGLISH_FONT_FAMILY ? "" : `"${getEnglishFontAlias(englishKey)}", `;
+}
+
+function resolveMixedFontFamilyStack(chineseKey, englishKey) {
+  return getEnglishFontPrefix(englishKey) + resolveFontFamilyStack(chineseKey);
+}
+
+function getArticleFontProperties(options) {
+  const properties = {};
+  for (const [role, fallback] of [["body", DEFAULT_BODY_FONT_FAMILY], ["heading", DEFAULT_HEADING_FONT_FAMILY]]) {
+    const chineseKey = options[`${role}FontFamily`];
+    const prefix = getEnglishFontPrefix(options[`${role}EnglishFontFamily`]);
+    const chineseStack = resolveFontFamilyStack(chineseKey, fallback);
+    properties[`--user-${role}-font-family`] = prefix + chineseStack;
+    // Presets with their own display fonts apply the two language choices independently.
+    properties[`--user-${role}-english-font-prefix`] = prefix;
+    properties[`--user-${role}-chinese-font-override`] = chineseKey === fallback ? "" : chineseStack;
+  }
+  return properties;
 }
 
 function decodeHtmlEntities(value) {
@@ -4286,7 +4463,6 @@ function decodeHtmlEntities(value) {
     .replace(/&amp;/g, "&");
 }
 
-const INLINE_MATH_PLACEHOLDER_PREFIX = "%%LAYOUTMATH";
 const FORMULA_EDITOR_EXAMPLES = [
   { label: "fraction", value: "\\frac{a}{b}" },
   { label: "sqrt", value: "\\sqrt{x^2 + y^2}" },
@@ -4414,13 +4590,6 @@ function renderMathInline(source, options = {}) {
   return `<span class="${className}" ${attrs}>${renderMathContent(latex, false)}</span>`;
 }
 
-function renderChemInline(source) {
-  const chemSource = String(source || "").trim();
-  return chemSource
-    ? renderMathInline(`\\ce{${chemSource}}`, { variant: "chem", chemSource })
-    : "";
-}
-
 function renderMathBlockElement(source, blockAttrs = "") {
   const latex = String(source || "").trim();
 
@@ -4431,177 +4600,6 @@ function renderMathBlockElement(source, blockAttrs = "") {
   const variant = inferMathVariant(latex);
   const className = variant === "chem" ? "math-block chem-block" : "math-block";
   return `<div class="${className}" data-md-block="math"${blockAttrs} data-md-math-mode="block" data-md-math-variant="${variant}" data-md-math-source="${escapeAttribute(latex)}" title="Click to edit LaTeX" tabindex="0">${renderMathContent(latex, true)}</div>`;
-}
-
-function isEscapedAt(source, index) {
-  let slashCount = 0;
-
-  for (let cursor = index - 1; cursor >= 0 && source[cursor] === "\\"; cursor -= 1) {
-    slashCount += 1;
-  }
-
-  return slashCount % 2 === 1;
-}
-
-function findUnescapedDelimiter(source, delimiter, startIndex) {
-  for (let index = startIndex; index < source.length; index += 1) {
-    if (source.startsWith(delimiter, index) && !isEscapedAt(source, index)) {
-      return index;
-    }
-  }
-
-  return -1;
-}
-
-function findBalancedBraceEnd(source, openBraceIndex) {
-  if (source[openBraceIndex] !== "{") {
-    return -1;
-  }
-
-  let depth = 0;
-
-  for (let index = openBraceIndex; index < source.length; index += 1) {
-    const char = source[index];
-
-    if ((char === "{" || char === "}") && isEscapedAt(source, index)) {
-      continue;
-    }
-
-    if (char === "{") {
-      depth += 1;
-    } else if (char === "}") {
-      depth -= 1;
-
-      if (depth === 0) {
-        return index;
-      }
-    }
-  }
-
-  return -1;
-}
-
-function readLatexCommandGroup(source, startIndex, commandName) {
-  const command = `\\${commandName}`;
-
-  if (isEscapedAt(source, startIndex) || !source.startsWith(command, startIndex)) {
-    return null;
-  }
-
-  const afterCommand = startIndex + command.length;
-  if (/[A-Za-z]/.test(source[afterCommand] || "")) {
-    return null;
-  }
-
-  let cursor = afterCommand;
-  while (cursor < source.length && /\s/.test(source[cursor])) {
-    cursor += 1;
-  }
-
-  if (source[cursor] !== "{") {
-    return null;
-  }
-
-  const closeIndex = findBalancedBraceEnd(source, cursor);
-  if (closeIndex === -1) {
-    return null;
-  }
-
-  return {
-    body: source.slice(cursor + 1, closeIndex),
-    latex: source.slice(startIndex, closeIndex + 1),
-    nextIndex: closeIndex + 1,
-  };
-}
-
-function canRenderPaddedInlineMath(source) {
-  return /\\[A-Za-z]+|[_^{}=<>+\-*/]/.test(String(source || ""));
-}
-
-function shouldRenderBracketedInlineMath(source) {
-  const latex = String(source || "").trim();
-
-  if (!latex) {
-    return false;
-  }
-
-  if (canRenderPaddedInlineMath(latex)) {
-    return true;
-  }
-
-  return /^\\[A-Za-z]+$/.test(latex)
-    || /^[a-z]\d*$/.test(latex)
-    || /^[-+]?\d+(?:\.\d+)?$/.test(latex);
-}
-
-function tokenizeInlineMath(source, mathTokens) {
-  let output = "";
-  let index = 0;
-
-  while (index < source.length) {
-    if (source.startsWith("\\(", index)) {
-      const endIndex = findUnescapedDelimiter(source, "\\)", index + 2);
-      if (endIndex !== -1) {
-        const latex = source.slice(index + 2, endIndex).trim();
-        if (latex) {
-          const token = `${INLINE_MATH_PLACEHOLDER_PREFIX}${mathTokens.length}%%`;
-          mathTokens.push(renderMathInline(latex));
-          output += token;
-          index = endIndex + 2;
-          continue;
-        }
-      }
-    }
-
-    if (source.startsWith("\\[", index)) {
-      const endIndex = findUnescapedDelimiter(source, "\\]", index + 2);
-      if (endIndex !== -1) {
-        const latex = source.slice(index + 2, endIndex).trim();
-        if (shouldRenderBracketedInlineMath(latex)) {
-          const token = `${INLINE_MATH_PLACEHOLDER_PREFIX}${mathTokens.length}%%`;
-          mathTokens.push(renderMathInline(latex));
-          output += token;
-          index = endIndex + 2;
-          continue;
-        }
-      }
-    }
-
-    const chemistryGroup = readLatexCommandGroup(source, index, "ce") || readLatexCommandGroup(source, index, "pu");
-    if (chemistryGroup) {
-      const token = `${INLINE_MATH_PLACEHOLDER_PREFIX}${mathTokens.length}%%`;
-      mathTokens.push(renderMathInline(chemistryGroup.latex, {
-        variant: "chem",
-        chemSource: chemistryGroup.body,
-      }));
-      output += token;
-      index = chemistryGroup.nextIndex;
-      continue;
-    }
-
-    if (source[index] === "$" && source[index + 1] !== "$" && !isEscapedAt(source, index)) {
-      const endIndex = findUnescapedDelimiter(source, "$", index + 1);
-      if (endIndex !== -1) {
-        const rawLatex = source.slice(index + 1, endIndex);
-        const latex = rawLatex.trim();
-        const firstChar = rawLatex[0] || "";
-        const lastChar = rawLatex[rawLatex.length - 1] || "";
-        const hasTightDelimiters = Boolean(firstChar && lastChar && !/\s/.test(firstChar) && !/\s/.test(lastChar));
-        if (latex && (hasTightDelimiters || canRenderPaddedInlineMath(latex))) {
-          const token = `${INLINE_MATH_PLACEHOLDER_PREFIX}${mathTokens.length}%%`;
-          mathTokens.push(renderMathInline(latex));
-          output += token;
-          index = endIndex + 1;
-          continue;
-        }
-      }
-    }
-
-    output += source[index];
-    index += 1;
-  }
-
-  return output;
 }
 
 function getDisplayMathFence(trimmed) {
@@ -4958,6 +4956,7 @@ function stripLeadingStrongLabelMarkup(text) {
   return String(text || "")
     .replace(/^<(?:strong|b)>\s*([^<]+?)\s*[:：]?\s*<\/(?:strong|b)>\s*/i, "$1：")
     .replace(/^\*\*\s*([^*]+?)\s*\*\*\s*/i, "$1 ")
+    .replace(/^\{\{bold:\s*([^{}]+?)\s*\}\}\s*/, "$1 ")
     .replace(/^__\s*([^_]+?)\s*__\s*/i, "$1 ");
 }
 
@@ -5158,51 +5157,6 @@ function unwrapElementPreserveChildren(element) {
     parent.insertBefore(element.firstChild, element);
   }
   element.remove();
-}
-
-function findBalancedInlineTokenEnd(source, contentStartIndex) {
-  let depth = 1;
-
-  for (let index = contentStartIndex; index < source.length - 1; index += 1) {
-    const pair = source.slice(index, index + 2);
-
-    if (pair === "{{") {
-      depth += 1;
-      index += 1;
-      continue;
-    }
-
-    if (pair === "}}") {
-      depth -= 1;
-
-      if (depth === 0) {
-        return index;
-      }
-
-      index += 1;
-    }
-  }
-
-  return -1;
-}
-
-function replaceBalancedInlineTokens(source, replacer) {
-  const openers = /\{\{(?:(text-style) ([^:{}]*):|(chem|red|blue|green|gold|brush-(?:glow|mist|underline|tag)|blank):)/g;
-  let cursor = 0;
-  let output = "";
-  let match;
-
-  while ((match = openers.exec(source))) {
-    const contentStart = openers.lastIndex;
-    const tokenEnd = findBalancedInlineTokenEnd(source, contentStart);
-    if (tokenEnd === -1) continue;
-
-    output += source.slice(cursor, match.index);
-    output += replacer(match[1] || match[3], match[2], source.slice(contentStart, tokenEnd));
-    cursor = openers.lastIndex = tokenEnd + 2;
-  }
-
-  return output + source.slice(cursor);
 }
 
 function getInlineTextStyleFromElement(element) {
@@ -6748,6 +6702,8 @@ function resolveArticleOptions(options = {}) {
     layoutPreset: sanitizeLayoutPresetForMode(options.layoutPreset, sourceMode),
     bodyFontFamily: sanitizeChoice(options.bodyFontFamily, FONT_FAMILY_OPTIONS, DEFAULT_BODY_FONT_FAMILY),
     headingFontFamily: sanitizeChoice(options.headingFontFamily, FONT_FAMILY_OPTIONS, DEFAULT_HEADING_FONT_FAMILY),
+    bodyEnglishFontFamily: sanitizeEnglishFontFamily(options.bodyEnglishFontFamily),
+    headingEnglishFontFamily: sanitizeEnglishFontFamily(options.headingEnglishFontFamily),
     paragraphAlign: sanitizeChoice(options.paragraphAlign, PARAGRAPH_ALIGN_OPTIONS, DEFAULT_PARAGRAPH_ALIGN),
     lineHeight: clampNumber(options.lineHeight, 1.1, 2.4, DEFAULT_LINE_HEIGHT),
     letterSpacing: clampNumber(options.letterSpacing, -0.5, 2, DEFAULT_LETTER_SPACING),
@@ -6782,8 +6738,7 @@ function buildArticleStyleAttribute(options, articleWidth) {
     ...HEADING_LINE_HEIGHT_CONTROLS.map((control) => `${control.cssVar}:${resolved[control.key]}`),
     ...HEADING_SPACE_CONTROLS.map((control) => `${control.cssVar}:${resolved[control.key]}px`),
     ...buildElementStyleDeclarations(resolved.elementStyles),
-    `--user-body-font-family:${resolveFontFamilyStack(resolved.bodyFontFamily, DEFAULT_BODY_FONT_FAMILY)}`,
-    `--user-heading-font-family:${resolveFontFamilyStack(resolved.headingFontFamily, DEFAULT_HEADING_FONT_FAMILY)}`,
+    ...Object.entries(getArticleFontProperties(resolved)).filter(([, value]) => value).map(([key, value]) => `${key}:${value}`),
     `--user-paragraph-align:${resolved.paragraphAlign}`,
     `--user-line-height:${resolved.lineHeight}`,
     `--user-letter-spacing:${resolved.letterSpacing}px`,
@@ -6823,8 +6778,7 @@ function applyArticleStyleProperties(target, options, articleWidth) {
   });
   applyElementStyleProperties(target, resolved.elementStyles);
 
-  target.style.setProperty("--user-body-font-family", resolveFontFamilyStack(resolved.bodyFontFamily, DEFAULT_BODY_FONT_FAMILY));
-  target.style.setProperty("--user-heading-font-family", resolveFontFamilyStack(resolved.headingFontFamily, DEFAULT_HEADING_FONT_FAMILY));
+  Object.entries(getArticleFontProperties(resolved)).forEach(([key, value]) => target.style.setProperty(key, value));
   target.style.setProperty("--user-paragraph-align", resolved.paragraphAlign);
   target.style.setProperty("--user-line-height", String(resolved.lineHeight));
   target.style.setProperty("--user-letter-spacing", `${resolved.letterSpacing}px`);
@@ -6850,6 +6804,8 @@ function getArticleExportOptions(state) {
     layoutPreset: state.layoutPreset,
     bodyFontFamily: state.bodyFontFamily,
     headingFontFamily: state.headingFontFamily,
+    bodyEnglishFontFamily: state.bodyEnglishFontFamily,
+    headingEnglishFontFamily: state.headingEnglishFontFamily,
     paragraphAlign: state.paragraphAlign,
     lineHeight: state.lineHeight,
     letterSpacing: state.letterSpacing,
@@ -7394,20 +7350,14 @@ function createTableMeasurementClone(table) {
   return { clone, host };
 }
 
-function measurePreferredTableLayout(table, columnCount) {
+function measurePreferredTableColumnPercentages(table, columnCount) {
   if (!table || !columnCount) {
-    return {
-      columns: [],
-      rows: [],
-    };
+    return [];
   }
 
   const measurement = createTableMeasurementClone(table);
   if (!measurement) {
-    return {
-      columns: measureTableColumnPercentages(table, columnCount),
-      rows: measureTableRowHeights(table),
-    };
+    return measureTableColumnPercentages(table, columnCount);
   }
 
   const { clone, host } = measurement;
@@ -7437,18 +7387,16 @@ function measurePreferredTableLayout(table, columnCount) {
       }
     });
 
-    const columnPercentages = normalizeColumnPercentages(
+    const percentages = normalizeColumnPercentages(
       columnPixels.map((width) => roundNumber((width / cloneWidth) * 100, 4)),
       columnCount,
       measureTableColumnPercentages(table, columnCount),
     );
-    const minRowHeight = getMinimumTableRowHeight(clone);
-    const rowHeights = Array.from(clone.rows).map((row) => Math.max(minRowHeight, Math.round(row.getBoundingClientRect().height)));
-
-    return {
-      columns: columnPercentages,
-      rows: rowHeights,
-    };
+    // Long content can otherwise squeeze short labels into one character per line.
+    const minPercent = Math.min(100 / columnCount, MIN_TABLE_COLUMN_WIDTH * 100 / getTableMeasurementWidth(table));
+    const extraWidths = percentages.map((width) => Math.max(0, width - minPercent));
+    const totalExtra = extraWidths.reduce((sum, width) => sum + width, 0);
+    return extraWidths.map((width) => minPercent + (totalExtra ? width / totalExtra * (100 - minPercent * columnCount) : 0));
   } finally {
     host.remove();
   }
@@ -7527,11 +7475,6 @@ function getMinimumTableRowHeight(table) {
   const paddingTop = Number.parseFloat(styles.paddingTop) || 0;
   const paddingBottom = Number.parseFloat(styles.paddingBottom) || 0;
   return Math.max(1, Math.round(lineHeight + paddingTop + paddingBottom));
-}
-
-function measureTableRowHeights(table) {
-  const minRowHeight = getMinimumTableRowHeight(table);
-  return Array.from(table.rows).map((row) => Math.max(minRowHeight, Math.round(row.getBoundingClientRect().height)));
 }
 
 function getElementScale(element) {
@@ -7639,11 +7582,7 @@ function ensureManagedColGroup(table, columnCount) {
 
 function buildManagedTableLayout(table, savedLayout) {
   const columnCount = getTableColumnCount(table);
-  const preferredLayout = measurePreferredTableLayout(table, columnCount);
-  const measuredColumns = preferredLayout.columns.length ? preferredLayout.columns : measureTableColumnPercentages(table, columnCount);
-  const measuredRows = preferredLayout.rows.length ? preferredLayout.rows : measureTableRowHeights(table);
-  const minRowHeight = getMinimumTableRowHeight(table);
-  const rowCount = table ? table.rows.length : 0;
+  const rowCount = table.rows.length;
   const headerRowCount = getTableHeaderRowCount(table);
   const bodyRowOffset = getTableBodyRowOffset(table);
   const isRowFragment = Boolean(table && table.dataset && table.dataset.tableRowOffset !== undefined);
@@ -7668,47 +7607,31 @@ function buildManagedTableLayout(table, savedLayout) {
     return savedRows[sourceRowIndex];
   };
 
+  const measuredColumns = table.querySelector("colgroup[data-managed-layout='true']")
+    ? measureTableColumnPercentages(table, columnCount)
+    : measurePreferredTableColumnPercentages(table, columnCount);
+
   return {
     columns: normalizeColumnPercentages(savedColumns || measuredColumns, columnCount, measuredColumns),
-    rows: measuredRows.map((height, index) => clampNumber(getSavedRowHeight(index), minRowHeight, MAX_TABLE_ROW_HEIGHT, height)),
+    // Zero means auto: only a manual row resize sets an explicit minimum height.
+    rows: Array.from({ length: rowCount }, (_, index) => clampNumber(getSavedRowHeight(index), 0, MAX_TABLE_ROW_HEIGHT, 0)),
   };
 }
 
-function applyManagedTableLayout(table, layout, options = {}) {
+function applyManagedTableLayout(table, layout) {
   const columnCount = getTableColumnCount(table);
-  const rows = Array.from(table.rows);
-  const preferredLayout = (options.remeasureColumns || options.remeasureRows)
-    ? measurePreferredTableLayout(table, columnCount)
-    : null;
-  const columnFallback = preferredLayout && preferredLayout.columns.length
-    ? preferredLayout.columns
-    : measureTableColumnPercentages(table, columnCount);
-  const normalizedColumns = normalizeColumnPercentages(layout.columns, columnCount, columnFallback);
+  layout.columns = normalizeColumnPercentages(layout.columns, columnCount, measureTableColumnPercentages(table, columnCount));
   const colGroup = ensureManagedColGroup(table, columnCount);
-  const minRowHeight = getMinimumTableRowHeight(table);
 
   Array.from(colGroup.children).forEach((column, index) => {
-    column.style.width = `${normalizedColumns[index]}%`;
+    column.style.width = `${layout.columns[index]}%`;
   });
 
-  const rowFallbacks = preferredLayout && preferredLayout.rows.length === rows.length
-    ? preferredLayout.rows
-    : rows.map((row) => Math.max(
-      minRowHeight,
-      Math.max(0, Number.parseFloat(row.style.height) || Math.round(row.getBoundingClientRect().height)),
-    ));
-  const normalizedRows = rows.map((row, index) => {
-    const measuredHeight = rowFallbacks[index] != null ? rowFallbacks[index] : Math.max(minRowHeight, Math.round(row.getBoundingClientRect().height));
-    return clampNumber(layout.rows[index], minRowHeight, MAX_TABLE_ROW_HEIGHT, measuredHeight);
+  Array.from(table.rows).forEach((row, index) => {
+    const height = layout.rows[index];
+    row.style.height = height > 0 ? `${height}px` : "";
   });
 
-  rows.forEach((row, index) => {
-    row.style.height = `${normalizedRows[index]}px`;
-  });
-
-  layout.columns = normalizedColumns;
-  const renderedRows = measureTableRowHeights(table);
-  layout.rows = normalizedRows.map((height, index) => Math.max(height, renderedRows[index] || height));
   annotateManagedTableCellGrid(table);
 }
 
@@ -7791,6 +7714,10 @@ function persistManagedTableLayout(editor) {
     const mergedRows = Array.isArray(existingLayout.rows) ? existingLayout.rows.slice() : [];
     const headerRowCount = getTableHeaderRowCount(editor.table);
     const bodyRowOffset = getTableBodyRowOffset(editor.table);
+    const originalBodyRowCount = Number(editor.table.dataset.tableOriginalRowCount) || 0;
+    while (mergedRows.length < headerRowCount + originalBodyRowCount) {
+      mergedRows.push(0);
+    }
 
     nextRows.forEach((height, index) => {
       const sourceRowIndex = index < headerRowCount
@@ -7857,7 +7784,7 @@ function startTableColumnResize(event, editor, columnIndex) {
 
     editor.layout.columns[columnIndex] = roundNumber((nextLeft / tableWidth) * 100, 4);
     editor.layout.columns[columnIndex + 1] = roundNumber((nextRight / tableWidth) * 100, 4);
-    applyManagedTableLayout(editor.table, editor.layout, { remeasureColumns: false, remeasureRows: false });
+    applyManagedTableLayout(editor.table, editor.layout);
     syncTableEditorHandles(editor);
   };
 
@@ -7885,17 +7812,18 @@ function startTableRowResize(event, editor, rowIndex) {
   const activeHandle = event.currentTarget;
   const startY = event.clientY;
   const tableScale = getElementScale(editor.table);
-  const initialRows = measureTableRowHeights(editor.table);
-  const initialHeight = initialRows[rowIndex];
+  const initialHeight = editor.table.rows[rowIndex].getBoundingClientRect().height / tableScale.y;
+  const initialSetting = editor.layout.rows[rowIndex];
   const minRowHeight = getMinimumTableRowHeight(editor.table);
   const finishInteraction = beginTableResizeInteraction(editor, "row-resize");
   activeHandle?.classList.add("is-active-resize");
 
   const onPointerMove = (moveEvent) => {
     const delta = (moveEvent.clientY - startY) / tableScale.y;
-    editor.layout.rows = initialRows.slice();
-    editor.layout.rows[rowIndex] = clampNumber(initialHeight + delta, minRowHeight, MAX_TABLE_ROW_HEIGHT, initialHeight);
-    applyManagedTableLayout(editor.table, editor.layout, { remeasureColumns: false, remeasureRows: false });
+    const nextHeight = initialHeight + delta;
+    editor.layout.rows[rowIndex] = delta === 0 ? initialSetting
+      : nextHeight <= minRowHeight ? 0 : Math.min(nextHeight, MAX_TABLE_ROW_HEIGHT);
+    applyManagedTableLayout(editor.table, editor.layout);
     syncTableEditorHandles(editor);
   };
 
@@ -8453,25 +8381,17 @@ function getPaginatedArticleHeightLimit(pageContext, fallbackPx) {
   const articleRect = pageContext.article.getBoundingClientRect();
   const body = pageContext.page.querySelector?.(":scope > .page-sheet-frame > .page-sheet-body") || null;
   const bodyRect = body?.getBoundingClientRect?.() || null;
-  const resolved = pageContext.resolved || {};
-  const pageHeightPx = mmToPx(resolved.pageHeight || DEFAULT_PAGE_HEIGHT);
-  const bottomMarginPx = mmToPx(resolved.pageMarginBottom || DEFAULT_PAGE_MARGIN_BOTTOM);
-  const pageContentBottom = pageRect.top + pageHeightPx - bottomMarginPx;
-  const footerLogoBottomPx = Math.max(mmToPx(2), bottomMarginPx - mmToPx(9));
-  const footerLogoReservePx = resolved.layoutPreset
-    ? Math.max(0, footerLogoBottomPx + PAGE_FOOTER_LOGO_HEIGHT_PX + PAGE_FOOTER_LOGO_GAP_PX - bottomMarginPx)
-    : 0;
-  const measuredLimit = pageContentBottom - articleRect.top - PAGE_LAYOUT_SAFETY_PX - footerLogoReservePx;
-  const bodyLimit = bodyRect
-    ? bodyRect.bottom - articleRect.top - PAGE_LAYOUT_SAFETY_PX
-    : measuredLimit;
-  const effectiveLimit = Math.min(measuredLimit, bodyLimit);
-
-  if (!Number.isFinite(effectiveLimit) || effectiveLimit <= 0) {
+  if (!pageRect.height) {
     return fallbackPx;
   }
 
-  return Math.max(1, effectiveLimit);
+  const bottomMarginPx = mmToPx(pageContext.resolved?.pageMarginBottom ?? DEFAULT_PAGE_MARGIN_BOTTOM);
+  const footerRect = pageContext.page.querySelector(":scope > .page-sheet-footer")?.getBoundingClientRect();
+  const bodyBottom = Math.min(pageRect.bottom - bottomMarginPx, bodyRect?.bottom ?? Infinity);
+  const contentBottom = footerRect?.height
+    ? Math.min(bodyBottom, footerRect.top - PAGE_FOOTER_LOGO_GAP_PX)
+    : bodyBottom;
+  return Math.max(1, contentBottom - articleRect.top - PAGE_LAYOUT_SAFETY_PX);
 }
 
 function getPaginatedArticleContentHeight(article) {
@@ -8713,7 +8633,7 @@ function buildExamColumnPaginatedPreview(sourceRoot, options = {}, documentTitle
   const sourceClassNames = sourceRoot?.classList ? Array.from(sourceRoot.classList) : [];
 
   workbench.innerHTML = "";
-  measurementRoot.className = "live-preview-canvas";
+  measurementRoot.className = "live-preview-canvas page-preview";
   measurementRoot.dataset.mode = resolved.mode;
   measurementRoot.dataset.sourceMode = sourceModeAttribute;
   measurementRoot.dataset.layoutPreset = resolved.layoutPreset;
@@ -9192,7 +9112,7 @@ function isSplittablePaginatedListItem(item) {
     && textContainer
     && bodyChildren.length === 1
     && bodyChildren[0] === copy
-    && getTextContentLength(textContainer) >= PARAGRAPH_PAGINATION_MIN_TEXT_LENGTH
+    && canSplitPaginationText(textContainer)
   );
 }
 
@@ -9295,14 +9215,7 @@ function createPaginatedListItemTextSlice(list, item, itemIndex, startOffset, en
   }
 
   if (textContainer && textClone) {
-    const range = document.createRange();
-    const rangeStart = getRangeTextPosition(textContainer, normalizedStart);
-    const rangeEnd = getRangeTextPosition(textContainer, normalizedEnd);
-
-    range.setStart(rangeStart.node, rangeStart.offset);
-    range.setEnd(rangeEnd.node, rangeEnd.offset);
-    textClone.appendChild(range.cloneContents());
-    range.detach();
+    textClone.appendChild(clonePaginatedTextContents(textContainer, normalizedStart, normalizedEnd));
   }
 
   if (paragraphClone) {
@@ -9443,20 +9356,20 @@ function createKeepWithNextPaginationProbeBlock(block) {
   if (list) {
     const items = getPaginatedListItems(list);
 
-    if (items.length > 1) {
-      return createPaginatedListBlockSlice(block, list, 0, 1, false);
-    }
-
-    if (items.length === 1 && isSplittablePaginatedListItem(items[0])) {
+    if (isSplittablePaginatedListItem(items[0])) {
       return createPaginatedListItemTextBlockSlice(
         block,
         list,
         items[0],
         0,
         0,
-        Math.min(getListItemTextLength(items[0]), PARAGRAPH_PAGINATION_MIN_FRAGMENT_CHARS * 2),
+        getPaginationTextProbeEnd(getListItemTextContainer(items[0])),
         false,
       );
+    }
+
+    if (items.length > 1) {
+      return createPaginatedListBlockSlice(block, list, 0, 1, false);
     }
   }
 
@@ -9474,16 +9387,9 @@ function createKeepWithNextPaginationProbeBlock(block) {
   const paragraph = getSingleSplittableParagraphFromBlock(block);
 
   if (paragraph) {
-    const textLength = getParagraphTextLength(paragraph);
-
-    if (textLength > PARAGRAPH_PAGINATION_MIN_FRAGMENT_CHARS * 2) {
-      return createPaginatedParagraphBlockSlice(
-        block,
-        paragraph,
-        0,
-        Math.min(textLength, PARAGRAPH_PAGINATION_MIN_FRAGMENT_CHARS * 2),
-        false,
-      );
+    const end = getPaginationTextProbeEnd(paragraph);
+    if (end < getParagraphTextLength(paragraph)) {
+      return createPaginatedParagraphBlockSlice(block, paragraph, 0, end, false);
     }
   }
 
@@ -9521,6 +9427,41 @@ function getKeepWithNextProbeBlocks(block, pendingBlocks = []) {
   return probes.filter(Boolean);
 }
 
+// Hard breaks have no text length. Keep text offsets compatible with editing and
+// serialization, but remember the DOM boundary after each break for range slicing.
+function getPaginationHardBreakPositions(root) {
+  const positions = new Map();
+  if (!root?.querySelector("br")) {
+    return positions;
+  }
+
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+  let offset = 0;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      offset += node.nodeValue.length;
+    } else if (node.tagName === "BR") {
+      const parent = node.parentNode;
+      positions.set(offset, { node: parent, offset: Array.prototype.indexOf.call(parent.childNodes, node) + 1 });
+    }
+  }
+
+  positions.delete(0);
+  positions.delete(offset);
+  return positions;
+}
+
+function canSplitPaginationText(root) {
+  return getTextContentLength(root) >= PARAGRAPH_PAGINATION_MIN_TEXT_LENGTH
+    || getPaginationHardBreakPositions(root).size > 0;
+}
+
+function getPaginationTextProbeEnd(root) {
+  const textLength = getTextContentLength(root);
+  const firstBreak = getPaginationHardBreakPositions(root).keys().next().value ?? textLength;
+  return Math.min(firstBreak, PARAGRAPH_PAGINATION_MIN_FRAGMENT_CHARS * 2);
+}
+
 function getParagraphTextLength(paragraph) {
   return paragraph && paragraph.tagName === "P"
     ? getTextContentLength(paragraph)
@@ -9543,7 +9484,7 @@ function isSplittablePaginatedParagraph(paragraph) {
     return false;
   }
 
-  return getParagraphTextLength(paragraph) >= PARAGRAPH_PAGINATION_MIN_TEXT_LENGTH;
+  return canSplitPaginationText(paragraph);
 }
 
 function getSingleSplittableParagraphFromBlock(block) {
@@ -9570,6 +9511,53 @@ function getSingleSplittableParagraphFromBlock(block) {
   }
 
   return null;
+}
+
+function findFittingPaginationTextEnd(root, startOffset, fits) {
+  const textLength = getTextContentLength(root);
+  const hardBreaks = [...getPaginationHardBreakPositions(root).keys()].filter((offset) => offset > startOffset);
+  if (hardBreaks.length) {
+    // Try whole hard-broken rows first. Only wrap within a row when not even
+    // the first complete row fits in the remaining height.
+    const rowEnds = [...hardBreaks, textLength];
+    let low = 0;
+    let high = rowEnds.length - 1;
+    let best = startOffset;
+    while (low <= high) {
+      const mid = Math.floor((low + high) / 2);
+      if (fits(rowEnds[mid])) {
+        best = rowEnds[mid];
+        low = mid + 1;
+      } else {
+        high = mid - 1;
+      }
+    }
+    if (best > startOffset || hardBreaks[0] - startOffset < PARAGRAPH_PAGINATION_MIN_TEXT_LENGTH) {
+      return best;
+    }
+  }
+
+  let high = hardBreaks.length ? hardBreaks[0] - 1 : textLength;
+  let low = Math.min(high, startOffset + (
+    high - startOffset < PARAGRAPH_PAGINATION_MIN_FRAGMENT_CHARS * 2 ? 1 : PARAGRAPH_PAGINATION_MIN_FRAGMENT_CHARS
+  ));
+  let best = startOffset;
+  while (low <= high) {
+    const mid = Math.floor((low + high) / 2);
+    if (fits(mid)) {
+      best = mid;
+      low = mid + 1;
+    } else {
+      high = mid - 1;
+    }
+  }
+
+  if (best <= startOffset || best === textLength) {
+    return best;
+  }
+
+  const preferred = getPreferredParagraphBreakOffset(root, startOffset, best, startOffset + PARAGRAPH_PAGINATION_MIN_FRAGMENT_CHARS, best);
+  return preferred === best || fits(preferred) ? preferred : best;
 }
 
 function getPaginatedParagraphOffset(paragraph) {
@@ -9633,28 +9621,33 @@ function getPreferredParagraphBreakOffset(paragraph, startOffset, targetOffset, 
   return best || clampNumber(targetOffset, min, max, min);
 }
 
-function createPaginatedParagraphSlice(paragraph, startOffset, endOffset, isLastSlice = true) {
-  const textLength = getParagraphTextLength(paragraph);
-  const slice = paragraph.cloneNode(false);
-  const normalizedStart = Math.max(0, Math.min(textLength, Number(startOffset) || 0));
-  const normalizedEnd = Math.max(normalizedStart, Math.min(textLength, Number(endOffset) || textLength));
+// Range.cloneContents omits the common ancestor, which may carry inline formatting.
+function clonePaginatedTextContents(root, startOffset, endOffset) {
   const range = document.createRange();
-  const rangeStart = getRangeTextPosition(paragraph, normalizedStart);
-  const rangeEnd = getRangeTextPosition(paragraph, normalizedEnd);
+  const hardBreaks = getPaginationHardBreakPositions(root);
+  const rangeStart = hardBreaks.get(startOffset) || getRangeTextPosition(root, startOffset);
+  const rangeEnd = hardBreaks.get(endOffset) || getRangeTextPosition(root, endOffset);
 
   range.setStart(rangeStart.node, rangeStart.offset);
   range.setEnd(rangeEnd.node, rangeEnd.offset);
   let contents = range.cloneContents();
   let ancestor = range.commonAncestorContainer;
   if (ancestor.nodeType === Node.TEXT_NODE) ancestor = ancestor.parentElement;
-  while (ancestor && ancestor !== paragraph) {
+  while (ancestor && ancestor !== root) {
     const wrapper = ancestor.cloneNode(false);
     wrapper.appendChild(contents);
     contents = wrapper;
     ancestor = ancestor.parentElement;
   }
-  slice.appendChild(contents);
-  range.detach();
+  return contents;
+}
+
+function createPaginatedParagraphSlice(paragraph, startOffset, endOffset, isLastSlice = true) {
+  const textLength = getParagraphTextLength(paragraph);
+  const slice = paragraph.cloneNode(false);
+  const normalizedStart = Math.max(0, Math.min(textLength, Number(startOffset) || 0));
+  const normalizedEnd = Math.max(normalizedStart, Math.min(textLength, Number(endOffset) || textLength));
+  slice.appendChild(clonePaginatedTextContents(paragraph, normalizedStart, normalizedEnd));
 
   slice.classList.add("article-paragraph-page-fragment");
   if (normalizedStart > 0) {
@@ -11265,7 +11258,7 @@ function buildPaginatedPreview(sourceRoot, options = {}, documentTitle = "") {
   const preferSequentialFill = resolved.mode === DAILY_FOREIGN_PRESS_V2_MODE;
 
   workbench.innerHTML = "";
-  measurementRoot.className = "live-preview-canvas";
+  measurementRoot.className = "live-preview-canvas page-preview";
   measurementRoot.dataset.mode = resolved.mode;
   measurementRoot.dataset.sourceMode = sourceModeAttribute;
   measurementRoot.dataset.layoutPreset = resolved.layoutPreset;
@@ -11280,8 +11273,14 @@ function buildPaginatedPreview(sourceRoot, options = {}, documentTitle = "") {
   preview.dataset.reciteDictationViewMode = resolved.reciteDictationViewMode;
   applyPageBackgroundStyleProperties(preview, resolved);
 
-  const commitCurrentPage = () => {
+  const commitCurrentPage = ({ allowEmpty = false } = {}) => {
     if (!currentPage) {
+      return;
+    }
+
+    if (!allowEmpty && !currentPage.article.childElementCount) {
+      currentPage.page.remove();
+      currentPage = null;
       return;
     }
 
@@ -11338,7 +11337,7 @@ function buildPaginatedPreview(sourceRoot, options = {}, documentTitle = "") {
       !currentPage
       || !block
       || !previousBlock
-      || currentPage.article.childElementCount <= 1
+      || currentPage.article.childElementCount <= 2
       || !shouldKeepPaginatedBlockWithNext(previousBlock)
     ) {
       return false;
@@ -11461,41 +11460,6 @@ function buildPaginatedPreview(sourceRoot, options = {}, documentTitle = "") {
     return fits;
   };
 
-  const findFittingListItemTextEndOffset = (block, list, item, itemIndex, startOffset) => {
-    const textLength = getListItemTextLength(item);
-    let low = startOffset + PARAGRAPH_PAGINATION_MIN_FRAGMENT_CHARS;
-    let high = textLength;
-    let best = startOffset;
-
-    if (textLength - startOffset < PARAGRAPH_PAGINATION_MIN_FRAGMENT_CHARS * 2) {
-      low = startOffset + 1;
-    }
-
-    low = Math.min(textLength, low);
-
-    while (low <= high) {
-      const mid = Math.floor((low + high) / 2);
-
-      if (measureListItemTextFit(block, list, item, itemIndex, startOffset, mid)) {
-        best = mid;
-        low = mid + 1;
-      } else {
-        high = mid - 1;
-      }
-    }
-
-    if (best <= startOffset) {
-      return best;
-    }
-
-    if (best < textLength) {
-      const minBreak = startOffset + PARAGRAPH_PAGINATION_MIN_FRAGMENT_CHARS;
-      best = getPreferredParagraphBreakOffset(getListItemTextContainer(item), startOffset, best, minBreak, best);
-    }
-
-    return best;
-  };
-
   const measureParagraphSliceFit = (block, paragraph, startOffset, endOffset) => {
     if (!currentPage || endOffset <= startOffset) {
       return false;
@@ -11605,41 +11569,6 @@ function buildPaginatedPreview(sourceRoot, options = {}, documentTitle = "") {
     return best;
   };
 
-  const findFittingParagraphEndOffset = (block, paragraph, startOffset) => {
-    const textLength = getParagraphTextLength(paragraph);
-    let low = startOffset + PARAGRAPH_PAGINATION_MIN_FRAGMENT_CHARS;
-    let high = textLength;
-    let best = startOffset;
-
-    if (textLength - startOffset < PARAGRAPH_PAGINATION_MIN_FRAGMENT_CHARS * 2) {
-      low = startOffset + 1;
-    }
-
-    low = Math.min(textLength, low);
-
-    while (low <= high) {
-      const mid = Math.floor((low + high) / 2);
-
-      if (measureParagraphSliceFit(block, paragraph, startOffset, mid)) {
-        best = mid;
-        low = mid + 1;
-      } else {
-        high = mid - 1;
-      }
-    }
-
-    if (best <= startOffset) {
-      return best;
-    }
-
-    if (best < textLength) {
-      const minBreak = startOffset + PARAGRAPH_PAGINATION_MIN_FRAGMENT_CHARS;
-      best = getPreferredParagraphBreakOffset(paragraph, startOffset, best, minBreak, best);
-    }
-
-    return best;
-  };
-
   const paginateTableBlock = (block) => {
     const table = getSingleSplittableTableFromBlock(block);
 
@@ -11720,11 +11649,8 @@ function buildPaginatedPreview(sourceRoot, options = {}, documentTitle = "") {
         return false;
       }
 
-      const textLength = getListItemTextLength(item);
-
-      if (textLength < PARAGRAPH_PAGINATION_MIN_TEXT_LENGTH) {
-        return false;
-      }
+      const text = getListItemTextContainer(item);
+      const textLength = getTextContentLength(text);
 
       let offset = 0;
 
@@ -11733,7 +11659,9 @@ function buildPaginatedPreview(sourceRoot, options = {}, documentTitle = "") {
           startNewPage();
         }
 
-        let fittingEndOffset = findFittingListItemTextEndOffset(block, list, item, itemIndex, offset);
+        let fittingEndOffset = findFittingPaginationTextEnd(text, offset, (end) => (
+          measureListItemTextFit(block, list, item, itemIndex, offset, end)
+        ));
 
         const hasOnlyKeepWithNextBlock = currentPage.article.childElementCount === 1
           && shouldKeepPaginatedBlockWithNext(currentPage.article.firstElementChild);
@@ -11829,10 +11757,6 @@ function buildPaginatedPreview(sourceRoot, options = {}, documentTitle = "") {
 
     const textLength = getParagraphTextLength(paragraph);
 
-    if (textLength < PARAGRAPH_PAGINATION_MIN_TEXT_LENGTH) {
-      return false;
-    }
-
     if (block.isConnected) {
       block.remove();
     }
@@ -11844,7 +11768,9 @@ function buildPaginatedPreview(sourceRoot, options = {}, documentTitle = "") {
         startNewPage();
       }
 
-      let fittingEndOffset = findFittingParagraphEndOffset(block, paragraph, offset);
+      let fittingEndOffset = findFittingPaginationTextEnd(paragraph, offset, (end) => (
+        measureParagraphSliceFit(block, paragraph, offset, end)
+      ));
 
       const hasOnlyKeepWithNextBlock = currentPage.article.childElementCount === 1
         && shouldKeepPaginatedBlockWithNext(currentPage.article.firstElementChild);
@@ -12144,7 +12070,7 @@ function buildPaginatedPreview(sourceRoot, options = {}, documentTitle = "") {
         commitCurrentPage();
       }
 
-      if (pendingBlocks.length) {
+      if (!currentPage && pendingBlocks.length) {
         startNewPage();
       }
 
@@ -12167,9 +12093,12 @@ function buildPaginatedPreview(sourceRoot, options = {}, documentTitle = "") {
     if (
       shouldKeepPaginatedBlockWithNext(block)
       && pendingBlocks.length
+      && !isManualPageBreakBlock(pendingBlocks[0])
       && currentPage.article.childElementCount > 0
     ) {
-      const nextProbeBlocks = getKeepWithNextProbeBlocks(block, pendingBlocks);
+      const nextProbeBlocks = isBlockFirstPagination && !preferSequentialFill
+        ? [pendingBlocks[0]]
+        : getKeepWithNextProbeBlocks(block, pendingBlocks);
 
       currentPage.article.appendChild(block);
       applyMathLayout(block);
@@ -12249,6 +12178,10 @@ function buildPaginatedPreview(sourceRoot, options = {}, documentTitle = "") {
   }
 
   commitCurrentPage();
+  if (!pages.length) {
+    startNewPage();
+    commitCurrentPage({ allowEmpty: true });
+  }
   normalizeDailyForeignPressV2SourcePageGroups(preview);
   workbench.innerHTML = "";
 
@@ -12426,80 +12359,53 @@ function parseBlankInlineContent(content) {
   };
 }
 
-function parseInlines(text, depth = 0) {
-  const codeTokens = [];
-  const mathTokens = [];
-  const renderNestedInlineContent = (content) => {
-    const decoded = decodeHtmlEntities(content);
-    return depth >= 6 ? escapeHtml(decoded) : parseInlines(decoded, depth + 1);
-  };
-  let source = String(text || "").replace(/`([^`]+)`/g, (_match, code) => {
-    const token = `%%LAYOUTCODE${codeTokens.length}%%`;
-    codeTokens.push(`<code>${escapeHtml(code)}</code>`);
-    return token;
-  });
+const MARKDOWN_INLINE = typeof module !== "undefined" && module.exports
+  ? require("./app-markdown-inline.js") : globalThis.LayoutForXhsMarkdownInline;
+const INLINE_MARK_HTML = {
+  bold: ["<strong>", "</strong>"], italic: ["<em>", "</em>"], underline: ["<u>", "</u>"],
+  strike: ["<del>", "</del>"], highlight: ['<span class="brush-mark">', "</span>"],
+};
 
-  source = tokenizeInlineMath(source, mathTokens);
-
-  const inlineTokens = [];
-  const stashInline = (markup) => {
-    const token = `%%LAYOUTINLINE${inlineTokens.length}%%`;
-    inlineTokens.push(markup);
-    return token;
-  };
-  // Render the outermost custom token as a unit before Markdown delimiters.
-  // Otherwise replacing a nested text style first breaks a surrounding brush,
-  // color highlight or blank when its content is parsed again.
-  let html = replaceBalancedInlineTokens(escapeHtml(source), (token, rawStyle, content) => {
-    if (token === "chem") return stashInline(renderChemInline(decodeHtmlEntities(content)));
-    if (token === "blank") {
-      const blank = parseBlankInlineContent(content);
-      const answer = decodeHtmlEntities(blank.content);
-      const lengthAttrs = blank.length
-        ? ` data-md-blank-length="${escapeAttribute(blank.length.token)}" style="--recite-blank-width:${escapeAttribute(blank.length.css)};"`
-        : "";
-      return stashInline(`<span class="recite-blank" data-md-inline="blank" data-recite-answer="${escapeAttribute(answer)}"${lengthAttrs}><span class="recite-blank-answer">${renderNestedInlineContent(blank.content)}</span></span>`);
+function renderInlineNodes(nodes) {
+  return nodes.map((node) => {
+    switch (node.type) {
+      case "text": return escapeHtml(node.text);
+      case "code": return `<code>${escapeHtml(node.text)}</code>`;
+      case "break": return "<br>";
+      case "math": return renderMathInline(node.text, { variant: node.chemSource == null ? "math" : "chem", chemSource: node.chemSource });
+      case "link": return `<a href="${escapeAttribute(safeUrl(node.url))}" target="_blank" rel="noreferrer">${renderInlineNodes(node.children)}</a>`;
+      case "blank": {
+        const length = normalizeBlankLengthToken(node.length);
+        const attrs = length ? ` data-md-blank-length="${escapeAttribute(length.token)}" style="--recite-blank-width:${escapeAttribute(length.css)};"` : "";
+        return `<span class="recite-blank" data-md-inline="blank" data-recite-answer="${escapeAttribute(node.text)}"${attrs}><span class="recite-blank-answer">${renderInlineNodes(node.children)}</span></span>`;
+      }
+      case "mark": {
+        const content = renderInlineNodes(node.children);
+        if (Object.hasOwn(INLINE_MARK_HTML, node.mark)) {
+          const [open, close] = INLINE_MARK_HTML[node.mark];
+          return `${open}${content}${close}`;
+        }
+        if (node.mark.startsWith(`${INLINE_TEXT_STYLE_TOKEN} `)) {
+          const style = sanitizeInlineTextStyle(parseStyleDeclarationMap(node.mark.slice(INLINE_TEXT_STYLE_TOKEN.length + 1)));
+          const css = buildInlineTextStyleCss(style);
+          const attrs = [
+            style.color ? ` data-md-text-color="${escapeAttribute(style.color)}"` : "",
+            style.font ? ` data-md-text-font="${escapeAttribute(style.font)}"` : "",
+            style.size !== "" ? ` data-md-text-size="${escapeAttribute(String(style.size))}"` : "",
+            css ? ` style="${escapeAttribute(css)}"` : "",
+          ].join("");
+          return `<span class="inline-text-style"${attrs}>${content}</span>`;
+        }
+        const className = node.mark.startsWith("brush-") ? `brush-inline brush-inline-${node.mark.slice(6)}` : `tone-${node.mark}`;
+        return `<span class="${escapeAttribute(className)}">${content}</span>`;
+      }
+      default: return "";
     }
-    if (token === INLINE_TEXT_STYLE_TOKEN) {
-      const style = sanitizeInlineTextStyle(parseStyleDeclarationMap(rawStyle));
-      const styleAttr = buildInlineTextStyleCss(style);
-      const dataAttrs = [
-        style.color ? ` data-md-text-color="${escapeAttribute(style.color)}"` : "",
-        style.font ? ` data-md-text-font="${escapeAttribute(style.font)}"` : "",
-        style.size !== "" ? ` data-md-text-size="${escapeAttribute(String(style.size))}"` : "",
-      ].join("");
-      const styleHtml = styleAttr ? ` style="${escapeAttribute(styleAttr)}"` : "";
-      return stashInline(`<span class="inline-text-style"${dataAttrs}${styleHtml}>${renderNestedInlineContent(content)}</span>`);
-    }
-    const className = token.startsWith("brush-") ? `brush-inline brush-inline-${token.slice(6)}` : `tone-${token}`;
-    return stashInline(`<span class="${className}">${renderNestedInlineContent(content)}</span>`);
-  });
-  html = html.replace(/&lt;br\s*\/?&gt;/gi, "<br>");
-  html = collapseHtmlBreakRuns(html);
-  html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_match, label, url) => {
-    const safe = escapeAttribute(safeUrl(url));
-    return `<a href="${safe}" target="_blank" rel="noreferrer">${label}</a>`;
-  });
+  }).join("");
+}
 
-  html = html.replace(/==(.+?)==/g, '<span class="brush-mark">$1</span>');
-  html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-  html = html.replace(/__([^_]+)__/g, "<strong>$1</strong>");
-  html = html.replace(/\*([^*]+)\*/g, "<em>$1</em>");
-  html = html.replace(/_([^_]+)_/g, "<em>$1</em>");
-  html = html.replace(/\+\+([^+]+)\+\+/g, "<u>$1</u>");
-  html = html.replace(/~~([^~]+)~~/g, "<del>$1</del>");
-
-  html = html.replace(/%%LAYOUTINLINE(\d+)%%/g, (token, index) => inlineTokens[index] ?? token);
-
-  codeTokens.forEach((tokenHtml, index) => {
-    html = html.replace(`%%LAYOUTCODE${index}%%`, tokenHtml);
-  });
-
-  mathTokens.forEach((tokenHtml, index) => {
-    html = html.replace(`${INLINE_MATH_PLACEHOLDER_PREFIX}${index}%%`, tokenHtml);
-  });
-
-  return html;
+function parseInlines(text) {
+  return collapseHtmlBreakRuns(renderInlineNodes(MARKDOWN_INLINE.parseInlineNodes(text)));
 }
 
 function normalizeInlineBreakLineEdges(lines) {
@@ -12521,11 +12427,7 @@ function normalizeInlineBreakLineEdges(lines) {
 }
 
 function renderInlineLines(lines) {
-  return collapseHtmlBreakRuns(
-    normalizeInlineBreakLineEdges(lines)
-      .map((line) => parseInlines(line))
-      .join("<br>"),
-  );
+  return parseInlines(normalizeInlineBreakLineEdges(lines).join("\n"));
 }
 
 function startsBlock(lines, index, baseIndent) {
@@ -14015,7 +13917,7 @@ function escapeMarkdownPlainText(value) {
     .replace(/\u00a0/g, " ")
     .replace(/\r\n?/g, "\n")
     .replace(/\\/g, "\\\\")
-    .replace(/([`*_[\]])/g, "\\$1");
+    .replace(/([`*_[\]{}<$&]|\+(?=\+)|~(?=~)|=(?==))/g, "\\$1");
 }
 
 function serializeInlineMarkdownNode(node) {
@@ -14060,7 +13962,7 @@ function serializeInlineMarkdownNode(node) {
     }
 
     if (element.dataset.mdMathVariant === "chem" && element.dataset.mdChemSource) {
-      return `{{chem:${escapeMarkdownPlainText(element.dataset.mdChemSource)}}}`;
+      return /^\\ce\s*\{/.test(source) ? `{{chem:${element.dataset.mdChemSource}}}` : source;
     }
 
     return `$${source}$`;
@@ -14099,7 +14001,7 @@ function serializeInlineMarkdownNode(node) {
   }
 
   if (classList.contains("brush-mark")) {
-    return `==${serializeInlineMarkdownChildren(element)}==`;
+    return `{{highlight:${serializeInlineMarkdownChildren(element)}}}`;
   }
 
   if (classList.contains("brush-inline")) {
@@ -14116,23 +14018,23 @@ function serializeInlineMarkdownNode(node) {
   }
 
   if (tagName === "STRONG") {
-    return `**${serializeInlineMarkdownChildren(element)}**`;
+    return `{{bold:${serializeInlineMarkdownChildren(element)}}}`;
   }
 
   if (tagName === "EM") {
-    return `*${serializeInlineMarkdownChildren(element)}*`;
+    return `{{italic:${serializeInlineMarkdownChildren(element)}}}`;
   }
 
   if (tagName === "U") {
-    return `++${serializeInlineMarkdownChildren(element)}++`;
+    return `{{underline:${serializeInlineMarkdownChildren(element)}}}`;
   }
 
   if (tagName === "DEL") {
-    return `~~${serializeInlineMarkdownChildren(element)}~~`;
+    return `{{strike:${serializeInlineMarkdownChildren(element)}}}`;
   }
 
   if (tagName === "CODE" && element.parentElement && element.parentElement.tagName !== "PRE") {
-    return `\`${element.textContent || ""}\``;
+    return MARKDOWN_INLINE.serializeCodeSpan(element.textContent);
   }
 
   if (tagName === "A") {
@@ -16010,6 +15912,21 @@ function collectExamPreviewDiagnostics(root, options = {}) {
 
 function collectPreviewLayoutDiagnostics(root, options = {}) {
   const diagnostics = [];
+  const sheets = [...(options.previewRoot || root).querySelectorAll(":scope > .page-sheet")];
+  if (sheets.length > 1) {
+    sheets.forEach((sheet, index) => {
+      const article = sheet.querySelector(".page-sheet-article");
+      if (article && !article.childElementCount && !article.textContent.trim()) {
+        const page = index + 1;
+        diagnostics.push({
+          severity: "warn",
+          page,
+          title: `第 ${page} 页没有正文`,
+          detail: "检查前后是否误插了分页；若是自动分页，试试切换分页策略或调整相邻内容块。",
+        });
+      }
+    });
+  }
   const primaryBlocks = collectPrimaryPreviewBlocks(root);
   const headings = primaryBlocks.filter((block) => /^H[1-4]$/i.test(String(block.tagName || "")));
   const contentBlocks = primaryBlocks.filter((block) => {
@@ -16472,7 +16389,7 @@ function applyInlineStyleToPreviewSelection(root, styleKey, savedRange) {
   const startHost = getEditablePreviewHost(root, range.startContainer);
   const endHost = getEditablePreviewHost(root, range.endContainer);
 
-  if (!startHost || startHost !== endHost || !getPreviewFormattingSourceBlock(startHost)) {
+  if (!startHost || startHost !== endHost || !getPreviewFormattingSourceBlock(root, startHost)) {
     return false;
   }
 
@@ -16491,13 +16408,16 @@ function applyInlineStyleToPreviewSelection(root, styleKey, savedRange) {
   return true;
 }
 
-// For text formatting, a split paragraph is safe to save only as one complete block.
-function getPreviewFormattingSourceBlock(target) {
+const PREVIEW_PAGINATED_LIST_SELECTOR = ":is(ol, ul).article-list-page-fragment[data-md-block='list'][data-md-block-id][data-md-source-start][data-md-source-end]";
+
+// Formatting a fragment is safe only if we can write back its complete source block.
+function getPreviewFormattingSourceBlock(root, target) {
   const base = target?.nodeType === Node.ELEMENT_NODE ? target : target?.parentElement;
-  const fragment = base?.closest("p.article-paragraph-page-fragment[data-md-block='paragraph'][data-md-block-id][data-md-source-start][data-md-source-end]");
-  return fragment && !fragment.closest("[data-serialization-skip='true'], .page-sheet-header, .page-sheet-footer")
-    ? fragment
-    : getPreviewSourcePatchBlock(target);
+  if (base?.closest("[data-serialization-skip='true'], .page-sheet-header, .page-sheet-footer")) return null;
+  const list = base?.closest(PREVIEW_PAGINATED_LIST_SELECTOR);
+  if (list) return getPreviewFormattingListFragments(root, list).length ? list : null;
+  return base?.closest("p.article-paragraph-page-fragment[data-md-block='paragraph'][data-md-block-id][data-md-source-start][data-md-source-end]")
+    || getPreviewSourcePatchBlock(target);
 }
 
 function getPreviewFormattingBlockPeers(root, blockId) {
@@ -16506,15 +16426,59 @@ function getPreviewFormattingBlockPeers(root, blockId) {
   ));
 }
 
+function getPreviewFormattingListFragments(root, list) {
+  const peers = getPreviewFormattingBlockPeers(root, list.dataset.mdBlockId);
+  const total = Number(list.dataset.listOriginalItemCount);
+  const items = new Map();
+  for (const peer of peers) {
+    // Question list fragments may have answer boxes moved out of the list. They
+    // cannot be restored by the ordinary list-fragment merger.
+    if (!peer.matches(PREVIEW_PAGINATED_LIST_SELECTOR) || peer.classList.contains("question-list-page-fragment")
+      || peer.closest("[data-serialization-skip='true'], .page-sheet-header, .page-sheet-footer") || peer.tagName !== list.tagName
+      || peer.dataset.mdSourceStart !== list.dataset.mdSourceStart || peer.dataset.mdSourceEnd !== list.dataset.mdSourceEnd
+      || Number(peer.dataset.listOriginalItemCount) !== total) {
+      return [];
+    }
+    const offset = getPaginatedListItemOffset(peer);
+    const children = getPaginatedListItems(peer);
+    const splitItem = hasPaginatedListItemTextOffset(peer);
+    if (!children.length || offset + children.length > total || (splitItem && children.length !== 1)) return [];
+    for (const [index, item] of children.entries()) {
+      const itemIndex = offset + index;
+      if (!items.has(itemIndex)) items.set(itemIndex, []);
+      items.get(itemIndex).push(splitItem ? {
+        start: getPaginatedListItemTextOffset(peer),
+        length: getListItemTextLength(item),
+        total: Number(peer.dataset.listItemOriginalTextLength),
+      } : null);
+    }
+  }
+  if (items.size !== total) return [];
+  for (const parts of items.values()) {
+    if (parts.length === 1 && parts[0] === null) continue;
+    if (parts.some((part) => !part)) return [];
+    parts.sort((left, right) => left.start - right.start);
+    let end = 0;
+    for (const part of parts) {
+      if (part.start !== end || !part.length || part.total !== parts[0].total) return [];
+      end += part.length;
+    }
+    if (end !== parts[0].total) return [];
+  }
+  return peers;
+}
+
 function getPreviewFormattingPatchBlocks(root, targets) {
-  const blocks = [...new Set(targets.map(getPreviewFormattingSourceBlock))].filter(Boolean);
+  const blocks = [...new Set(targets.map((target) => getPreviewFormattingSourceBlock(root, target)))].filter(Boolean);
   const seenFragments = new Set();
   return blocks.flatMap((block) => {
     if (blocks.some((other) => other !== block && other.contains(block))) return [];
-    if (!block.matches("p.article-paragraph-page-fragment")) return [block];
+    const isList = block.matches(PREVIEW_PAGINATED_LIST_SELECTOR);
+    if (!isList && !block.matches("p.article-paragraph-page-fragment")) return [block];
     const blockId = block.dataset.mdBlockId;
     if (seenFragments.has(blockId)) return [];
     seenFragments.add(blockId);
+    if (isList) return [createMergedListFromPaginatedFragments(getPreviewFormattingListFragments(root, block))];
     const fragments = getPreviewFormattingBlockPeers(root, blockId).filter((peer) => peer.matches("p.article-paragraph-page-fragment"));
     return [createMergedParagraphFromPaginatedFragments(fragments)];
   });
@@ -16562,7 +16526,7 @@ function applyInlineTextStyleToPreviewSelection(root, stylePatch, savedRange) {
     };
     Array.from(host.childNodes).forEach((node) => visit(node));
     if (runs.some(({ start, end }) => end > start)) {
-      if (!getPreviewFormattingSourceBlock(host)) return null;
+      if (!getPreviewFormattingSourceBlock(root, host)) return null;
       plan.push({ host, runs, wrappers });
     }
   }
@@ -16625,10 +16589,20 @@ function getPreviewBlockStyleTargets(root, savedRange, fallbackHost = null) {
 
   const targets = new Set();
   for (const element of blocks) {
-    const block = getPreviewFormattingSourceBlock(element);
+    const block = getPreviewFormattingSourceBlock(root, element);
     if (!block) return [];
     if (block.matches("p.article-paragraph-page-fragment")) {
       getPreviewFormattingBlockPeers(root, block.dataset.mdBlockId).forEach((peer) => targets.add(peer));
+    } else if (block.matches(PREVIEW_PAGINATED_LIST_SELECTOR)) {
+      const { item, itemIndex } = getPreviewFormattingListItem(block, element) || {};
+      if (element === getListItemParagraph(item)) {
+        for (const peer of getPreviewFormattingListFragments(root, block)) {
+          const paragraph = getListItemParagraph(getPaginatedListItems(peer)[itemIndex - getPaginatedListItemOffset(peer)]);
+          if (paragraph) targets.add(paragraph);
+        }
+      } else {
+        targets.add(element);
+      }
     } else {
       targets.add(element);
     }
@@ -16636,15 +16610,36 @@ function getPreviewBlockStyleTargets(root, savedRange, fallbackHost = null) {
   return Array.from(targets);
 }
 
+function getPreviewFormattingListItem(list, host) {
+  const items = getPaginatedListItems(list);
+  const index = items.findIndex((item) => item.contains(host));
+  return index < 0 ? null : { item: items[index], itemIndex: getPaginatedListItemOffset(list) + index };
+}
+
 function getPreviewTextBoundaryBookmark(root, node, offset) {
   if (!node || !root.contains(node)) return null;
   const host = getEditablePreviewHost(root, node);
-  const block = getPreviewFormattingSourceBlock(host);
+  const block = getPreviewFormattingSourceBlock(root, host);
   if (!block) return null;
 
   const prefix = document.createRange();
   prefix.selectNodeContents(host);
   prefix.setEnd(node, offset);
+  if (block.matches(":is(ol, ul)[data-md-block='list']")) {
+    const address = getPreviewFormattingListItem(block, host);
+    if (!address) return null;
+    const { item, itemIndex } = address;
+    const text = host === getListItemParagraph(item) ? getListItemTextContainer(item) : null;
+    const hostIndex = Array.from(item.querySelectorAll("[data-preview-editable='true']")).indexOf(host);
+    const markerLength = getTextContentLength(host.querySelector(":scope > .inline-list-marker"));
+    return {
+      blockId: block.dataset.mdBlockId,
+      itemIndex,
+      hostIndex,
+      listItemText: Boolean(text),
+      offset: text ? getPaginatedListItemTextOffset(block) + Math.max(0, prefix.toString().length - markerLength) : prefix.toString().length,
+    };
+  }
   return {
     blockId: block.dataset.mdBlockId,
     hostIndex: host === block ? -1 : Array.from(block.querySelectorAll("[data-preview-editable='true']")).indexOf(host),
@@ -16655,6 +16650,23 @@ function getPreviewTextBoundaryBookmark(root, node, offset) {
 function resolvePreviewTextBoundaryBookmark(root, bookmark, preferNext = false) {
   if (!bookmark) return null;
   const peers = getPreviewFormattingBlockPeers(root, bookmark.blockId);
+  if (Number.isInteger(bookmark.itemIndex)) {
+    const itemPeers = peers.flatMap((list) => {
+      const item = getPaginatedListItems(list)[bookmark.itemIndex - getPaginatedListItemOffset(list)];
+      return item ? [{ item, start: getPaginatedListItemTextOffset(list) }] : [];
+    }).sort((left, right) => left.start - right.start);
+    let fragment = itemPeers[0];
+    if (!fragment) return null;
+    if (bookmark.listItemText) {
+      for (const peer of itemPeers) {
+        if (peer.start < bookmark.offset || (preferNext && peer.start === bookmark.offset)) fragment = peer;
+      }
+      const text = getListItemTextContainer(fragment.item);
+      return text ? getRangeTextPosition(text, bookmark.offset - fragment.start) : null;
+    }
+    const host = fragment.item.querySelectorAll("[data-preview-editable='true']")[bookmark.hostIndex];
+    return host ? getRangeTextPosition(host, bookmark.offset) : null;
+  }
   let block = peers[0];
   for (const peer of peers) {
     const start = getPaginatedParagraphOffset(peer);
@@ -16679,7 +16691,7 @@ function applyBrushToPreviewSelection(root, brushStyle, savedRange) {
   const startHost = getEditablePreviewHost(root, range.startContainer);
   const endHost = getEditablePreviewHost(root, range.endContainer);
 
-  if (!startHost || startHost !== endHost || !getPreviewFormattingSourceBlock(startHost)) {
+  if (!startHost || startHost !== endHost || !getPreviewFormattingSourceBlock(root, startHost)) {
     return false;
   }
 
@@ -16812,7 +16824,7 @@ function buildExportHtml(articleHtml, title, options = {}) {
   const resolved = resolveArticleOptions(options);
   const documentTitle = typeof options.documentTitle === "string" ? options.documentTitle : title;
   const baseHref = getDocumentBaseHref();
-  const customFontCss = buildCustomFontFaceCss(options.customFonts);
+  const fontCss = buildDocumentFontCss(options);
 
   return `<!DOCTYPE html>
 <html lang="zh-CN">
@@ -16820,7 +16832,7 @@ function buildExportHtml(articleHtml, title, options = {}) {
   <meta charset="UTF-8">
   ${baseHref ? `<base href="${escapeAttribute(baseHref)}">` : ""}
   <title>${escapeHtml(documentTitle)}</title>
-  <style>${customFontCss ? `${customFontCss}\n` : ""}${getExportStyles()}</style>
+  <style>${fontCss ? `${fontCss}\n` : ""}${getExportStyles()}</style>
 </head>
 <body data-theme="${escapeAttribute(resolved.theme)}">
   <main class="article-export article-canvas" data-mode="${escapeAttribute(resolved.mode)}" data-source-mode="${escapeAttribute(resolved.sourceModeAttribute || resolved.sourceMode || resolved.mode)}" data-layout-preset="${escapeAttribute(resolved.layoutPreset)}" data-question-answer-layout="${escapeAttribute(resolved.questionAnswerLayout)}" data-question-two-column="${escapeAttribute(String(resolved.questionTwoColumn))}" data-recite-dictation-view-mode="${escapeAttribute(resolved.reciteDictationViewMode)}" style="${escapeAttribute(buildArticleStyleAttribute(resolved))}">
@@ -16834,7 +16846,7 @@ function buildPagedExportHtml(pagesHtml, title, options = {}) {
   const resolved = getResolvedDocumentOptions(options);
   const documentTitle = typeof options.documentTitle === "string" ? options.documentTitle : title;
   const baseHref = getDocumentBaseHref();
-  const customFontCss = buildCustomFontFaceCss(options.customFonts);
+  const fontCss = buildDocumentFontCss(options);
   const isInfiniteMindmap = isMindmapSourceMode(resolved.sourceMode);
   const pageCss = `
     @page {
@@ -16897,7 +16909,7 @@ function buildPagedExportHtml(pagesHtml, title, options = {}) {
   <meta charset="UTF-8">
   ${baseHref ? `<base href="${escapeAttribute(baseHref)}">` : ""}
   <title>${escapeHtml(documentTitle)}</title>
-  <style>${customFontCss ? `${customFontCss}\n` : ""}${getSvgSafeExportStyles()}</style>
+  <style>${fontCss ? `${fontCss}\n` : ""}${getSvgSafeExportStyles()}</style>
   <style>${pageCss}</style>
 </head>
 <body data-theme="${escapeAttribute(resolved.theme)}">
@@ -17298,9 +17310,8 @@ async function buildPngZipBlob(sourceCanvas, options) {
 async function buildExportDocumentHtml(sourceCanvas, options) {
   const resolved = getResolvedDocumentOptions(options);
   const title = String(options && options.title ? options.title : "");
-  const paginated = buildPaginatedPreview(sourceCanvas, resolved, title);
-
   await waitForDocumentFonts(document);
+  const paginated = buildPaginatedPreview(sourceCanvas, resolved, title);
   await inlineImagesForPdf(sourceCanvas, paginated.element);
   await mountSvgMindmapsForDetachedRoot(paginated.element);
 
@@ -17917,7 +17928,7 @@ function buildWordPageMarkup(root, options = {}) {
 function buildWordHtml(previewMarkup, title, options = {}) {
   const resolved = getResolvedDocumentOptions(options);
   const metrics = getPageMetrics(resolved);
-  const customFontCss = buildCustomFontFaceCss(options.customFonts);
+  const fontCss = buildDocumentFontCss(options);
   const innerPageHeightMm = metrics.pageHeight - metrics.pageMarginTop - metrics.pageMarginBottom;
   const pageCss = `
     @page WordSection1 {
@@ -17976,7 +17987,7 @@ function buildWordHtml(previewMarkup, title, options = {}) {
     <w:DoNotOptimizeForBrowser/>
   </w:WordDocument>
   </xml><![endif]-->
-  <style>${customFontCss ? `${customFontCss}\n` : ""}${pageCss}</style>
+  <style>${fontCss ? `${fontCss}\n` : ""}${pageCss}</style>
 </head>
 <body>
   <div class="WordSection1">${previewMarkup}</div>
@@ -23456,7 +23467,8 @@ function applyInlineStyleToTextarea(textarea, styleKey) {
     return false;
   }
 
-  replaceSelection(textarea, start, end, `${style.wrapper}${selection}${style.wrapper}`);
+  const replacement = style.mark ? `{{${style.mark}:${selection}}}` : MARKDOWN_INLINE.serializeCodeSpan(selection);
+  replaceSelection(textarea, start, end, replacement);
   return true;
 }
 
@@ -24391,32 +24403,6 @@ function setupRibbonTabIcons(ribbonTabs) {
   });
 }
 
-function setupWorkspaceViewTabs() {
-  const shell = document.querySelector(".workspace-shell");
-  const tabs = Array.from(document.querySelectorAll(".workspace-tab[data-workspace-view]"));
-
-  if (!shell || !tabs.length || shell.dataset.workspaceTabsBound === "true") {
-    return;
-  }
-
-  const setWorkspaceView = (view) => {
-    shell.dataset.workspaceView = view;
-    tabs.forEach((tab) => {
-      const isActive = tab.getAttribute("data-workspace-view") === view;
-      tab.classList.toggle("is-active", isActive);
-      tab.setAttribute("aria-pressed", String(isActive));
-    });
-  };
-
-  shell.dataset.workspaceTabsBound = "true";
-  tabs.forEach((tab) => {
-    tab.addEventListener("click", () => {
-      setWorkspaceView(tab.getAttribute("data-workspace-view") || "preview");
-    });
-  });
-  setWorkspaceView(shell.dataset.workspaceView || "preview");
-}
-
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     applyPreviewSourcePatchesToMarkdown,
@@ -24427,8 +24413,10 @@ if (typeof module !== "undefined" && module.exports) {
     buildMindmapTree,
     collectPreviewSourcePatchBlocksFromRange,
     enhanceRenderedArticle,
+    extractLeadingBlockDirectives,
     extractTitle,
     formatLineHeight,
+    getLayoutHistoryTitle,
     getPreviewSourcePatchBlock,
     getSourcePatchLineNumber,
     normalizeMarkdown,

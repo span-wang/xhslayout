@@ -5,6 +5,8 @@
 > 当前项目已经不是“直接双击 `index.html` 就能完整使用”的纯静态页面工具。
 > 完整功能依赖本地 Node 服务，部分能力还依赖 MySQL、Playwright / 本地浏览器，以及可选的 AI 接口配置。
 
+版本记录：[CHANGELOG.md](CHANGELOG.md)。
+
 ## 启动方式
 
 ### 1. 安装依赖

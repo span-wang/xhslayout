@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta charset="UTF-8">
   <title>Markdown 自动排版工具</title>
   <link rel="stylesheet" href="vendor/katex/katex.min.css?v=2026-05-18-cache-v1">
-  <link rel="stylesheet" href="styles.css?v=2026-12-07-preview-tools-v1">
+  <link rel="stylesheet" href="styles.css?v=2026-12-10-inline-v1">
   <script>
     (() => {
       const cacheVersion = "2026-05-25-dfp-v2-answers-v3";
@@ -34,580 +35,68 @@
   </script>
 </head>
 <body data-theme="oat">
-  <div class="app-shell">
-    <section class="control-panel">
-      <section class="panel-card control-card">
-        <div class="control-topbar">
-          <div class="control-brand">
-            <p class="eyebrow">Layout For XHS</p>
-            <h1>Markdown 自动排版工具</h1>
-            <p class="panel-intro">原文与预览对照</p>
-          </div>
-
-          <div class="toolbar">
-            <button id="loadSampleBtn" type="button">示例</button>
-            <label class="file-trigger" for="fileInput">导入 MD</label>
-            <input id="fileInput" type="file" accept=".md,.markdown,text/markdown">
-            <label id="pdfImportLabel" class="file-trigger" for="pdfInput">导入 PDF</label>
-            <input id="pdfInput" type="file" accept=".pdf,application/pdf">
-            <button id="saveLayoutBtn" type="button">保存排版</button>
-            <button id="layoutHistoryBtn" type="button">排版历史</button>
-            <button id="toolbarExportToggle" class="toolbar-menu-toggle" type="button" aria-expanded="false" aria-controls="toolbarExportMenu">导出</button>
+  <div class="app-shell" data-workspace-view="editor">
+    <header class="control-topbar">
+      <div class="control-brand">
+        <svg class="control-brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="3.5" y="4.5" width="17" height="15" rx="3" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M7 15v-6l3.2 3.4L13.5 9v6m2-2 1.6 1.6 1.6-1.6m-1.6 1.6V9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div>
+          <p class="eyebrow">Layout For XHS</p>
+          <h1>Markdown 自动排版工具</h1>
+        </div>
+      </div>
+      <div class="toolbar document-toolbar">
+        <div class="document-actions" role="group" aria-label="文档操作">
+          <button id="importMarkdownBtn" type="button">导入 MD</button>
+          <input id="fileInput" type="file" accept=".md,.markdown,text/markdown" hidden>
+          <button id="pdfImportLabel" type="button">导入 PDF</button>
+          <input id="pdfInput" type="file" accept=".pdf,application/pdf" hidden>
+          <button id="loadSampleBtn" type="button">载入示例</button>
+          <button id="layoutHistoryBtn" type="button">排版历史</button>
+          <button id="saveLayoutBtn" type="button">保存排版</button>
+          <div class="document-export">
+            <button id="toolbarExportToggle" class="toolbar-menu-toggle" type="button" aria-expanded="false" aria-controls="toolbarExportMenu">
+              导出 <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
             <div id="toolbarExportMenu" class="toolbar-export-menu" hidden>
-            <button id="downloadHtmlBtn" type="button">导 HTML</button>
-            <button id="downloadWordBtn" type="button">导 Word</button>
-            <button id="printBtn" type="button">导 PDF</button>
-            <button id="downloadWpsMindmapBtn" type="button" disabled>导WPS脑图</button>
-            <button id="downloadPngBtn" type="button">导 PNG</button>
-            <button id="downloadImageGroupBtn" type="button">导图片组</button>
+              <div class="document-export-group" role="group" aria-label="PDF 与打印">
+                <span>PDF / 打印</span>
+                <button id="printBtn" type="button">下载 PDF</button>
+                <button id="browserPrintBtn" class="document-export-secondary" type="button">浏览器打印</button>
+              </div>
+              <button id="downloadWordBtn" type="button">导出 Word</button>
+              <button id="downloadHtmlBtn" type="button">导出 HTML</button>
+              <button id="downloadPngBtn" type="button">导出分页图片（PNG ZIP）</button>
+              <button id="downloadWpsMindmapBtn" type="button" disabled>导出 WPS 脑图</button>
             </div>
           </div>
         </div>
-
-        <div class="ribbon-tabs" role="tablist" aria-label="功能区">
-          <button id="ribbonTabHome" type="button" class="ribbon-tab is-active" data-ribbon-tab="home" role="tab" aria-selected="true">
-            开始
-          </button>
-          <button id="ribbonTabLayout" type="button" class="ribbon-tab" data-ribbon-tab="layout" role="tab" aria-selected="false" tabindex="-1">
-            页面布局
-          </button>
-          <button id="ribbonTabDesign" type="button" class="ribbon-tab" data-ribbon-tab="design" role="tab" aria-selected="false" tabindex="-1">
-            设计与重点
-          </button>
-          <button id="ribbonTabReview" type="button" class="ribbon-tab" data-ribbon-tab="review" role="tab" aria-selected="false" tabindex="-1">
-            定位检查
-          </button>
+        <div class="status-stack document-status">
+          <p id="statusText" class="status-text" role="status">等待输入</p>
+          <div id="exportProgress" class="export-progress" hidden aria-hidden="true">
+            <div class="export-progress-track">
+              <div id="exportProgressBar" class="export-progress-bar"></div>
+            </div>
+            <p id="exportProgressText" class="export-progress-text"></p>
+          </div>
+          <button id="recoverDraftBtn" type="button" hidden>恢复上一份草稿</button>
         </div>
+      </div>
+    </header>
 
-        <div class="settings-grid" id="settingsRibbon">
-          <section class="option-panel option-panel-spacing" data-ribbon-panel="home">
-            <div class="option-heading">
-              <p class="option-label">全局块间距</p>
-              <p class="option-note">控制卡片、提示块、题目块、块内小标题距离。</p>
-            </div>
-            <div class="range-grid range-grid-space">
-              <label class="range-field" for="paragraphSpacingRange">
-                <span class="range-title-row">
-                  <span class="range-title">块间距</span>
-                  <span id="paragraphSpacingValue" class="range-value">10 px</span>
-                </span>
-                <input id="paragraphSpacingRange" type="range" min="0" max="32" step="1" value="10">
-              </label>
-              <label class="range-field" for="blockInnerSpacingRange">
-                <span class="range-title-row">
-                  <span class="range-title">块内间距</span>
-                  <span id="blockInnerSpacingValue" class="range-value">12 px</span>
-                </span>
-                <input id="blockInnerSpacingRange" type="range" min="0" max="40" step="1" value="12">
-              </label>
-              <label class="range-field" for="blockTitleSpacingRange">
-                <span class="range-title-row">
-                  <span class="range-title">标题正文距</span>
-                  <span id="blockTitleSpacingValue" class="range-value">8 px</span>
-                </span>
-                <input id="blockTitleSpacingRange" type="range" min="0" max="32" step="1" value="8">
-              </label>
-            </div>
-          </section>
-
-          <section class="option-panel option-panel-mode" data-ribbon-panel="home">
-            <div class="option-heading">
-              <p class="option-label">版式模式</p>
-            </div>
-            <div id="modePicker" class="segmented-control" role="group" aria-label="选择排版模式">
-              <button type="button" class="segmented-chip is-active" data-mode-option="knowledge">知识卡片</button>
-              <button type="button" class="segmented-chip" data-mode-option="question">题目模式</button>
-              <button type="button" class="segmented-chip" data-mode-option="exam">试卷模式</button>
-              <button type="button" class="segmented-chip" data-mode-option="article">文章模式</button>
-              <button type="button" class="segmented-chip" data-mode-option="recite-dictation">早背完默</button>
-            </div>
-            <div class="mode-benefit-card" aria-live="polite">
-              <p class="mode-benefit-tag">Mode Focus</p>
-              <h2 id="modeBenefitTitle" class="mode-benefit-title"></h2>
-              <p id="modeBenefitSummary" class="mode-benefit-summary"></p>
-              <ul id="modeBenefitList" class="mode-benefit-list"></ul>
-            </div>
-            <div class="mode-prompt-panel" aria-label="模式提示词测试">
-              <div class="mode-prompt-panel-head">
-                <p class="mode-prompt-panel-kicker">提示词测试</p>
-                <p id="modePromptCurrentLabel" class="mode-prompt-panel-current">当前测试：知识卡片模式</p>
-                <p id="modePromptVersion" class="mode-prompt-panel-note">模板版本待加载</p>
-              </div>
-              <div class="mode-prompt-panel-actions">
-                <button id="viewCurrentModePromptBtn" type="button">查看当前模式提示词</button>
-                <button id="viewAllModePromptsBtn" type="button">查看全部模式提示词</button>
-              </div>
-            </div>
-          </section>
-
-          <section class="option-panel option-panel-type" data-ribbon-panel="home">
-            <div class="option-heading">
-              <p class="option-label">阅读节奏</p>
-              <p class="option-note">再调字号和间距。</p>
-            </div>
-            <div class="panel-cluster layout-page-size-cluster">
-              <div class="cluster-head">
-                <p class="cluster-title">字号调节</p>
-                <p class="cluster-note">左侧看调整对象，右侧输入数值；0 表示跟随默认。</p>
-              </div>
-              <div class="font-grid" role="group" aria-label="全局字体设置">
-                <label class="font-field font-field-global" for="globalFontFamilySelect">
-                  <span class="font-title">全文字体</span>
-                  <select id="globalFontFamilySelect">
-                    <option value="">分别设置</option>
-                    <option value="sans">雅黑</option>
-                    <option value="serif">宋体</option>
-                    <option value="kaiti">楷体</option>
-                    <option value="rounded">圆体</option>
-                    <option value="xingkai">行楷</option>
-                    <option value="wenkai">文楷</option>
-                    <option value="pen">钢笔</option>
-                    <option value="notehand">手札</option>
-                    <option value="xinwei">新魏</option>
-                    <option value="shuti">舒体</option>
-                    <option value="yaoti">姚体</option>
-                    <option value="handwriting">手写</option>
-                  </select>
-                </label>
-                <label class="font-field" for="bodyFontFamilySelect">
-                  <span class="font-title">正文</span>
-                  <select id="bodyFontFamilySelect">
-                    <option value="sans">雅黑</option>
-                    <option value="serif">宋体</option>
-                    <option value="kaiti">楷体</option>
-                    <option value="rounded">圆体</option>
-                    <option value="xingkai">行楷</option>
-                    <option value="wenkai">文楷</option>
-                    <option value="pen">钢笔</option>
-                    <option value="notehand">手札</option>
-                    <option value="xinwei">新魏</option>
-                    <option value="shuti">舒体</option>
-                    <option value="yaoti">姚体</option>
-                    <option value="handwriting">手写</option>
-                  </select>
-                </label>
-                <label class="font-field" for="headingFontFamilySelect">
-                  <span class="font-title">标题</span>
-                  <select id="headingFontFamilySelect">
-                    <option value="sans">雅黑</option>
-                    <option value="serif">宋体</option>
-                    <option value="kaiti">楷体</option>
-                    <option value="rounded">圆体</option>
-                    <option value="xingkai">行楷</option>
-                    <option value="wenkai">文楷</option>
-                    <option value="pen">钢笔</option>
-                    <option value="notehand">手札</option>
-                    <option value="xinwei">新魏</option>
-                    <option value="shuti">舒体</option>
-                    <option value="yaoti">姚体</option>
-                    <option value="handwriting">手写</option>
-                  </select>
-                </label>
-              </div>
-              <div class="font-import-row">
-                <button id="customFontImportBtn" class="font-import-button" type="button" aria-controls="customFontInput">导入 TTF</button>
-                <input id="customFontInput" type="file" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2" multiple hidden>
-                <span id="customFontStatus" class="font-import-status">支持 TTF / OTF / WOFF</span>
-              </div>
-              <div class="range-grid range-grid-scale">
-                <label class="range-field" for="fontSizeRange">
-                  <span class="range-title-row">
-                    <span class="range-title">正文字号</span>
-                    <span class="range-help">普通段落文字</span>
-                    <span id="fontSizeValue" class="range-value">16 px</span>
-                  </span>
-                  <input id="fontSizeRange" type="range" min="0" max="24" step="1" value="16">
-                </label>
-                <label class="range-field" for="heading1SizeRange">
-                  <span class="range-title-row">
-                    <span class="range-title">一级标题</span>
-                    <span class="range-help">最大标题</span>
-                    <span id="heading1SizeValue" class="range-value">34 px</span>
-                  </span>
-                  <input id="heading1SizeRange" type="range" min="0" max="64" step="1" value="34">
-                </label>
-                <label class="range-field" for="heading2SizeRange">
-                  <span class="range-title-row">
-                    <span class="range-title">二级标题</span>
-                    <span class="range-help">章节标题</span>
-                    <span id="heading2SizeValue" class="range-value">21 px</span>
-                  </span>
-                  <input id="heading2SizeRange" type="range" min="0" max="42" step="1" value="21">
-                </label>
-                <label class="range-field" for="heading3SizeRange">
-                  <span class="range-title-row">
-                    <span class="range-title">三级标题</span>
-                    <span class="range-help">小节标题</span>
-                    <span id="heading3SizeValue" class="range-value">17 px</span>
-                  </span>
-                  <input id="heading3SizeRange" type="range" min="0" max="34" step="1" value="17">
-                </label>
-                <label class="range-field" for="heading4SizeRange">
-                  <span class="range-title-row">
-                    <span class="range-title">四级标题</span>
-                    <span class="range-help">细分标题</span>
-                    <span id="heading4SizeValue" class="range-value">16 px</span>
-                  </span>
-                  <input id="heading4SizeRange" type="range" min="0" max="28" step="1" value="16">
-                </label>
-                <label class="range-field" for="tableFontSizeRange">
-                  <span class="range-title-row">
-                    <span class="range-title">表格字号</span>
-                    <span class="range-help">表格内容</span>
-                    <span id="tableFontSizeValue" class="range-value">14 px</span>
-                  </span>
-                  <input id="tableFontSizeRange" type="range" min="0" max="22" step="1" value="14">
-                </label>
-                <label class="range-field" for="accentFontSizeRange">
-                  <span class="range-title-row">
-                    <span class="range-title">辅助字号</span>
-                    <span class="range-help">注释/标签</span>
-                    <span id="accentFontSizeValue" class="range-value">14 px</span>
-                  </span>
-                  <input id="accentFontSizeRange" type="range" min="0" max="24" step="1" value="14">
-                </label>
-                <label class="range-field" for="mindmapNodeWidthRange">
-                  <span class="range-title-row">
-                    <span class="range-title">脑图节点宽</span>
-                    <span class="range-help">思维导图框</span>
-                    <span id="mindmapNodeWidthValue" class="range-value">220 px</span>
-                  </span>
-                  <input id="mindmapNodeWidthRange" type="range" min="90" max="320" step="2" value="220">
-                </label>
-                <label class="range-field" for="mindmapContainerWidthRange">
-                  <span class="range-title-row">
-                    <span class="range-title">脑图容器宽</span>
-                    <span class="range-help">0 为自动</span>
-                    <span id="mindmapContainerWidthValue" class="range-value">自动</span>
-                  </span>
-                  <input id="mindmapContainerWidthRange" type="range" min="0" max="960" step="10" value="0">
-                </label>
-                <label class="range-field" for="mindmapContainerHeightRange">
-                  <span class="range-title-row">
-                    <span class="range-title">脑图容器高</span>
-                    <span class="range-help">内容自适应</span>
-                    <span id="mindmapContainerHeightValue" class="range-value">自动</span>
-                  </span>
-                  <input id="mindmapContainerHeightRange" type="range" min="0" max="720" step="10" value="0">
-                </label>
-              </div>
-            </div>
-            <div class="panel-cluster layout-page-meta-cluster">
-              <div class="cluster-head">
-                <p class="cluster-title">正文间距</p>
-                <p class="cluster-note">行距 / 字距</p>
-              </div>
-              <div class="range-grid range-grid-space">
-                <label class="range-field range-field-body-line" for="lineHeightRange">
-                  <span class="range-title-row">
-                    <span class="range-title">正文行距</span>
-                    <span id="lineHeightValue" class="range-value">1.62</span>
-                  </span>
-                  <input id="lineHeightRange" type="range" min="1.1" max="2.4" step="0.05" value="1.62">
-                </label>
-                <label class="range-field range-field-body-letter" for="letterSpacingRange">
-                  <span class="range-title-row">
-                    <span class="range-title">正文字距</span>
-                    <span id="letterSpacingValue" class="range-value">0 px</span>
-                  </span>
-                  <input id="letterSpacingRange" type="range" min="-0.5" max="2" step="0.1" value="0">
-                </label>
-              </div>
-            </div>
-            <div class="panel-cluster layout-background-cluster">
-              <div class="cluster-head">
-                <p class="cluster-title">标题行高</p>
-                <p class="cluster-note">H1 / H2 / H3 / H4</p>
-              </div>
-              <div class="range-grid range-grid-space">
-                <label class="range-field" for="heading1LineHeightRange">
-                  <span class="range-title-row">
-                    <span class="range-title">H1 行高</span>
-                    <span id="heading1LineHeightValue" class="range-value">1.18</span>
-                  </span>
-                  <input id="heading1LineHeightRange" type="range" min="0.8" max="2.2" step="0.05" value="1.18">
-                </label>
-                <label class="range-field" for="heading2LineHeightRange">
-                  <span class="range-title-row">
-                    <span class="range-title">H2 行高</span>
-                    <span id="heading2LineHeightValue" class="range-value">1.28</span>
-                  </span>
-                  <input id="heading2LineHeightRange" type="range" min="0.8" max="2.2" step="0.05" value="1.28">
-                </label>
-                <label class="range-field" for="heading3LineHeightRange">
-                  <span class="range-title-row">
-                    <span class="range-title">H3 行高</span>
-                    <span id="heading3LineHeightValue" class="range-value">1.34</span>
-                  </span>
-                  <input id="heading3LineHeightRange" type="range" min="0.8" max="2.2" step="0.05" value="1.34">
-                </label>
-                <label class="range-field" for="heading4LineHeightRange">
-                  <span class="range-title-row">
-                    <span class="range-title">H4 行高</span>
-                    <span id="heading4LineHeightValue" class="range-value">1.38</span>
-                  </span>
-                  <input id="heading4LineHeightRange" type="range" min="0.8" max="2.2" step="0.05" value="1.38">
-                </label>
-              </div>
-            </div>
-            <div class="panel-cluster layout-heading-space-cluster">
-              <div class="cluster-head">
-                <p class="cluster-title">标题间距</p>
-                <p class="cluster-note">H1 / H2 / H3 / H4</p>
-              </div>
-              <div class="range-grid range-grid-space">
-                <label class="range-field" for="headingSpaceH1Range">
-                  <span class="range-title-row">
-                    <span class="range-title">H1 间距</span>
-                    <span id="headingSpaceH1Value" class="range-value">16 px</span>
-                  </span>
-                  <input id="headingSpaceH1Range" type="range" min="0" max="44" step="2" value="16">
-                </label>
-                <label class="range-field" for="headingSpaceH2Range">
-                  <span class="range-title-row">
-                    <span class="range-title">H2 间距</span>
-                    <span id="headingSpaceH2Value" class="range-value">10 px</span>
-                  </span>
-                  <input id="headingSpaceH2Range" type="range" min="0" max="36" step="2" value="10">
-                </label>
-                <label class="range-field" for="headingSpaceH3Range">
-                  <span class="range-title-row">
-                    <span class="range-title">H3 间距</span>
-                    <span id="headingSpaceH3Value" class="range-value">8 px</span>
-                  </span>
-                  <input id="headingSpaceH3Range" type="range" min="0" max="28" step="2" value="8">
-                </label>
-                <label class="range-field" for="headingSpaceH4Range">
-                  <span class="range-title-row">
-                    <span class="range-title">H4 间距</span>
-                    <span id="headingSpaceH4Value" class="range-value">6 px</span>
-                  </span>
-                  <input id="headingSpaceH4Range" type="range" min="0" max="24" step="2" value="6">
-                </label>
-              </div>
-            </div>
-          </section>
-
-          <section class="option-panel option-panel-page" data-ribbon-panel="layout" hidden>
-            <div class="option-heading">
-              <p class="option-label">页面设置</p>
-            </div>
-            <div class="panel-cluster layout-data-preset-cluster">
-              <div class="cluster-head">
-                <p class="cluster-title">排版数据预设</p>
-                <p class="cluster-note">保存字号、间距、页面、分页和精调排版参数，之后一键套用。</p>
-              </div>
-              <div class="page-inline-tools layout-data-preset-tools">
-                <button id="layoutDataPresetBtn" type="button" class="page-inline-item page-inline-button layout-data-preset-button" aria-haspopup="dialog" aria-expanded="false">
-                  管理预设
-                </button>
-              </div>
-            </div>
-            <div class="panel-cluster">
-              <div class="cluster-head">
-                <p class="cluster-title">纸张尺寸</p>
-                <p class="cluster-note">纸张 / 边距</p>
-              </div>
-              <div class="range-grid range-grid-page">
-                <label class="range-field" for="pageWidthRange">
-                  <span class="range-title-row">
-                    <span class="range-title">页面宽度</span>
-                    <span id="pageWidthValue" class="range-value">210 mm</span>
-                  </span>
-                  <input id="pageWidthRange" type="range" min="148" max="420" step="1" value="210">
-                </label>
-                <label class="range-field" for="pageHeightRange">
-                  <span class="range-title-row">
-                    <span class="range-title">页面高度</span>
-                    <span id="pageHeightValue" class="range-value">297 mm</span>
-                  </span>
-                  <input id="pageHeightRange" type="range" min="210" max="420" step="1" value="297">
-                </label>
-                <label class="range-field" for="pageMarginTopRange">
-                  <span class="range-title-row">
-                    <span class="range-title">上边距</span>
-                    <span id="pageMarginTopValue" class="range-value">14 mm</span>
-                  </span>
-                  <input id="pageMarginTopRange" type="range" min="0" max="36" step="1" value="14">
-                </label>
-                <label class="range-field" for="pageMarginRightRange">
-                  <span class="range-title-row">
-                    <span class="range-title">右边距</span>
-                    <span id="pageMarginRightValue" class="range-value">12 mm</span>
-                  </span>
-                  <input id="pageMarginRightRange" type="range" min="0" max="32" step="1" value="12">
-                </label>
-                <label class="range-field" for="pageMarginBottomRange">
-                  <span class="range-title-row">
-                    <span class="range-title">下边距</span>
-                    <span id="pageMarginBottomValue" class="range-value">14 mm</span>
-                  </span>
-                  <input id="pageMarginBottomRange" type="range" min="0" max="36" step="1" value="14">
-                </label>
-                <label class="range-field" for="pageMarginLeftRange">
-                  <span class="range-title-row">
-                    <span class="range-title">左边距</span>
-                    <span id="pageMarginLeftValue" class="range-value">12 mm</span>
-                  </span>
-                  <input id="pageMarginLeftRange" type="range" min="0" max="32" step="1" value="12">
-                </label>
-              </div>
-            </div>
-            <div class="panel-cluster">
-              <div class="cluster-head">
-                <p class="cluster-title">页眉与水印</p>
-                <p class="cluster-note">页眉 / 水印 / 透明</p>
-              </div>
-              <div class="page-inline-tools">
-                <label class="page-inline-item page-inline-toggle" for="pageHeaderToggle">
-                  <span class="page-inline-title">页眉</span>
-                  <input id="pageHeaderToggle" type="checkbox" checked>
-                </label>
-                <label class="page-inline-item page-inline-text" for="pageHeaderInput">
-                  <span class="page-inline-title">页眉文字</span>
-                  <input id="pageHeaderInput" type="text" maxlength="80" placeholder="默认标题">
-                </label>
-                <label class="page-inline-item page-inline-toggle" for="watermarkToggle">
-                  <span class="page-inline-title">水印</span>
-                  <input id="watermarkToggle" type="checkbox">
-                </label>
-                <label class="page-inline-item page-inline-text" for="watermarkInput">
-                  <span class="page-inline-title">水印文字</span>
-                  <input id="watermarkInput" type="text" maxlength="80" placeholder="内部 / Draft">
-                </label>
-                <label class="page-inline-item page-inline-range" for="watermarkOpacityRange">
-                  <span class="page-inline-title">透明</span>
-                  <span id="watermarkOpacityValue" class="range-value">12%</span>
-                  <input id="watermarkOpacityRange" type="range" min="0" max="0.24" step="0.01" value="0.12">
-                </label>
-                <label class="page-inline-item page-inline-select" for="paginationStrategySelect">
-                  <span class="page-inline-title">分页策略</span>
-                  <select id="paginationStrategySelect">
-                    <option value="split-first">贴线分割</option>
-                    <option value="block-first">整块优先</option>
-                  </select>
-                </label>
-              </div>
-            </div>
-            <div class="panel-cluster">
-              <div class="cluster-head">
-                <p class="cluster-title">底部 Logo</p>
-                <p class="cluster-note">主标题 / 副标题 / 自定义图片</p>
-              </div>
-              <div class="page-inline-tools page-inline-tools-background">
-                <label class="page-inline-item page-inline-text" for="footerLogoTextInput">
-                  <span class="page-inline-title">主标题</span>
-                  <input id="footerLogoTextInput" type="text" maxlength="40" placeholder="慢炖知识铺">
-                </label>
-                <label class="page-inline-item page-inline-text page-inline-text-wide" for="footerLogoSubtextInput">
-                  <span class="page-inline-title">副标题</span>
-                  <input id="footerLogoSubtextInput" type="text" maxlength="80" placeholder="SLOW STEW KNOWLEDGE SHOP">
-                </label>
-                <label class="page-inline-item page-inline-upload" for="footerLogoImageInput">
-                  <span class="page-inline-title">Logo 图</span>
-                  <span class="page-inline-action">上传图片</span>
-                </label>
-                <input id="footerLogoImageInput" type="file" accept="image/*" hidden>
-                <div class="page-inline-item page-inline-file" aria-live="polite">
-                  <span class="page-inline-title">当前</span>
-                  <span id="footerLogoImageName" class="page-inline-file-name">未上传</span>
-                </div>
-                <button id="clearFooterLogoImageBtn" type="button" class="page-inline-item page-inline-button">
-                  清除图片
-                </button>
-              </div>
-            </div>
-            <div class="panel-cluster">
-              <div class="cluster-head">
-                <p class="cluster-title">导出背景</p>
-                <p class="cluster-note">上传后预览直接可见，按页面铺满裁切，空白处保留底色。</p>
-              </div>
-              <div class="page-inline-tools page-inline-tools-background">
-                <label class="page-inline-item page-inline-toggle" for="pdfIgnoreBackgroundToggle">
-                  <span class="page-inline-title">PDF 白底</span>
-                  <input id="pdfIgnoreBackgroundToggle" type="checkbox">
-                </label>
-                <label class="page-inline-item page-inline-upload" for="exportBackgroundInput">
-                  <span class="page-inline-title">背景图</span>
-                  <span class="page-inline-action">上传图片</span>
-                </label>
-                <input id="exportBackgroundInput" type="file" accept="image/*" hidden>
-                <div class="page-inline-item page-inline-file" aria-live="polite">
-                  <span class="page-inline-title">当前</span>
-                  <span id="exportBackgroundName" class="page-inline-file-name">未上传</span>
-                </div>
-                <button id="clearExportBackgroundBtn" type="button" class="page-inline-item page-inline-button">
-                  清除背景
-                </button>
-              </div>
-              <div id="exportBackgroundPresetGrid" class="background-preset-grid" role="group" aria-label="小红书热门背景"></div>
-            </div>
-          </section>
-
-          <section class="option-panel option-panel-theme" data-ribbon-panel="design" hidden>
-            <div class="option-heading">
-              <p class="option-label">配色主题</p>
-              <p class="option-note">控制纸张底色。</p>
-            </div>
-            <div id="themePicker" class="theme-grid" role="group" aria-label="选择配色">
-              <button type="button" class="theme-chip is-active" data-theme-option="oat">
-                <span class="theme-swatch theme-swatch-oat"></span>
-                <span class="theme-copy">
-                  <strong>奶油杏</strong>
-                  <small>暖米纸张感</small>
-                </span>
-              </button>
-              <button type="button" class="theme-chip" data-theme-option="blush">
-                <span class="theme-swatch theme-swatch-blush"></span>
-                <span class="theme-copy">
-                  <strong>雾粉桃</strong>
-                  <small>柔雾粉调</small>
-                </span>
-              </button>
-              <button type="button" class="theme-chip" data-theme-option="sage">
-                <span class="theme-swatch theme-swatch-sage"></span>
-                <span class="theme-copy">
-                  <strong>鼠尾草</strong>
-                  <small>安静绿灰调</small>
-                </span>
-              </button>
-              <button type="button" class="theme-chip" data-theme-option="mist">
-                <span class="theme-swatch theme-swatch-mist"></span>
-                <span class="theme-copy">
-                  <strong>灰雾蓝</strong>
-                  <small>清淡冷静感</small>
-                </span>
-              </button>
-            </div>
-          </section>
-
-          <section class="option-panel option-panel-brush" data-ribbon-panel="design" hidden>
-            <div class="option-heading">
-              <p class="option-label">重点笔刷</p>
-              <p class="option-note">先选中，再点笔刷。</p>
-            </div>
-            <div id="brushPicker" class="brush-grid" role="group" aria-label="选择重点笔刷">
-              <button type="button" class="brush-chip brush-chip-glow" data-brush-style="glow">柔光刷</button>
-              <button type="button" class="brush-chip brush-chip-mist" data-brush-style="mist">雾面刷</button>
-              <button type="button" class="brush-chip brush-chip-underline" data-brush-style="underline">下划刷</button>
-              <button type="button" class="brush-chip brush-chip-tag" data-brush-style="tag">题签刷</button>
-            </div>
-          </section>
-        </div>
-      </section>
-    </section>
-
-    <div class="workspace-shell" data-workspace-view="preview">
-      <nav class="workspace-tabs" aria-label="工作区视图">
-        <button type="button" class="workspace-tab" data-workspace-view="editor" aria-pressed="false">编辑</button>
-        <button type="button" class="workspace-tab is-active" data-workspace-view="preview" aria-pressed="true">预览</button>
-        <button type="button" class="workspace-tab" data-workspace-view="inspector" aria-pressed="false">参数</button>
-      </nav>
-      <section class="editor-panel">
+    <nav class="workspace-tabs" aria-label="工作区视图">
+      <button type="button" class="workspace-tab is-active" data-workspace-view="editor" aria-pressed="true" aria-controls="workspaceEditor">编辑</button>
+      <button type="button" class="workspace-tab" data-workspace-view="preview" aria-pressed="false" aria-controls="workspacePreview">预览</button>
+      <button type="button" class="workspace-tab" data-workspace-view="inspector" aria-pressed="false" aria-controls="settingsRibbon">参数</button>
+    </nav>
+    <div class="workspace-shell">
+      <section id="workspaceEditor" class="editor-panel" aria-labelledby="workspaceEditorLabel">
         <section class="panel-card editor-card">
           <div class="editor-heading">
-            <label class="input-label" for="markdownInput">Markdown 源文档</label>
-            <p class="editor-note">左改右看，实时刷新</p>
+            <label id="workspaceEditorLabel" class="input-label" for="markdownInput">Markdown 源文档</label>
+            <p class="editor-note">编辑后自动更新排版预览</p>
           </div>
           <section class="ai-note-panel" aria-label="AI 学习笔记生成">
             <div class="ai-note-grid">
@@ -714,27 +203,17 @@
         </section>
       </section>
 
-      <main class="preview-panel">
+      <main id="workspacePreview" class="preview-panel" aria-labelledby="workspacePreviewLabel">
         <div class="preview-toolbar">
           <div class="preview-toolbar-meta">
-            <p class="preview-label">排版预览</p>
-            <div class="status-stack">
-              <p id="statusText" class="status-text">等待输入</p>
-              <div id="exportProgress" class="export-progress" hidden aria-hidden="true">
-                <div class="export-progress-track">
-                  <div id="exportProgressBar" class="export-progress-bar"></div>
-                </div>
-                <p id="exportProgressText" class="export-progress-text">正在准备导出...</p>
-              </div>
-            </div>
+            <h2 id="workspacePreviewLabel" class="preview-label">排版预览</h2>
           </div>
           <div class="preview-toolbar-controls" aria-label="预览面板">
-            <div id="previewHeaderActions" class="preview-header-actions" aria-label="预览快捷操作"></div>
-            <button id="previewToolsToggle" type="button" class="preview-drawer-toggle" aria-controls="previewEditorTools" aria-expanded="true">编辑工具</button>
-            <button id="inspectorToggle" type="button" class="preview-drawer-toggle" aria-controls="elementStylePanel" aria-expanded="false">参数</button>
+            <button id="previewToolsToggle" type="button" class="preview-drawer-toggle" aria-controls="previewEditorTools" aria-expanded="false">编辑工具</button>
+            <button id="inspectorToggle" type="button" class="preview-drawer-toggle" aria-controls="elementStylePanel" aria-expanded="false">局部参数</button>
           </div>
         </div>
-        <div id="previewEditorTools" class="preview-actions preview-actions-editor" role="toolbar" aria-label="预览编辑工具">
+        <div id="previewEditorTools" class="preview-actions preview-actions-editor" role="group" aria-label="预览编辑工具" hidden>
           <div class="preview-toolbar-group" role="group" aria-label="文字强调">
             <button type="button" class="preview-action-button preview-action-button-mini" data-inline-style="bold" aria-label="加粗">粗</button>
             <button type="button" class="preview-action-button preview-action-button-mini" data-inline-style="italic" aria-label="斜体">斜</button>
@@ -746,18 +225,6 @@
           <div class="preview-toolbar-group preview-toolbar-group-fields" role="group" aria-label="文字样式">
             <select id="previewFontFamilySelect" class="preview-select" title="选中文本字体">
               <option value="">字体</option>
-              <option value="sans">雅黑</option>
-              <option value="serif">宋体</option>
-              <option value="kaiti">楷体</option>
-              <option value="rounded">圆体</option>
-              <option value="xingkai">行楷</option>
-              <option value="wenkai">文楷</option>
-              <option value="pen">钢笔</option>
-              <option value="notehand">手札</option>
-              <option value="xinwei">新魏</option>
-              <option value="shuti">舒体</option>
-              <option value="yaoti">姚体</option>
-              <option value="handwriting">手写</option>
             </select>
             <select id="previewFontSizeSelect" class="preview-select preview-select-size" title="选中文本字号">
               <option value="">字号</option>
@@ -798,14 +265,7 @@
             <button id="splitCellBtn" type="button" class="preview-action-button preview-action-button-mini">拆格</button>
           </div>
           <div class="preview-toolbar-group" role="group" aria-label="分页工具">
-            <button id="forcePageBreakBtn" type="button" class="preview-action-button preview-action-button-mini" title="在光标位置强制分页">分页</button>
-            <label class="preview-strategy-field" for="previewPaginationStrategySelect" title="分页策略">
-              <span>分页</span>
-              <select id="previewPaginationStrategySelect">
-                <option value="split-first">贴线分割</option>
-                <option value="block-first">整块优先</option>
-              </select>
-            </label>
+            <button id="forcePageBreakBtn" type="button" class="preview-action-button preview-action-button-mini" title="在光标位置强制分页">插入分页</button>
           </div>
         </div>
         <div id="elementStylePanel" class="element-style-panel preview-drawer-panel" hidden>
@@ -844,22 +304,6 @@
 
         <div class="preview-stage">
           <div class="preview-workbench">
-            <aside id="previewWorkbenchPanel" class="preview-workbench-sidebar" hidden aria-label="内容定位和排版检查">
-              <div class="preview-workbench-cluster preview-workbench-cluster-sidebar">
-                <div class="preview-workbench-head-row">
-                  <div>
-                    <p class="preview-workbench-kicker">辅助面板</p>
-                    <h2 class="preview-workbench-title">内容定位</h2>
-                  </div>
-                  <button id="previewWorkbenchRunCheck" type="button" class="preview-workbench-action">自动检查</button>
-                </div>
-                <div id="previewWorkbenchContent" class="preview-workbench-content">
-                  <div class="preview-workbench-empty">
-                    <p>输入内容后，这里会显示快速定位和自动检查结果。</p>
-                  </div>
-                </div>
-              </div>
-            </aside>
             <div class="preview-canvas-shell">
               <div id="articleCanvas" class="live-preview-canvas page-preview" data-mode="knowledge"></div>
             </div>
@@ -867,16 +311,528 @@
         </div>
       </main>
     </div>
+
+    <section class="control-panel" aria-label="排版设置">
+      <div class="ribbon-tabs" role="tablist" aria-label="功能区">
+        <button id="ribbonTabHome" type="button" class="ribbon-tab is-active" data-ribbon-tab="home" role="tab" aria-selected="true">
+          开始
+        </button>
+        <button id="ribbonTabLayout" type="button" class="ribbon-tab" data-ribbon-tab="layout" role="tab" aria-selected="false" tabindex="-1">
+          页面布局
+        </button>
+        <button id="ribbonTabDesign" type="button" class="ribbon-tab" data-ribbon-tab="design" role="tab" aria-selected="false" tabindex="-1">
+          设计与重点
+        </button>
+        <button id="ribbonTabReview" type="button" class="ribbon-tab" data-ribbon-tab="review" role="tab" aria-selected="false" tabindex="-1">
+          定位检查
+        </button>
+      </div>
+
+      <div class="settings-grid" id="settingsRibbon" role="region" aria-label="排版参数">
+        <section class="option-panel option-panel-mode" data-ribbon-panel="home">
+          <div class="option-heading">
+            <p class="option-label">版式模式</p>
+          </div>
+          <div id="modePicker" class="segmented-control" role="group" aria-label="选择排版模式">
+            <button type="button" class="segmented-chip is-active" data-mode-option="knowledge">知识卡片</button>
+            <button type="button" class="segmented-chip" data-mode-option="question">题目模式</button>
+            <button type="button" class="segmented-chip" data-mode-option="exam">试卷模式</button>
+            <button type="button" class="segmented-chip" data-mode-option="article">文章模式</button>
+            <button type="button" class="segmented-chip" data-mode-option="recite-dictation">早背完默</button>
+          </div>
+          <div class="mode-benefit-card" aria-live="polite">
+            <p class="mode-benefit-tag">Mode Focus</p>
+            <h2 id="modeBenefitTitle" class="mode-benefit-title"></h2>
+            <p id="modeBenefitSummary" class="mode-benefit-summary"></p>
+            <ul id="modeBenefitList" class="mode-benefit-list"></ul>
+          </div>
+        </section>
+
+        <section class="option-panel option-panel-spacing" data-ribbon-panel="home">
+          <div class="option-heading">
+            <p class="option-label">全局块间距</p>
+            <p class="option-note">控制卡片、提示块、题目块、块内小标题距离。</p>
+          </div>
+          <div class="range-grid range-grid-space">
+            <label class="range-field" for="paragraphSpacingRange">
+              <span class="range-title-row">
+                <span class="range-title">块间距</span>
+                <span id="paragraphSpacingValue" class="range-value">10 px</span>
+              </span>
+              <input id="paragraphSpacingRange" type="range" min="0" max="32" step="1" value="10">
+            </label>
+            <label class="range-field" for="blockInnerSpacingRange">
+              <span class="range-title-row">
+                <span class="range-title">块内间距</span>
+                <span id="blockInnerSpacingValue" class="range-value">12 px</span>
+              </span>
+              <input id="blockInnerSpacingRange" type="range" min="0" max="40" step="1" value="12">
+            </label>
+            <label class="range-field" for="blockTitleSpacingRange">
+              <span class="range-title-row">
+                <span class="range-title">标题正文距</span>
+                <span id="blockTitleSpacingValue" class="range-value">8 px</span>
+              </span>
+              <input id="blockTitleSpacingRange" type="range" min="0" max="32" step="1" value="8">
+            </label>
+          </div>
+        </section>
+
+        <section class="option-panel option-panel-type" data-ribbon-panel="home">
+          <div class="option-heading">
+            <p class="option-label">阅读节奏</p>
+            <p class="option-note">再调字号和间距。</p>
+          </div>
+          <div class="panel-cluster layout-page-size-cluster">
+            <div class="cluster-head">
+              <p id="fontSettingsTitle" class="cluster-title">中英文字体</p>
+              <p class="cluster-note">英文设置适用于拉丁字母和半角数字；缺少字体时会自动回退。</p>
+            </div>
+            <div class="font-grid" role="group" aria-labelledby="fontSettingsTitle">
+              <span class="font-grid-head">范围</span>
+              <span id="fontChineseLabel" class="font-grid-head">中文</span>
+              <span id="fontEnglishLabel" class="font-grid-head">英文</span>
+              <span id="fontGlobalLabel" class="font-scope">全文</span>
+              <select id="globalFontFamilySelect" aria-labelledby="fontGlobalLabel fontChineseLabel">
+                <option value="" disabled>分别设置</option>
+              </select>
+              <select id="globalEnglishFontFamilySelect" aria-labelledby="fontGlobalLabel fontEnglishLabel">
+                <option value="" disabled>分别设置</option>
+              </select>
+              <span id="fontBodyLabel" class="font-scope">正文</span>
+              <select id="bodyFontFamilySelect" aria-labelledby="fontBodyLabel fontChineseLabel"></select>
+              <select id="bodyEnglishFontFamilySelect" aria-labelledby="fontBodyLabel fontEnglishLabel"></select>
+              <span id="fontHeadingLabel" class="font-scope">标题</span>
+              <select id="headingFontFamilySelect" aria-labelledby="fontHeadingLabel fontChineseLabel"></select>
+              <select id="headingEnglishFontFamilySelect" aria-labelledby="fontHeadingLabel fontEnglishLabel"></select>
+            </div>
+            <div class="font-import-row">
+              <button id="customFontImportBtn" class="font-import-button" type="button" aria-controls="customFontInput">导入字体</button>
+              <input id="customFontInput" type="file" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2" multiple hidden>
+              <span id="customFontStatus" class="font-import-status" role="status">支持 TTF / OTF / WOFF / WOFF2</span>
+            </div>
+            <div class="cluster-head font-scale-head">
+              <p class="cluster-title">字号调节</p>
+              <p class="cluster-note">左侧看调整对象，右侧输入数值；0 表示跟随默认。</p>
+            </div>
+            <div class="range-grid range-grid-scale">
+              <label class="range-field" for="fontSizeRange">
+                <span class="range-title-row">
+                  <span class="range-title">正文字号</span>
+                  <span class="range-help">普通段落文字</span>
+                  <span id="fontSizeValue" class="range-value">16 px</span>
+                </span>
+                <input id="fontSizeRange" type="range" min="0" max="24" step="1" value="16">
+              </label>
+              <label class="range-field" for="heading1SizeRange">
+                <span class="range-title-row">
+                  <span class="range-title">一级标题</span>
+                  <span class="range-help">最大标题</span>
+                  <span id="heading1SizeValue" class="range-value">34 px</span>
+                </span>
+                <input id="heading1SizeRange" type="range" min="0" max="64" step="1" value="34">
+              </label>
+              <label class="range-field" for="heading2SizeRange">
+                <span class="range-title-row">
+                  <span class="range-title">二级标题</span>
+                  <span class="range-help">章节标题</span>
+                  <span id="heading2SizeValue" class="range-value">21 px</span>
+                </span>
+                <input id="heading2SizeRange" type="range" min="0" max="42" step="1" value="21">
+              </label>
+              <label class="range-field" for="heading3SizeRange">
+                <span class="range-title-row">
+                  <span class="range-title">三级标题</span>
+                  <span class="range-help">小节标题</span>
+                  <span id="heading3SizeValue" class="range-value">17 px</span>
+                </span>
+                <input id="heading3SizeRange" type="range" min="0" max="34" step="1" value="17">
+              </label>
+              <label class="range-field" for="heading4SizeRange">
+                <span class="range-title-row">
+                  <span class="range-title">四级标题</span>
+                  <span class="range-help">细分标题</span>
+                  <span id="heading4SizeValue" class="range-value">16 px</span>
+                </span>
+                <input id="heading4SizeRange" type="range" min="0" max="28" step="1" value="16">
+              </label>
+              <label class="range-field" for="tableFontSizeRange">
+                <span class="range-title-row">
+                  <span class="range-title">表格字号</span>
+                  <span class="range-help">表格内容</span>
+                  <span id="tableFontSizeValue" class="range-value">14 px</span>
+                </span>
+                <input id="tableFontSizeRange" type="range" min="0" max="22" step="1" value="14">
+              </label>
+              <label class="range-field" for="accentFontSizeRange">
+                <span class="range-title-row">
+                  <span class="range-title">辅助字号</span>
+                  <span class="range-help">注释/标签</span>
+                  <span id="accentFontSizeValue" class="range-value">14 px</span>
+                </span>
+                <input id="accentFontSizeRange" type="range" min="0" max="24" step="1" value="14">
+              </label>
+              <label class="range-field" for="mindmapNodeWidthRange">
+                <span class="range-title-row">
+                  <span class="range-title">脑图节点宽</span>
+                  <span class="range-help">思维导图框</span>
+                  <span id="mindmapNodeWidthValue" class="range-value">220 px</span>
+                </span>
+                <input id="mindmapNodeWidthRange" type="range" min="90" max="320" step="2" value="220">
+              </label>
+              <label class="range-field" for="mindmapContainerWidthRange">
+                <span class="range-title-row">
+                  <span class="range-title">脑图容器宽</span>
+                  <span class="range-help">0 为自动</span>
+                  <span id="mindmapContainerWidthValue" class="range-value">自动</span>
+                </span>
+                <input id="mindmapContainerWidthRange" type="range" min="0" max="960" step="10" value="0">
+              </label>
+              <label class="range-field" for="mindmapContainerHeightRange">
+                <span class="range-title-row">
+                  <span class="range-title">脑图容器高</span>
+                  <span class="range-help">内容自适应</span>
+                  <span id="mindmapContainerHeightValue" class="range-value">自动</span>
+                </span>
+                <input id="mindmapContainerHeightRange" type="range" min="0" max="720" step="10" value="0">
+              </label>
+            </div>
+          </div>
+          <div class="panel-cluster layout-page-meta-cluster">
+            <div class="cluster-head">
+              <p class="cluster-title">正文间距</p>
+              <p class="cluster-note">行距 / 字距</p>
+            </div>
+            <div class="range-grid range-grid-space">
+              <label class="range-field range-field-body-line" for="lineHeightRange">
+                <span class="range-title-row">
+                  <span class="range-title">正文行距</span>
+                  <span id="lineHeightValue" class="range-value">1.62</span>
+                </span>
+                <input id="lineHeightRange" type="range" min="1.1" max="2.4" step="0.05" value="1.62">
+              </label>
+              <label class="range-field range-field-body-letter" for="letterSpacingRange">
+                <span class="range-title-row">
+                  <span class="range-title">正文字距</span>
+                  <span id="letterSpacingValue" class="range-value">0 px</span>
+                </span>
+                <input id="letterSpacingRange" type="range" min="-0.5" max="2" step="0.1" value="0">
+              </label>
+            </div>
+          </div>
+          <div class="panel-cluster layout-background-cluster">
+            <div class="cluster-head">
+              <p class="cluster-title">标题行高</p>
+              <p class="cluster-note">H1 / H2 / H3 / H4</p>
+            </div>
+            <div class="range-grid range-grid-space">
+              <label class="range-field" for="heading1LineHeightRange">
+                <span class="range-title-row">
+                  <span class="range-title">H1 行高</span>
+                  <span id="heading1LineHeightValue" class="range-value">1.18</span>
+                </span>
+                <input id="heading1LineHeightRange" type="range" min="0.8" max="2.2" step="0.05" value="1.18">
+              </label>
+              <label class="range-field" for="heading2LineHeightRange">
+                <span class="range-title-row">
+                  <span class="range-title">H2 行高</span>
+                  <span id="heading2LineHeightValue" class="range-value">1.28</span>
+                </span>
+                <input id="heading2LineHeightRange" type="range" min="0.8" max="2.2" step="0.05" value="1.28">
+              </label>
+              <label class="range-field" for="heading3LineHeightRange">
+                <span class="range-title-row">
+                  <span class="range-title">H3 行高</span>
+                  <span id="heading3LineHeightValue" class="range-value">1.34</span>
+                </span>
+                <input id="heading3LineHeightRange" type="range" min="0.8" max="2.2" step="0.05" value="1.34">
+              </label>
+              <label class="range-field" for="heading4LineHeightRange">
+                <span class="range-title-row">
+                  <span class="range-title">H4 行高</span>
+                  <span id="heading4LineHeightValue" class="range-value">1.38</span>
+                </span>
+                <input id="heading4LineHeightRange" type="range" min="0.8" max="2.2" step="0.05" value="1.38">
+              </label>
+            </div>
+          </div>
+          <div class="panel-cluster layout-heading-space-cluster">
+            <div class="cluster-head">
+              <p class="cluster-title">标题间距</p>
+              <p class="cluster-note">H1 / H2 / H3 / H4</p>
+            </div>
+            <div class="range-grid range-grid-space">
+              <label class="range-field" for="headingSpaceH1Range">
+                <span class="range-title-row">
+                  <span class="range-title">H1 间距</span>
+                  <span id="headingSpaceH1Value" class="range-value">16 px</span>
+                </span>
+                <input id="headingSpaceH1Range" type="range" min="0" max="44" step="2" value="16">
+              </label>
+              <label class="range-field" for="headingSpaceH2Range">
+                <span class="range-title-row">
+                  <span class="range-title">H2 间距</span>
+                  <span id="headingSpaceH2Value" class="range-value">10 px</span>
+                </span>
+                <input id="headingSpaceH2Range" type="range" min="0" max="36" step="2" value="10">
+              </label>
+              <label class="range-field" for="headingSpaceH3Range">
+                <span class="range-title-row">
+                  <span class="range-title">H3 间距</span>
+                  <span id="headingSpaceH3Value" class="range-value">8 px</span>
+                </span>
+                <input id="headingSpaceH3Range" type="range" min="0" max="28" step="2" value="8">
+              </label>
+              <label class="range-field" for="headingSpaceH4Range">
+                <span class="range-title-row">
+                  <span class="range-title">H4 间距</span>
+                  <span id="headingSpaceH4Value" class="range-value">6 px</span>
+                </span>
+                <input id="headingSpaceH4Range" type="range" min="0" max="24" step="2" value="6">
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <section class="option-panel option-panel-page" data-ribbon-panel="layout" hidden>
+          <div class="option-heading">
+            <p class="option-label">页面设置</p>
+          </div>
+          <div class="panel-cluster layout-data-preset-cluster">
+            <div class="cluster-head">
+              <p class="cluster-title">排版数据预设</p>
+              <p class="cluster-note">保存字号、间距、页面、分页和精调排版参数，之后一键套用。</p>
+            </div>
+            <div class="page-inline-tools layout-data-preset-tools">
+              <button id="layoutDataPresetBtn" type="button" class="page-inline-item page-inline-button layout-data-preset-button" aria-haspopup="dialog" aria-expanded="false">
+                管理预设
+              </button>
+            </div>
+          </div>
+          <div class="panel-cluster">
+            <div class="cluster-head">
+              <p class="cluster-title">纸张尺寸</p>
+              <p class="cluster-note">纸张 / 边距</p>
+            </div>
+            <div class="range-grid range-grid-page">
+              <label class="range-field" for="pageWidthRange">
+                <span class="range-title-row">
+                  <span class="range-title">页面宽度</span>
+                  <span id="pageWidthValue" class="range-value">210 mm</span>
+                </span>
+                <input id="pageWidthRange" type="range" min="148" max="420" step="1" value="210">
+              </label>
+              <label class="range-field" for="pageHeightRange">
+                <span class="range-title-row">
+                  <span class="range-title">页面高度</span>
+                  <span id="pageHeightValue" class="range-value">297 mm</span>
+                </span>
+                <input id="pageHeightRange" type="range" min="210" max="420" step="1" value="297">
+              </label>
+              <label class="range-field" for="pageMarginTopRange">
+                <span class="range-title-row">
+                  <span class="range-title">上边距</span>
+                  <span id="pageMarginTopValue" class="range-value">14 mm</span>
+                </span>
+                <input id="pageMarginTopRange" type="range" min="0" max="36" step="1" value="14">
+              </label>
+              <label class="range-field" for="pageMarginRightRange">
+                <span class="range-title-row">
+                  <span class="range-title">右边距</span>
+                  <span id="pageMarginRightValue" class="range-value">12 mm</span>
+                </span>
+                <input id="pageMarginRightRange" type="range" min="0" max="32" step="1" value="12">
+              </label>
+              <label class="range-field" for="pageMarginBottomRange">
+                <span class="range-title-row">
+                  <span class="range-title">下边距</span>
+                  <span id="pageMarginBottomValue" class="range-value">14 mm</span>
+                </span>
+                <input id="pageMarginBottomRange" type="range" min="0" max="36" step="1" value="14">
+              </label>
+              <label class="range-field" for="pageMarginLeftRange">
+                <span class="range-title-row">
+                  <span class="range-title">左边距</span>
+                  <span id="pageMarginLeftValue" class="range-value">12 mm</span>
+                </span>
+                <input id="pageMarginLeftRange" type="range" min="0" max="32" step="1" value="12">
+              </label>
+            </div>
+          </div>
+          <div class="panel-cluster">
+            <div class="cluster-head">
+              <p class="cluster-title">页眉与水印</p>
+              <p class="cluster-note">页眉 / 水印 / 透明</p>
+            </div>
+            <div class="page-inline-tools page-inline-tools-metadata">
+              <label class="page-inline-item page-inline-toggle" for="pageHeaderToggle">
+                <span class="page-inline-title">页眉</span>
+                <input id="pageHeaderToggle" type="checkbox" checked>
+              </label>
+              <label class="page-inline-item page-inline-text" for="pageHeaderInput">
+                <span class="page-inline-title">页眉文字</span>
+                <input id="pageHeaderInput" type="text" maxlength="80" placeholder="默认标题">
+              </label>
+              <label class="page-inline-item page-inline-toggle" for="watermarkToggle">
+                <span class="page-inline-title">水印</span>
+                <input id="watermarkToggle" type="checkbox">
+              </label>
+              <label class="page-inline-item page-inline-text" for="watermarkInput">
+                <span class="page-inline-title">水印文字</span>
+                <input id="watermarkInput" type="text" maxlength="80" placeholder="内部 / Draft">
+              </label>
+              <label class="page-inline-item page-inline-range" for="watermarkOpacityRange">
+                <span class="page-inline-title">透明</span>
+                <span id="watermarkOpacityValue" class="range-value">12%</span>
+                <input id="watermarkOpacityRange" type="range" min="0" max="0.24" step="0.01" value="0.12">
+              </label>
+              <label class="page-inline-item page-inline-select" for="paginationStrategySelect">
+                <span class="page-inline-title">分页策略</span>
+                <select id="paginationStrategySelect">
+                  <option value="split-first">贴线分割</option>
+                  <option value="block-first">整块优先</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <div class="panel-cluster">
+            <div class="cluster-head">
+              <p class="cluster-title">底部 Logo</p>
+              <p class="cluster-note">主标题 / 副标题 / 自定义图片</p>
+            </div>
+            <div class="page-inline-tools page-inline-tools-background">
+              <label class="page-inline-item page-inline-text" for="footerLogoTextInput">
+                <span class="page-inline-title">主标题</span>
+                <input id="footerLogoTextInput" type="text" maxlength="40" placeholder="慢炖知识铺">
+              </label>
+              <label class="page-inline-item page-inline-text page-inline-text-wide" for="footerLogoSubtextInput">
+                <span class="page-inline-title">副标题</span>
+                <input id="footerLogoSubtextInput" type="text" maxlength="80" placeholder="SLOW STEW KNOWLEDGE SHOP">
+              </label>
+              <label class="page-inline-item page-inline-upload" for="footerLogoImageInput">
+                <span class="page-inline-title">Logo 图</span>
+                <span class="page-inline-action">上传图片</span>
+                <input id="footerLogoImageInput" type="file" accept="image/*" class="inspector-file-input">
+              </label>
+              <button id="clearFooterLogoImageBtn" type="button" class="page-inline-item page-inline-button">
+                清除图片
+              </button>
+              <div class="page-inline-item page-inline-file" aria-live="polite">
+                <span class="page-inline-title">当前</span>
+                <span id="footerLogoImageName" class="page-inline-file-name">未上传</span>
+              </div>
+            </div>
+          </div>
+          <div class="panel-cluster">
+            <div class="cluster-head">
+              <p class="cluster-title">导出背景</p>
+              <p class="cluster-note">上传后预览直接可见，按页面铺满裁切，空白处保留底色。</p>
+            </div>
+            <div class="page-inline-tools page-inline-tools-background">
+              <label class="page-inline-item page-inline-toggle" for="pdfIgnoreBackgroundToggle">
+                <span class="page-inline-title">PDF 白底</span>
+                <input id="pdfIgnoreBackgroundToggle" type="checkbox">
+              </label>
+              <label class="page-inline-item page-inline-upload" for="exportBackgroundInput">
+                <span class="page-inline-title">背景图</span>
+                <span class="page-inline-action">上传图片</span>
+                <input id="exportBackgroundInput" type="file" accept="image/*" class="inspector-file-input">
+              </label>
+              <button id="clearExportBackgroundBtn" type="button" class="page-inline-item page-inline-button">
+                清除背景
+              </button>
+              <div class="page-inline-item page-inline-file" aria-live="polite">
+                <span class="page-inline-title">当前</span>
+                <span id="exportBackgroundName" class="page-inline-file-name">未上传</span>
+              </div>
+            </div>
+            <div id="exportBackgroundPresetGrid" class="background-preset-grid" role="group" aria-label="小红书热门背景"></div>
+          </div>
+        </section>
+
+        <section class="option-panel option-panel-theme" data-ribbon-panel="design" hidden>
+          <div class="option-heading">
+            <p class="option-label">配色主题</p>
+            <p class="option-note">控制纸张底色。</p>
+          </div>
+          <div id="themePicker" class="theme-grid" role="group" aria-label="选择配色">
+            <button type="button" class="theme-chip is-active" data-theme-option="oat">
+              <span class="theme-swatch theme-swatch-oat"></span>
+              <span class="theme-copy">
+                <strong>奶油杏</strong>
+                <small>暖米纸张感</small>
+              </span>
+            </button>
+            <button type="button" class="theme-chip" data-theme-option="blush">
+              <span class="theme-swatch theme-swatch-blush"></span>
+              <span class="theme-copy">
+                <strong>雾粉桃</strong>
+                <small>柔雾粉调</small>
+              </span>
+            </button>
+            <button type="button" class="theme-chip" data-theme-option="sage">
+              <span class="theme-swatch theme-swatch-sage"></span>
+              <span class="theme-copy">
+                <strong>鼠尾草</strong>
+                <small>安静绿灰调</small>
+              </span>
+            </button>
+            <button type="button" class="theme-chip" data-theme-option="mist">
+              <span class="theme-swatch theme-swatch-mist"></span>
+              <span class="theme-copy">
+                <strong>灰雾蓝</strong>
+                <small>清淡冷静感</small>
+              </span>
+            </button>
+          </div>
+        </section>
+
+        <section class="option-panel option-panel-advanced" data-ribbon-panel="design" hidden>
+          <div class="option-heading"><p class="option-label">高级工具</p></div>
+          <button id="viewCurrentModePromptBtn" type="button">查看模式提示词</button>
+        </section>
+        <section class="option-panel option-panel-brush" data-ribbon-panel="design" hidden>
+          <div class="option-heading">
+            <p class="option-label">重点笔刷</p>
+            <p class="option-note">先选中，再点笔刷。</p>
+          </div>
+          <div id="brushPicker" class="brush-grid" role="group" aria-label="选择重点笔刷">
+            <button type="button" class="brush-chip brush-chip-glow" data-brush-style="glow">柔光刷</button>
+            <button type="button" class="brush-chip brush-chip-mist" data-brush-style="mist">雾面刷</button>
+            <button type="button" class="brush-chip brush-chip-underline" data-brush-style="underline">下划刷</button>
+            <button type="button" class="brush-chip brush-chip-tag" data-brush-style="tag">题签刷</button>
+          </div>
+        </section>
+        <aside id="previewWorkbenchPanel" class="preview-workbench-sidebar" hidden aria-label="内容定位和排版检查">
+          <div class="preview-workbench-cluster preview-workbench-cluster-sidebar">
+            <div class="preview-workbench-head-row">
+              <div>
+                <p class="preview-workbench-kicker">辅助面板</p>
+                <h2 class="preview-workbench-title">内容定位</h2>
+              </div>
+              <button id="previewWorkbenchRunCheck" type="button" class="preview-workbench-action">自动检查</button>
+            </div>
+            <div id="previewWorkbenchContent" class="preview-workbench-content">
+              <div class="preview-workbench-empty">
+                <p>输入内容后，这里会显示快速定位和自动检查结果。</p>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
   </div>
   <script src="app-api.js?v=2026-05-23-frontend-api-v1" defer></script>
-  <script src="app-core.js?v=2026-12-07-preview-tools-v1" defer></script>
+  <script src="vendor/markdown-it/markdown-it.min.js?v=15.0.3" defer></script>
+  <script src="app-markdown-inline.js?v=2026-12-10-inline-v1" defer></script>
+  <script src="app-core.js?v=2026-12-10-history-title-v1" defer></script>
   <script src="app-markdown-runtime.js?v=2026-05-23-markdown-runtime-v1" defer></script>
   <script src="app-markdown-roundtrip.js?v=2026-05-23-markdown-roundtrip-v2" defer></script>
-  <script src="app-markdown-serializer.js?v=2026-05-23-markdown-serializer-v2" defer></script>
-  <script src="app-document-model.js?v=2026-06-03-document-model-v1" defer></script>
-  <script src="app-markdown.js?v=2026-05-23-markdown-pipeline-v2" defer></script>
-  <script src="app-layout-history.js?v=2026-05-23-app-layout-history-v1" defer></script>
-  <script src="app-mode-prompts.js?v=2026-05-23-app-mode-prompts-v1" defer></script>
-  <script src="app.js?v=2026-12-07-preview-tools-v1" defer></script>
+  <script src="app-markdown-serializer.js?v=2026-12-10-inline-v1" defer></script>
+  <script src="app-markdown.js?v=2026-12-10-docx-block-style" defer></script>
+  <script src="app-document-model.js?v=2026-12-10-docx-block-style" defer></script>
+  <script src="app-layout-history.js?v=2026-12-07-app-layout-history-v2" defer></script>
+  <script src="app-mode-prompts.js?v=2026-12-07-app-mode-prompts-v2" defer></script>
+  <script src="app.js?v=2026-12-10-docx-block-style" defer></script>
 </body>
 </html>

@@ -73,6 +73,8 @@
   function createMarkdownPipeline(runtimeSource = {}) {
     const renderMarkdown = resolveFunction(runtimeSource, "renderMarkdown");
     const extractTitle = resolveFunction(runtimeSource, "extractTitle");
+    const extractPlainTitle = resolveFunction(runtimeSource, "getLayoutHistoryTitle");
+    const extractBlockDirectives = resolveFunction(runtimeSource, "extractLeadingBlockDirectives");
     const applyPreviewSourcePatchesToMarkdown = resolveFunction(runtimeSource, "applyPreviewSourcePatchesToMarkdown");
     const getPreviewSourcePatchBlock = resolveFunction(runtimeSource, "getPreviewSourcePatchBlock");
     const collectPreviewSourcePatchBlocksFromRange = resolveFunction(runtimeSource, "collectPreviewSourcePatchBlocksFromRange");
@@ -102,6 +104,12 @@
       extractMarkdownTitle(markdown, fallback = "未命名文档") {
         const extracted = extractTitle ? String(extractTitle(markdown) || "").trim() : "";
         return extracted || String(fallback || "未命名文档").trim() || "未命名文档";
+      },
+      extractPlainMarkdownTitle(markdown, fallback) {
+        return extractPlainTitle ? extractPlainTitle(markdown, fallback) : this.extractMarkdownTitle(markdown, fallback);
+      },
+      extractLeadingBlockDirectives(text) {
+        return extractBlockDirectives ? extractBlockDirectives(text) : { text, style: {} };
       },
       applyPreviewSourcePatches(markdown, blocks = []) {
         if (applyPreviewSourcePatchesToMarkdown) {

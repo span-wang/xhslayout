@@ -53,7 +53,6 @@ async function initPagedApp() {
   const downloadWpsMindmapBtn = document.getElementById("downloadWpsMindmapBtn");
   const printBtn = document.getElementById("printBtn");
   const downloadPngBtn = document.getElementById("downloadPngBtn");
-  const downloadImageGroupBtn = document.getElementById("downloadImageGroupBtn");
   const aiSubjectInput = document.getElementById("aiSubjectInput");
   const aiTopicInput = document.getElementById("aiTopicInput");
   const aiSourceInput = document.getElementById("aiSourceInput");
@@ -64,9 +63,6 @@ async function initPagedApp() {
   const modeBenefitList = document.getElementById("modeBenefitList");
   const modePicker = document.getElementById("modePicker");
   const viewCurrentModePromptBtn = document.getElementById("viewCurrentModePromptBtn");
-  const viewAllModePromptsBtn = document.getElementById("viewAllModePromptsBtn");
-  const modePromptCurrentLabel = document.getElementById("modePromptCurrentLabel");
-  const modePromptVersion = document.getElementById("modePromptVersion");
   await loadRemoteModeRegistry();
   const layoutPresetPicker = ensureLayoutPresetPicker();
   const questionAnswerLayoutPicker = ensureQuestionAnswerLayoutPicker();
@@ -98,16 +94,23 @@ async function initPagedApp() {
     range: document.getElementById(control.inputId),
     value: document.getElementById(control.valueId),
   }));
-  const globalFontFamilySelect = document.getElementById("globalFontFamilySelect");
-  const bodyFontFamilySelect = document.getElementById("bodyFontFamilySelect");
-  const headingFontFamilySelect = document.getElementById("headingFontFamilySelect");
+  const fontFamilyControls = [
+    { suffix: "FontFamily", options: FONT_FAMILY_OPTIONS, bodyDefault: DEFAULT_BODY_FONT_FAMILY, headingDefault: DEFAULT_HEADING_FONT_FAMILY },
+    { suffix: "EnglishFontFamily", options: ENGLISH_FONT_FAMILY_OPTIONS, bodyDefault: DEFAULT_ENGLISH_FONT_FAMILY, headingDefault: DEFAULT_ENGLISH_FONT_FAMILY },
+  ].map(({ suffix, ...control }) => ({
+    ...control,
+    globalSelect: document.getElementById(`global${suffix}Select`),
+    bodySelect: document.getElementById(`body${suffix}Select`),
+    headingSelect: document.getElementById(`heading${suffix}Select`),
+    bodyKey: `body${suffix}`,
+    headingKey: `heading${suffix}`,
+  }));
   const customFontImportBtn = document.getElementById("customFontImportBtn");
   const customFontInput = document.getElementById("customFontInput");
   const customFontStatus = document.getElementById("customFontStatus");
   const previewFontFamilySelect = document.getElementById("previewFontFamilySelect");
   const previewFontSizeSelect = document.getElementById("previewFontSizeSelect");
   const previewTextColorInput = document.getElementById("previewTextColorInput");
-  const previewHeaderActions = document.getElementById("previewHeaderActions");
   const previewToolsToggle = document.getElementById("previewToolsToggle");
   const inspectorToggle = document.getElementById("inspectorToggle");
   const previewEditorTools = document.getElementById("previewEditorTools");
@@ -147,7 +150,6 @@ async function initPagedApp() {
   const watermarkToggle = document.getElementById("watermarkToggle");
   const watermarkInput = document.getElementById("watermarkInput");
   const paginationStrategySelect = document.getElementById("paginationStrategySelect");
-  const previewPaginationStrategySelect = document.getElementById("previewPaginationStrategySelect");
   const exportBackgroundInput = document.getElementById("exportBackgroundInput");
   const exportBackgroundName = document.getElementById("exportBackgroundName");
   const clearFooterLogoImageBtn = document.getElementById("clearFooterLogoImageBtn");
@@ -159,45 +161,6 @@ async function initPagedApp() {
   const getPreviewSourcePatchBlock = (target) => markdownPipeline.getPreviewSourcePatchBlock(target);
   const collectPreviewSourcePatchBlocksFromRange = (root, range, fallbackHost = null) => markdownPipeline.collectPreviewSourcePatchBlocksFromRange(root, range, fallbackHost);
   const getSourcePatchLineNumber = (value) => markdownPipeline.getSourcePatchLineNumber(value);
-
-  if (previewHeaderActions) {
-    const toolbar = document.querySelector(".toolbar");
-    const hiddenInputs = [
-      document.getElementById("fileInput"),
-      document.getElementById("pdfInput"),
-    ].filter(Boolean);
-    const toolbarButtons = [
-      document.getElementById("loadSampleBtn"),
-      document.querySelector('label[for="fileInput"]'),
-      document.getElementById("pdfImportLabel"),
-      document.getElementById("saveLayoutBtn"),
-      document.getElementById("layoutHistoryBtn"),
-    ].filter(Boolean);
-
-    toolbarButtons.forEach((element) => {
-      element.classList.add("preview-header-action");
-      previewHeaderActions.appendChild(element);
-    });
-
-    hiddenInputs.forEach((element) => {
-      previewHeaderActions.appendChild(element);
-    });
-
-    const exportToggle = document.getElementById("toolbarExportToggle");
-    const exportMenu = document.getElementById("toolbarExportMenu");
-    if (exportToggle && exportMenu) {
-      const exportWrap = document.createElement("div");
-      exportWrap.className = "preview-header-action preview-header-action-menu";
-      exportToggle.classList.add("preview-header-action-button");
-      exportWrap.appendChild(exportToggle);
-      exportWrap.appendChild(exportMenu);
-      previewHeaderActions.appendChild(exportWrap);
-    }
-
-    if (toolbar) {
-      toolbar.hidden = true;
-    }
-  }
 
   [document.getElementById("paragraphSpacingValue"), document.getElementById("blockInnerSpacingValue"), document.getElementById("blockTitleSpacingValue")]
     .forEach((display) => {
@@ -290,6 +253,7 @@ async function initPagedApp() {
 
     body.className = "settings-section-body";
     body.id = `${safeId}Body`;
+    body.hidden = true;
     header.setAttribute("aria-controls", body.id);
 
     content.forEach((node) => body.appendChild(node));
@@ -297,7 +261,8 @@ async function initPagedApp() {
     panel.append(header, body);
 
     header.addEventListener("click", () => {
-      setActiveSettingsSection(panel.dataset.settingsSection || safeId);
+      setActiveSettingsSection(activeSettingsSection === safeId ? "" : safeId);
+      schedulePreviewCanvasFit();
     });
   }
 
@@ -315,7 +280,7 @@ async function initPagedApp() {
   }
 
   function setActiveSettingsSection(sectionId) {
-    if (!settingsRibbon || !sectionId) {
+    if (!settingsRibbon) {
       return;
     }
 
@@ -325,6 +290,7 @@ async function initPagedApp() {
       const selected = panel.dataset.settingsSection === activeSettingsSection;
       const trigger = panel.querySelector(":scope > .settings-section-trigger");
       panel.classList.toggle("is-open", selected);
+      panel.querySelector(":scope > .settings-section-body").hidden = !selected;
       trigger?.setAttribute("aria-expanded", String(selected));
     });
   }
@@ -332,7 +298,8 @@ async function initPagedApp() {
   function getDefaultSettingsSectionForRibbon(tab) {
     if (tab === "layout") return "page";
     if (tab === "design") return "theme";
-    return "spacing";
+    if (tab === "review") return "review";
+    return "mode";
   }
 
   function setupSettingsSections() {
@@ -348,8 +315,9 @@ async function initPagedApp() {
     ensureSettingsSection(document.querySelector(".option-panel-page"), "page", "纸张、页边距、页眉与背景");
     ensureSettingsSection(document.querySelector(".option-panel-theme"), "theme", "主题配色");
     ensureSettingsSection(document.querySelector(".option-panel-brush"), "brush", "重点标记与画笔");
+    ensureSettingsSection(document.querySelector(".option-panel-advanced"), "advanced", "查看各模式的生成提示词");
     ensureSettingsSection(elementStylePanel, "element", "选中标题、段落或卡片后精调");
-    setActiveSettingsSection("spacing");
+    setActiveSettingsSection("mode");
   }
 
   function ensureLayoutPresetPicker() {
@@ -656,6 +624,8 @@ async function initPagedApp() {
     layoutPresetByMode: normalizeLayoutPresetByMode({}),
     bodyFontFamily: DEFAULT_BODY_FONT_FAMILY,
     headingFontFamily: DEFAULT_HEADING_FONT_FAMILY,
+    bodyEnglishFontFamily: DEFAULT_ENGLISH_FONT_FAMILY,
+    headingEnglishFontFamily: DEFAULT_ENGLISH_FONT_FAMILY,
     paragraphAlign: DEFAULT_PARAGRAPH_ALIGN,
     fontSize: DEFAULT_FONT_SIZE,
     heading1Size: DEFAULT_HEADING1_SIZE,
@@ -732,7 +702,7 @@ async function initPagedApp() {
     applyPageLayoutToState(state, buildMindmapCanvasLayout(state), "standard");
   }
 
-  function switchMode(nextMode) {
+  function switchMode(nextMode, { updateUi = true } = {}) {
     if (isLayoutPresetForMode(state.layoutPreset, state.mode)) {
       state.layoutPresetByMode[state.mode] = state.layoutPreset;
     }
@@ -757,8 +727,7 @@ async function initPagedApp() {
     }
 
     syncModePromptUi();
-
-    applyUiState({ rerender: true });
+    if (updateUi) applyUiState({ rerender: true });
   }
 
   function createModeButton(modeId) {
@@ -799,10 +768,7 @@ async function initPagedApp() {
     copyTextToClipboard,
     sanitizeChoice,
     flashStatus,
-    modePromptCurrentLabel,
-    modePromptVersion,
     viewCurrentModePromptBtn,
-    viewAllModePromptsBtn,
   }) || null;
 
   modePromptController?.bind();
@@ -834,6 +800,9 @@ async function initPagedApp() {
     applyEntry: applyLayoutHistoryEntry,
   }) || null;
 
+  saveLayoutBtn?.addEventListener("click", () => {
+    if (previewHasPendingSync) syncPreviewToTextarea();
+  }, { capture: true });
   layoutHistoryController?.bind();
 
   function syncModePromptUi() {
@@ -1206,6 +1175,8 @@ async function initPagedApp() {
       layoutPresetByMode: state.layoutPresetByMode,
       bodyFontFamily: state.bodyFontFamily,
       headingFontFamily: state.headingFontFamily,
+      bodyEnglishFontFamily: state.bodyEnglishFontFamily,
+      headingEnglishFontFamily: state.headingEnglishFontFamily,
       paragraphAlign: state.paragraphAlign,
       lineHeight: state.lineHeight,
       letterSpacing: state.letterSpacing,
@@ -1219,6 +1190,7 @@ async function initPagedApp() {
       watermarkText: state.watermarkText,
       exportBackgroundSrc: state.exportBackgroundSrc,
       exportBackgroundName: state.exportBackgroundName,
+      pdfIgnoreBackground: state.pdfIgnoreBackground,
       paginationStrategy: state.paginationStrategy,
       elementStyles: normalizeElementStyles(state.elementStyles),
       elementStylePresets: normalizeElementStylePresets(state.elementStylePresets),
@@ -1365,17 +1337,67 @@ async function initPagedApp() {
       ? migrateDailyForeignPressV2LegacyMarkdown(normalized.markdown)
       : normalized.markdown;
 
-    textarea.value = restoredMarkdown;
+    if (!replaceCurrentDraft(restoredMarkdown, "恢复这条排版历史", () => applyDraftLayout(snapshot))) {
+      return null;
+    }
+    return true;
+  }
 
+  const draftRecoveryKey = `${STORAGE_KEYS.markdown}-previous-draft`;
+  const recoverDraftBtn = document.getElementById("recoverDraftBtn");
+  let previousDraft = null;
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(draftRecoveryKey));
+    if (typeof saved?.markdown === "string" && saved.snapshot) previousDraft = saved;
+  } catch (_error) {
+    // Keep local recovery available even when storage is restricted.
+  }
+  if (recoverDraftBtn) recoverDraftBtn.hidden = !previousDraft;
+
+  function replaceCurrentDraft(markdown, action, applyLayout, { confirmEmpty = false } = {}) {
+    if (previewHasPendingSync) syncPreviewToTextarea();
+    if ((confirmEmpty || textarea.value.trim()) && !window.confirm(
+      `${action}会替换当前草稿。替换后可用「恢复上一份草稿」找回。\n\n是否继续？`,
+    )) return false;
+
+    const backup = { markdown: textarea.value, snapshot: buildLayoutHistorySnapshot() };
+    let recoveryPersisted = false;
+    try {
+      window.localStorage.setItem(draftRecoveryKey, JSON.stringify(backup));
+      recoveryPersisted = true;
+    } catch (_error) {
+      // The existing recovery remains intact if the user declines.
+    }
+    if (!recoveryPersisted && !window.confirm("无法将备份保存到本机。关闭或刷新页面后将无法恢复，仍要替换吗？")) {
+      return false;
+    }
+    if (!recoveryPersisted) {
+      try { window.localStorage.removeItem(draftRecoveryKey); } catch (_error) { /* Storage unavailable. */ }
+    }
+    previousDraft = backup;
+    if (recoverDraftBtn) recoverDraftBtn.hidden = false;
+    cancelPendingPreviewSync();
+    setPreviewSelection(null);
+    textarea.value = markdown;
+    applyLayout?.();
+    applyUiState();
+    renderNow();
+    return true;
+  }
+
+  function applyDraftLayout(snapshot) {
     state.theme = snapshot.theme;
     state.mode = snapshot.mode;
     state.questionAnswerLayout = snapshot.questionAnswerLayout;
     state.questionTwoColumn = snapshot.questionTwoColumn;
+    state.reciteDictationViewMode = snapshot.reciteDictationViewMode;
     state.marginNotePlacementMode = snapshot.marginNotePlacementMode;
     state.layoutPresetByMode = normalizeLayoutPresetByMode(snapshot.layoutPresetByMode);
     state.layoutPreset = sanitizeLayoutPresetForMode(snapshot.layoutPreset, state.mode);
     state.bodyFontFamily = snapshot.bodyFontFamily;
     state.headingFontFamily = snapshot.headingFontFamily;
+    state.bodyEnglishFontFamily = snapshot.bodyEnglishFontFamily;
+    state.headingEnglishFontFamily = snapshot.headingEnglishFontFamily;
     state.paragraphAlign = snapshot.paragraphAlign;
     state.lineHeight = snapshot.lineHeight;
     state.letterSpacing = snapshot.letterSpacing;
@@ -1389,6 +1411,7 @@ async function initPagedApp() {
     state.watermarkText = snapshot.watermarkText;
     state.exportBackgroundSrc = snapshot.exportBackgroundSrc;
     state.exportBackgroundName = snapshot.exportBackgroundName;
+    state.pdfIgnoreBackground = snapshot.pdfIgnoreBackground;
     state.paginationStrategy = snapshot.paginationStrategy;
     state.elementStyles = normalizeElementStyles(snapshot.elementStyles);
     state.elementStylePresets = normalizeElementStylePresets(snapshot.elementStylePresets);
@@ -1420,10 +1443,7 @@ async function initPagedApp() {
     } else {
       applyPageLayoutToState(state, state.standardPageLayout, "standard");
     }
-
-    applyUiState();
-    renderNow();
-    return true;
+    syncModePromptUi();
   }
 
   let renderTimer = null;
@@ -1431,13 +1451,15 @@ async function initPagedApp() {
   let previewSyncTimer = null;
   let previewCanvasFitFrame = null;
   let exportBusy = false;
+  let exportProgressTimer = 0;
   let activeRibbonTab = DEFAULT_RIBBON_TAB;
   let previewHasPendingSync = false;
   let previewSelectionRange = null;
   let previewSelectionHost = null;
   const pendingPreviewSourcePatchBlocks = new Map();
   let elementStylePresetDialog = null;
-  let previewToolsOpen = true;
+  const narrowWorkspace = window.matchMedia("(max-width: 1179px)");
+  let previewToolsOverride;
   let pointerInPreviewTools = false;
   let activeTableCellSelection = null;
   let tableCellSelectionDrag = null;
@@ -1544,6 +1566,7 @@ async function initPagedApp() {
     }
 
     setActiveSettingsSection(getDefaultSettingsSectionForRibbon(activeRibbonTab));
+    if (settingsRibbon) settingsRibbon.scrollTop = 0;
     schedulePreviewCanvasFit();
 
     try {
@@ -1553,13 +1576,16 @@ async function initPagedApp() {
     }
   }
 
-  function setPreviewDrawer(openPanel) {
-    const showTools = previewToolsOpen;
-    const showInspector = openPanel === "inspector";
+  function syncPreviewToolsVisibility() {
+    const showTools = previewToolsOverride ?? !narrowWorkspace.matches;
+    if (previewEditorTools) previewEditorTools.hidden = !showTools;
+    previewToolsToggle?.classList.toggle("is-active", showTools);
+    previewToolsToggle?.setAttribute("aria-expanded", String(showTools));
+  }
 
-    if (previewEditorTools) {
-      previewEditorTools.hidden = !showTools;
-    }
+  function setPreviewDrawer(openPanel) {
+    const showInspector = openPanel === "inspector";
+    syncPreviewToolsVisibility();
 
     if (elementStylePanel) {
       elementStylePanel.hidden = !showInspector;
@@ -1568,10 +1594,9 @@ async function initPagedApp() {
     if (showInspector) {
       setActiveSettingsSection("element");
       refreshSettingsSectionSummaries();
+      if (settingsRibbon) settingsRibbon.scrollTop = 0;
     }
 
-    previewToolsToggle?.classList.toggle("is-active", showTools);
-    previewToolsToggle?.setAttribute("aria-expanded", String(showTools));
     inspectorToggle?.classList.toggle("is-active", showInspector);
     inspectorToggle?.setAttribute("aria-expanded", String(showInspector));
     schedulePreviewCanvasFit();
@@ -2799,7 +2824,13 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
     statusText.textContent = message;
   }
 
+  function getDiagnosticTargetId(item) {
+    return item.blockId || (item.page ? `page:${item.page}` : "");
+  }
+
   function findPreviewWorkbenchTarget(blockId) {
+    const page = /^page:(\d+)$/.exec(blockId);
+    if (page) return canvas.querySelector(`:scope > .page-sheet[data-page-number="${page[1]}"]`);
     if (!blockId) {
       return null;
     }
@@ -2828,6 +2859,10 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
       return false;
     }
 
+    if (narrowWorkspace.matches && workspaceShell.dataset.workspaceView !== "preview") {
+      setWorkspaceView("preview");
+      workspaceTabs.find((tab) => tab.dataset.workspaceView === "preview")?.focus({ preventScroll: true });
+    }
     setActivePreviewWorkbenchItem(blockId);
     window.clearTimeout(previewWorkbenchFlashTimer);
     target.classList.remove("is-preview-workbench-target");
@@ -2885,8 +2920,8 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
             ${diagnostics.map((item) => `
               <button
                 type="button"
-                class="preview-workbench-item${item.blockId === activePreviewWorkbenchBlockId ? " is-active" : ""}"
-                data-target-block-id="${escapeAttribute(item.blockId || "")}"
+                class="preview-workbench-item${getDiagnosticTargetId(item) === activePreviewWorkbenchBlockId ? " is-active" : ""}"
+                data-target-block-id="${escapeAttribute(getDiagnosticTargetId(item))}"
               >
                 <span class="preview-workbench-item-title">${escapeHtml(item.title)}</span>
                 <span class="preview-workbench-item-meta">
@@ -2953,19 +2988,20 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
     }
 
     setActiveSettingsSection("review");
-    const firstIssue = diagnostics.find((item) => item.blockId) || diagnostics[0];
+    const firstTarget = diagnostics.map(getDiagnosticTargetId).find(Boolean);
 
-    if (firstIssue?.blockId) {
-      focusPreviewWorkbenchTarget(firstIssue.blockId, {
+    if (firstTarget && !narrowWorkspace.matches) {
+      focusPreviewWorkbenchTarget(firstTarget, {
         behavior: "smooth",
         block: "center",
       });
     }
 
-    flashStatus(`已检查到 ${diagnostics.length} 处可优化位置，先定位到第 1 处`);
+    flashStatus(`发现 ${diagnostics.length} 处可优化位置${firstTarget && !narrowWorkspace.matches ? "，已定位到首处" : "，可点击检查结果查看"}`);
   }
 
   function setExportProgress(progress, message) {
+    window.clearTimeout(exportProgressTimer);
     if (message) {
       showPersistentStatus(message);
     }
@@ -2982,6 +3018,7 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
   }
 
   function clearExportProgress() {
+    window.clearTimeout(exportProgressTimer);
     if (!exportProgress || !exportProgressBar || !exportProgressText) {
       return;
     }
@@ -3099,9 +3136,7 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
       window.clearTimeout(stallHintTimer);
       throw error;
     } finally {
-      window.setTimeout(() => {
-        clearExportProgress();
-      }, 1000);
+      exportProgressTimer = window.setTimeout(clearExportProgress, 1000);
     }
   }
 
@@ -3123,33 +3158,36 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
 
     const entries = getCustomFontEntries();
     customFontStatus.textContent = entries.length
-      ? `已导入 ${entries.length} 个字体`
-      : "支持 TTF / OTF / WOFF";
+      ? `已导入 ${entries.length} 个字体，可在中英文下拉菜单中选择`
+      : "支持 TTF / OTF / WOFF / WOFF2";
   }
 
-  function syncCustomFontSelectOptions() {
-    const selects = [
-      globalFontFamilySelect,
-      bodyFontFamilySelect,
-      headingFontFamilySelect,
-      previewFontFamilySelect,
-    ].filter(Boolean);
-    const entries = getCustomFontEntries();
+  function populateFontSelect(select, options) {
+    if (!select) return;
+    const value = select.value;
+    const placeholder = select.querySelector('option[value=""]');
+    select.replaceChildren(...(placeholder ? [placeholder] : []));
+    const groups = new Map();
 
-    selects.forEach((select) => {
-      Array.from(select.querySelectorAll("[data-custom-font-option]")).forEach((option) => {
-        option.remove();
-      });
+    for (const [key, { label, group }] of Object.entries(options)) {
+      if (group && !groups.has(group)) {
+        const optgroup = document.createElement("optgroup");
+        optgroup.label = group;
+        select.appendChild(optgroup);
+        groups.set(group, optgroup);
+      }
+      const option = new Option(label, key);
+      (groups.get(group) || select).appendChild(option);
+    }
 
-      entries.forEach((entry) => {
-        const option = document.createElement("option");
-        option.value = entry.key;
-        option.textContent = `自定义：${entry.label}`;
-        option.dataset.customFontOption = "true";
-        select.appendChild(option);
-      });
-    });
+    if ((value === "" && placeholder) || sanitizeChoice(value, options, "")) select.value = value;
+  }
 
+  function syncFontSelectOptions() {
+    for (const { globalSelect, bodySelect, headingSelect, options } of fontFamilyControls) {
+      [globalSelect, bodySelect, headingSelect].forEach((select) => populateFontSelect(select, options));
+    }
+    populateFontSelect(previewFontFamilySelect, FONT_FAMILY_OPTIONS);
     updateCustomFontStatus();
   }
 
@@ -3180,8 +3218,9 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
   mountExportBackgroundPresets();
   mountElementStylePanel();
   mountCardLayoutPanel();
+  registerEnglishFontFaces(Object.keys(ENGLISH_FONT_FAMILY_OPTIONS));
   await restoreCustomFontsFromStorage();
-  syncCustomFontSelectOptions();
+  syncFontSelectOptions();
 
   function isPreviewFormattingControl(target) {
     return Boolean(previewEditorTools?.contains(target)
@@ -3654,6 +3693,14 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
     });
   }
 
+  function persistCurrentMarkdown(markdown) {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.markdown, markdown);
+    } catch (_error) {
+      // Ignore storage failures in restricted browsers.
+    }
+  }
+
   function syncPreviewToTextarea() {
     window.clearTimeout(previewSyncTimer);
 
@@ -3672,12 +3719,7 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
     state.latestCharacterCount = markdown.trim().length;
     state.latestBlockCount = countTrackedBlocks(canvas);
 
-    try {
-      window.localStorage.setItem(STORAGE_KEYS.markdown, markdown);
-    } catch (_error) {
-      // Ignore storage failures in restricted browsers.
-    }
-
+    persistCurrentMarkdown(markdown);
     updateStatusText();
     return markdown;
   }
@@ -3704,7 +3746,8 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
     if (pointerInPreviewTools || isPreviewFormattingControl(document.activeElement)) return;
     const selection = window.getSelection();
     const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
-    if (!isRangeInsideRoot(canvas, range)) {
+    // Repagination can leave a caret on the canvas itself, not on a preview element.
+    if (!isRangeInsideRoot(canvas, range) || (range.collapsed && range.startContainer === canvas)) {
       setPreviewSelection(null);
       return;
     }
@@ -3845,6 +3888,8 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
       window.localStorage.setItem(STORAGE_KEYS.layoutPresetByMode, JSON.stringify(state.layoutPresetByMode));
       window.localStorage.setItem(STORAGE_KEYS.bodyFontFamily, state.bodyFontFamily);
       window.localStorage.setItem(STORAGE_KEYS.headingFontFamily, state.headingFontFamily);
+      window.localStorage.setItem(STORAGE_KEYS.bodyEnglishFontFamily, state.bodyEnglishFontFamily);
+      window.localStorage.setItem(STORAGE_KEYS.headingEnglishFontFamily, state.headingEnglishFontFamily);
       window.localStorage.setItem(STORAGE_KEYS.paragraphAlign, state.paragraphAlign);
       ARTICLE_STYLE_CONTROLS.forEach((control) => {
         window.localStorage.setItem(control.storageKey, String(state[control.key]));
@@ -3873,6 +3918,7 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
       window.localStorage.setItem(STORAGE_KEYS.paginationStrategy, state.paginationStrategy);
       window.localStorage.setItem(STORAGE_KEYS.typographyVersion, TYPOGRAPHY_BASELINE_VERSION);
       window.localStorage.setItem(STORAGE_KEYS.elementStyles, JSON.stringify(normalizeElementStyles(state.elementStyles)));
+      window.localStorage.setItem(STORAGE_KEYS.compactTableSpacing, "1");
       window.localStorage.removeItem(STORAGE_KEYS.elementStylePresets);
       window.localStorage.setItem(STORAGE_KEYS.tableLayouts, JSON.stringify(state.tableLayouts));
       window.localStorage.setItem(STORAGE_KEYS.cardLayouts, JSON.stringify(normalizeCardLayouts(state.cardLayouts)));
@@ -3961,7 +4007,7 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
     textarea.style.fontSize = `${Math.max(10, getEffectiveGlobalControlValue("fontSize", state.fontSize) - 1)}px`;
     textarea.style.lineHeight = String(Math.max(1.1, state.lineHeight));
     textarea.style.letterSpacing = `${state.letterSpacing}px`;
-    textarea.style.fontFamily = resolveFontFamilyStack(state.bodyFontFamily, DEFAULT_BODY_FONT_FAMILY);
+    textarea.style.fontFamily = resolveMixedFontFamilyStack(state.bodyFontFamily, state.bodyEnglishFontFamily);
 
     articleStyleControls.forEach((control) => {
       if (control.range) {
@@ -4070,16 +4116,12 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
       );
     }
 
-    if (globalFontFamilySelect) {
-      globalFontFamilySelect.value = getGlobalFontFamilyValue(state);
-    }
-
-    if (bodyFontFamilySelect) {
-      bodyFontFamilySelect.value = state.bodyFontFamily;
-    }
-
-    if (headingFontFamilySelect) {
-      headingFontFamilySelect.value = state.headingFontFamily;
+    for (const { globalSelect, bodySelect, headingSelect, bodyKey, headingKey } of fontFamilyControls) {
+      const bodyFont = state[bodyKey];
+      const headingFont = state[headingKey];
+      if (globalSelect) globalSelect.value = bodyFont === headingFont ? bodyFont : "";
+      if (bodySelect) bodySelect.value = bodyFont;
+      if (headingSelect) headingSelect.value = headingFont;
     }
 
     if (pageHeaderToggle) {
@@ -4120,15 +4162,6 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
     if (paginationStrategySelect) {
       paginationStrategySelect.disabled = isMindmapSourceMode(state.mode);
       paginationStrategySelect.value = sanitizeChoice(
-        state.paginationStrategy,
-        PAGINATION_STRATEGIES,
-        DEFAULT_PAGINATION_STRATEGY,
-      );
-    }
-
-    if (previewPaginationStrategySelect) {
-      previewPaginationStrategySelect.disabled = isMindmapSourceMode(state.mode);
-      previewPaginationStrategySelect.value = sanitizeChoice(
         state.paginationStrategy,
         PAGINATION_STRATEGIES,
         DEFAULT_PAGINATION_STRATEGY,
@@ -4321,12 +4354,7 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
     state.latestPageCount = paginated.pageCount;
     previewHasPendingSync = false;
 
-    try {
-      window.localStorage.setItem(STORAGE_KEYS.markdown, markdown);
-    } catch (_error) {
-      // Ignore storage failures in restricted browsers.
-    }
-
+    persistCurrentMarkdown(markdown);
     updateStatusText();
     schedulePreviewWorkbenchRefresh();
     window.requestAnimationFrame(() => {
@@ -4349,15 +4377,24 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
     renderTimer = window.setTimeout(renderNow, 80);
   }
 
+  // Local faces can resolve after the first measurement; paginate again with their final metrics.
+  document.fonts?.addEventListener("loadingdone", (event) => {
+    if (event.fontfaces.some((face) => face.family.startsWith(ENGLISH_FONT_ALIAS_PREFIX))) scheduleRender();
+  });
+
   requestMathRendererRefresh = () => {
     scheduleRender();
   };
 
   textarea.addEventListener("input", () => {
     cancelPendingPreviewSync();
+    persistCurrentMarkdown(textarea.value);
     scheduleRender();
   });
-  textarea.addEventListener("focus", () => setPreviewSelection(null));
+  textarea.addEventListener("focus", () => {
+    if (previewHasPendingSync) syncPreviewToTextarea();
+    setPreviewSelection(null);
+  });
   canvas.addEventListener("pointerdown", handlePreviewPointerDown);
   canvas.addEventListener("click", handlePreviewClick);
   canvas.addEventListener("keydown", handlePreviewKeydown);
@@ -4380,7 +4417,8 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
     }
 
     const target = findPreviewWorkbenchTarget(blockId);
-    flashStatus(`已定位到：${getPreviewLocatorLabel(target)}`);
+    const page = target?.dataset.pageNumber;
+    flashStatus(page ? `已定位到第 ${page} 页` : `已定位到：${getPreviewLocatorLabel(target)}`);
   });
   previewWorkbenchRunCheck?.addEventListener("click", () => {
     runPreviewWorkbenchCheck();
@@ -4419,12 +4457,18 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
   });
 
   previewToolsToggle?.addEventListener("click", () => {
-    previewToolsOpen = !previewToolsOpen;
-    setPreviewDrawer(elementStylePanel?.hidden ? "" : "inspector");
+    previewToolsOverride = previewEditorTools?.hidden ?? true;
+    syncPreviewToolsVisibility();
+    schedulePreviewCanvasFit();
   });
 
   inspectorToggle?.addEventListener("click", () => {
-    setPreviewDrawer(elementStylePanel?.hidden ? "inspector" : "");
+    const opening = narrowWorkspace.matches || elementStylePanel?.hidden;
+    setPreviewDrawer(opening ? "inspector" : "");
+    if (narrowWorkspace.matches) {
+      setWorkspaceView("inspector");
+      elementStylePanel.querySelector(".settings-section-trigger")?.focus();
+    }
   });
 
   articleStyleControls.forEach((control) => {
@@ -4491,27 +4535,23 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
     applyUiState({ rerender: true });
   });
 
-  globalFontFamilySelect?.addEventListener("change", (event) => {
-    const font = sanitizeChoice(event.target.value, FONT_FAMILY_OPTIONS, "");
-    if (!font) {
-      applyUiState();
-      return;
-    }
-
-    state.bodyFontFamily = font;
-    state.headingFontFamily = font;
-    applyUiState({ rerender: true });
-  });
-
-  bodyFontFamilySelect?.addEventListener("change", (event) => {
-    state.bodyFontFamily = sanitizeChoice(event.target.value, FONT_FAMILY_OPTIONS, DEFAULT_BODY_FONT_FAMILY);
-    applyUiState({ rerender: true });
-  });
-
-  headingFontFamilySelect?.addEventListener("change", (event) => {
-    state.headingFontFamily = sanitizeChoice(event.target.value, FONT_FAMILY_OPTIONS, DEFAULT_HEADING_FONT_FAMILY);
-    applyUiState({ rerender: true });
-  });
+  for (const { globalSelect, bodySelect, headingSelect, bodyKey, headingKey, options, bodyDefault, headingDefault } of fontFamilyControls) {
+    globalSelect?.addEventListener("change", () => {
+      const font = sanitizeChoice(globalSelect.value, options, "");
+      if (!font) return;
+      state[bodyKey] = font;
+      state[headingKey] = font;
+      applyUiState({ rerender: true });
+    });
+    bodySelect?.addEventListener("change", () => {
+      state[bodyKey] = sanitizeChoice(bodySelect.value, options, bodyDefault);
+      applyUiState({ rerender: true });
+    });
+    headingSelect?.addEventListener("change", () => {
+      state[headingKey] = sanitizeChoice(headingSelect.value, options, headingDefault);
+      applyUiState({ rerender: true });
+    });
+  }
 
   customFontImportBtn?.addEventListener("click", () => {
     if (!customFontInput || customFontInput.disabled) {
@@ -4549,12 +4589,8 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
         return;
       }
 
-      syncCustomFontSelectOptions();
-      const activeFont = imported[imported.length - 1];
-      state.bodyFontFamily = activeFont.key;
-      state.headingFontFamily = activeFont.key;
-      applyUiState({ rerender: true });
-      flashStatus(`已导入并应用字体：${activeFont.label}`);
+      syncFontSelectOptions();
+      flashStatus(`已导入 ${imported.length} 个字体，请在下拉菜单中选择应用`);
     } catch (error) {
       console.error(error);
       updateCustomFontStatus();
@@ -4583,7 +4619,7 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
     const font = sanitizeChoice(event.target.value, FONT_FAMILY_OPTIONS, "");
 
     if (!font || !applySelectedTextStyle({ font }, "已更新文字字体")) {
-      flashStatus("请先在右侧预览中选中文字，或把光标放在目标段落里");
+      flashStatus("请先在预览中选中文字，或把光标放在目标段落里");
     }
 
     event.target.value = "";
@@ -4593,7 +4629,7 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
     const size = clampNumber(event.target.value, 10, 64, "");
 
     if (size === "" || !applySelectedTextStyle({ size }, "已更新文字字号")) {
-      flashStatus("请先在右侧预览中选中文字，或把光标放在目标段落里");
+      flashStatus("请先在预览中选中文字，或把光标放在目标段落里");
     }
 
     event.target.value = "";
@@ -4603,7 +4639,7 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
     const color = normalizeHexColor(event.target.value, "");
 
     if (!color || !applySelectedTextStyle({ color }, "已更新文字颜色")) {
-      flashStatus("请先在右侧预览中选中文字，或把光标放在目标段落里");
+      flashStatus("请先在预览中选中文字，或把光标放在目标段落里");
     }
   });
 
@@ -4612,7 +4648,7 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
       const color = normalizeHexColor(button.getAttribute("data-text-color"), "");
 
       if (!color || !applySelectedTextStyle({ color }, "已更新文字颜色")) {
-        flashStatus("请先在右侧预览中选中文字，或把光标放在目标段落里");
+        flashStatus("请先在预览中选中文字，或把光标放在目标段落里");
         return;
       }
 
@@ -4627,7 +4663,7 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
       const align = sanitizeChoice(button.getAttribute("data-selection-align"), PARAGRAPH_ALIGN_OPTIONS, "");
 
       if (!align || !applySelectedParagraphStyle({ align }, "已更新段落对齐")) {
-        flashStatus("请先在右侧预览中选中目标段落，或把光标放在段落里");
+        flashStatus("请先在预览中选中目标段落，或把光标放在段落里");
       }
     });
   });
@@ -4635,7 +4671,7 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
   paragraphStepButtons.forEach((button) => {
     button.addEventListener("click", () => {
       if (!stepSelectedParagraphStyle(String(button.getAttribute("data-paragraph-step") || ""))) {
-        flashStatus("请先在右侧预览中选中目标段落，或把光标放在段落里");
+        flashStatus("请先在预览中选中目标段落，或把光标放在段落里");
       }
     });
   });
@@ -4643,13 +4679,13 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
   clearTextStyleBtn?.addEventListener("click", () => {
     const message = previewSelectionRange ? "已清除局部文字样式" : "已清除段落文字样式";
     if (!applySelectedTextStyle({ color: "", font: "", size: "" }, message)) {
-      flashStatus("请先在右侧预览中选中文字，或把光标放在目标段落里");
+      flashStatus("请先在预览中选中文字，或把光标放在目标段落里");
     }
   });
 
   clearParagraphStyleBtn?.addEventListener("click", () => {
     if (!applySelectedParagraphStyle({ align: "", indent: "", spacing: "" }, "已清除段落格式")) {
-      flashStatus("请先在右侧预览中选中目标段落，或把光标放在段落里");
+      flashStatus("请先在预览中选中目标段落，或把光标放在段落里");
     }
   });
 
@@ -4690,15 +4726,6 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
   });
 
   paginationStrategySelect?.addEventListener("change", (event) => {
-    state.paginationStrategy = sanitizeChoice(
-      event.target.value,
-      PAGINATION_STRATEGIES,
-      DEFAULT_PAGINATION_STRATEGY,
-    );
-    applyUiState({ rerender: true });
-  });
-
-  previewPaginationStrategySelect?.addEventListener("change", (event) => {
     state.paginationStrategy = sanitizeChoice(
       event.target.value,
       PAGINATION_STRATEGIES,
@@ -4829,7 +4856,7 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
       const brushStyle = sanitizeChoice(button.getAttribute("data-brush-style"), BRUSH_LABELS, "glow");
 
       if (!applyBrushToTextarea(textarea, brushStyle)) {
-        flashStatus("先在左侧 Markdown 输入框中选中文字，再点击笔刷");
+        flashStatus("先在 Markdown 输入框中选中文字，再点击笔刷");
         return;
       }
 
@@ -4838,16 +4865,26 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
     });
   });
 
+  recoverDraftBtn?.addEventListener("click", () => {
+    if (!previousDraft) return;
+    const { markdown, snapshot } = previousDraft;
+    if (replaceCurrentDraft(markdown, "恢复上一份草稿", () => applyDraftLayout(snapshot), { confirmEmpty: true })) {
+      flashStatus("已恢复上一份草稿和排版设置");
+    }
+  });
+
   loadSampleBtn?.addEventListener("click", () => {
-    textarea.value = SAMPLE_MARKDOWN;
-    state.mode = DEFAULT_MODE;
-    applyUiState();
-    renderNow();
+    if (replaceCurrentDraft(SAMPLE_MARKDOWN, "载入示例", () => switchMode(DEFAULT_MODE, { updateUi: false }))) {
+      flashStatus("已载入示例");
+    }
   });
 
   layoutDataPresetBtn?.addEventListener("click", () => {
     openElementStylePresetDialog();
   });
+
+  document.getElementById("importMarkdownBtn")?.addEventListener("click", () => fileInput?.click());
+  pdfImportLabel?.addEventListener("click", () => pdfInput?.click());
 
   fileInput?.addEventListener("change", (event) => {
     const target = event.target;
@@ -4859,9 +4896,13 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
 
     const reader = new FileReader();
     reader.onload = () => {
-      textarea.value = String(reader.result || "");
-      renderNow();
+      if (replaceCurrentDraft(String(reader.result || "").replace(/^\uFEFF/, ""), "导入 Markdown")) {
+        flashStatus("Markdown 已导入");
+      } else {
+        flashStatus("已取消导入，当前草稿未替换");
+      }
     };
+    reader.onerror = () => flashStatus("无法读取 Markdown 文件，请重试");
     reader.readAsText(file, "utf-8");
     target.value = "";
   });
@@ -4869,6 +4910,7 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
   aiGenerateBtn?.addEventListener("click", async () => {
     const subject = String(aiSubjectInput?.value || "").trim();
     const topic = String(aiTopicInput?.value || "").trim();
+    if (previewHasPendingSync) syncPreviewToTextarea();
     const sourceText = String(aiSourceInput?.value || "").trim() || textarea.value.trim();
 
     if (!sourceText) {
@@ -4889,14 +4931,11 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
         modeId: state.mode,
       });
 
-      textarea.value = markdown;
-      state.mode = sanitizeChoice(state.mode, MODE_METADATA, DEFAULT_MODE);
-      state.layoutPreset = isLayoutPresetForMode(state.layoutPreset, state.mode)
-        ? state.layoutPreset
-        : sanitizeLayoutPresetForMode(state.layoutPresetByMode[state.mode], state.mode);
-      state.layoutPresetByMode[state.mode] = state.layoutPreset;
-      applyUiState();
-      renderNow();
+      if (!replaceCurrentDraft(markdown, "使用生成的学习笔记")) {
+        setAiNoteStatus("已取消替换，当前草稿未改动。");
+        flashStatus("已取消替换，当前草稿未改动");
+        return;
+      }
       setAiNoteStatus("已返回到 Markdown 源文档区。");
       flashStatus("学习笔记已生成");
     } catch (error) {
@@ -4918,6 +4957,7 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
     }
 
     pdfInput.disabled = true;
+    if (pdfImportLabel) pdfImportLabel.disabled = true;
     pdfImportLabel?.classList.add("is-busy");
     showPersistentStatus("正在识别 PDF...");
 
@@ -4927,10 +4967,12 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
         showPersistentStatus(`正在识别 PDF：第 ${pageNumber} / ${totalLabel} 页`);
       });
 
-      textarea.value = result.markdown;
-      state.mode = chooseModeForImportedPdf(result.markdown, result.stats);
-      applyUiState();
-      renderNow();
+      if (!replaceCurrentDraft(result.markdown, "导入 PDF", () => {
+        switchMode(chooseModeForImportedPdf(result.markdown, result.stats), { updateUi: false });
+      })) {
+        flashStatus("已取消导入，当前草稿未替换");
+        return;
+      }
 
       const pageLabel = result.pageCount === result.totalPages
         ? `${result.totalPages} 页`
@@ -4941,6 +4983,7 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
       flashStatus(error && error.message ? error.message : "PDF 识别失败，请换一个文件试试");
     } finally {
       pdfInput.disabled = false;
+      if (pdfImportLabel) pdfImportLabel.disabled = false;
       pdfImportLabel?.classList.remove("is-busy");
       target.value = "";
     }
@@ -4970,6 +5013,7 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
 
     if (event.target && event.target.closest("button")) {
       closeToolbarExportMenu();
+      toolbarExportToggle?.focus();
     }
   });
 
@@ -4986,8 +5030,9 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
   });
 
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") {
+    if (event.key === "Escape" && toolbarExportMenu && !toolbarExportMenu.hidden) {
       closeToolbarExportMenu();
+      toolbarExportToggle?.focus();
     }
   });
 
@@ -5016,14 +5061,33 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
       return;
     }
 
+    const markdown = textarea.value;
+    if (!markdown.trim()) {
+      flashStatus("请输入内容后再导出 Word");
+      return;
+    }
+    const modelTools = globalThis.LayoutForXhsDocumentModel;
+    if (!modelTools?.getUnsupportedWordMath) {
+      flashStatus("Word 导出组件未加载，请刷新后重试");
+      return;
+    }
+    const model = modelTools.createDocumentModel(markdown);
+    const unsupportedMath = modelTools.getUnsupportedWordMath(model);
+    if (unsupportedMath.length && !window.confirm(
+      `有 ${unsupportedMath.length} 处公式无法转换为 Word 公式（例如：${unsupportedMath[0].slice(0, 60)}）。将保留 LaTeX 原文；如需保留预览外观，可改为导出 PDF。\n\n仍要导出 Word 吗？`,
+    )) {
+      flashStatus("已取消 Word 导出");
+      return;
+    }
+
     exportBusy = true;
     downloadWordBtn.disabled = true;
+    const { title } = model;
 
     try {
-      const title = extractTitle(textarea.value);
       setExportProgress(12, "正在整理 Markdown 文档...");
       const result = await requestNativeDocxExport(
-        textarea.value,
+        markdown,
         `${sanitizeFileName(title)}.docx`,
         {
           title,
@@ -5033,14 +5097,13 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
       setExportProgress(90, "DOCX 已生成，正在下载...");
       downloadBlob(result.fileName || `${sanitizeFileName(title)}.docx`, result.blob);
       setExportProgress(100, "Word 已导出");
-      flashStatus("Word 已导出");
+      flashStatus(unsupportedMath.length ? `Word 已导出，${unsupportedMath.length} 处公式保留为 LaTeX 原文` : "Word 已导出");
     } catch (error) {
       console.error(error);
       try {
-        const title = extractTitle(textarea.value);
         const wordHtml = await buildWordDocumentHtml(measureCanvas, getDocumentOptions(title));
         downloadFile(`${sanitizeFileName(title)}.doc`, wordHtml, "application/msword;charset=utf-8");
-        flashStatus("DOCX 导出失败，已自动改用兼容 Word 导出");
+        flashStatus("DOCX 导出失败，已下载兼容 .doc 文件（非原生 DOCX）");
       } catch (fallbackError) {
         console.error(fallbackError);
         flashStatus(`Word 导出失败：${error && error.message ? error.message : "请重试"}`);
@@ -5048,9 +5111,7 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
     } finally {
       exportBusy = false;
       downloadWordBtn.disabled = false;
-      window.setTimeout(() => {
-        clearExportProgress();
-      }, 1000);
+      exportProgressTimer = window.setTimeout(clearExportProgress, 1000);
     }
   });
 
@@ -5081,68 +5142,6 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
     } catch (error) {
       console.error(error);
       flashStatus("WPS 脑图 Markdown 导出失败，请重试");
-    }
-  });
-
-  downloadPngBtn?.addEventListener("click", () => {
-    renderNow();
-  }, { capture: true });
-
-  downloadPngBtn?.addEventListener("click", async () => {
-    if (exportBusy) {
-      return;
-    }
-
-    exportBusy = true;
-    downloadPngBtn.disabled = true;
-    flashStatus("正在导出 PNG...");
-
-    try {
-      const title = extractTitle(textarea.value);
-      const blobs = await buildPngPageBlobs(measureCanvas, getDocumentOptions(title));
-      downloadBlob(`${sanitizeFileName(title)}.png`, blobs[0]);
-      flashStatus("PNG 已导出");
-    } catch (error) {
-      console.error(error);
-      flashStatus("PNG 导出失败，请重试");
-    } finally {
-      exportBusy = false;
-      downloadPngBtn.disabled = false;
-    }
-  });
-
-  downloadImageGroupBtn?.addEventListener("click", () => {
-    renderNow();
-  }, { capture: true });
-
-  downloadImageGroupBtn?.addEventListener("click", async () => {
-    if (exportBusy) {
-      return;
-    }
-
-    exportBusy = true;
-    downloadImageGroupBtn.disabled = true;
-    flashStatus("正在导出图片组...");
-
-    try {
-      const title = extractTitle(textarea.value);
-      const fileBaseName = sanitizeFileName(title);
-      const blobs = await buildPngPageBlobs(measureCanvas, getDocumentOptions(title));
-
-      blobs.forEach((blob, index) => {
-        const pageSuffix = String(index + 1).padStart(2, "0");
-        window.setTimeout(() => {
-          downloadBlob(`${fileBaseName}-${pageSuffix}.png`, blob);
-        }, index * 150);
-      });
-
-      flashStatus(`图片组已导出 ${blobs.length} 张`);
-    } catch (error) {
-      console.error(error);
-      flashStatus("图片组导出失败，请重试");
-    } finally {
-      exportBusy = false;
-      downloadImageGroupBtn.disabled = false;
     }
   });
 
@@ -5189,7 +5188,7 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
       const styleKey = sanitizeChoice(button.getAttribute("data-inline-style"), INLINE_STYLE_OPTIONS, "bold");
 
       if (!applyInlineStyleToTextarea(textarea, styleKey)) {
-        flashStatus("请先在左侧 Markdown 或右侧预览里选中文本");
+        flashStatus("请先在 Markdown 或预览里选中文本");
         return;
       }
 
@@ -5258,77 +5257,9 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
     handleSplitSelectedCell();
   });
 
-  let exportButton = printBtn;
-
-  if (printBtn && printBtn.parentNode) {
-    const replacementPrintBtn = printBtn.cloneNode(true);
-    replacementPrintBtn.textContent = "导出 PDF";
-    replacementPrintBtn.setAttribute("aria-label", "导出 PDF");
-    printBtn.replaceWith(replacementPrintBtn);
-    exportButton = replacementPrintBtn;
-  }
-
-  exportButton?.addEventListener("click", () => {
+  downloadPngBtn?.addEventListener("click", async () => {
+    const button = downloadPngBtn;
     renderNow();
-  }, { capture: true });
-
-  exportButton?.addEventListener("click", async () => {
-    if (exportBusy) {
-      return;
-    }
-
-    try {
-      const title = extractTitle(textarea.value);
-      const fileName = promptForPdfFileName(title);
-
-      if (fileName === PDF_EXPORT_CANCELLED) {
-        return;
-      }
-
-      exportBusy = true;
-      exportButton.disabled = true;
-      setExportProgress(4, "正在启动 PDF 导出...");
-      await runPdfExportFlow({
-        sourceCanvas: measureCanvas,
-        previewCanvas: canvas,
-        title,
-        fileName,
-        buildOptions: getDocumentOptions(title),
-      });
-    } catch (error) {
-      if (error === PDF_EXPORT_CANCELLED) {
-        return;
-      }
-      console.error(error);
-      clearExportProgress();
-      flashStatus(error && error.message ? error.message : "PDF 导出失败，请检查服务端");
-    } finally {
-      exportBusy = false;
-      exportButton.disabled = false;
-    }
-  });
-
-  const bindUnifiedExportButton = (button, configureButton, onClick) => {
-    if (!button || !button.parentNode) {
-      return button;
-    }
-
-    const replacementButton = button.cloneNode(true);
-    if (typeof configureButton === "function") {
-      configureButton(replacementButton);
-    }
-    button.replaceWith(replacementButton);
-    replacementButton.addEventListener("click", () => {
-      renderNow();
-    }, { capture: true });
-    replacementButton.addEventListener("click", () => onClick(replacementButton));
-    return replacementButton;
-  };
-
-  bindUnifiedExportButton(downloadPngBtn, (button) => {
-    button.textContent = "导 PNG ZIP";
-    button.setAttribute("aria-label", "导 PNG ZIP");
-  }, async (button) => {
     if (exportBusy) {
       return;
     }
@@ -5351,48 +5282,13 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
     } finally {
       exportBusy = false;
       button.disabled = false;
-      window.setTimeout(() => {
-        clearExportProgress();
-      }, 1000);
+      exportProgressTimer = window.setTimeout(clearExportProgress, 1000);
     }
   });
 
-  bindUnifiedExportButton(downloadImageGroupBtn, (button) => {
-    button.textContent = "导图片组 ZIP";
-    button.setAttribute("aria-label", "导图片组 ZIP");
-  }, async (button) => {
-    if (exportBusy) {
-      return;
-    }
-
-    exportBusy = true;
-    button.disabled = true;
-
-    try {
-      const title = extractTitle(textarea.value);
-      const fileBaseName = sanitizeFileName(title);
-      await runPngZipExportFlow({
-        title,
-        fileName: `${fileBaseName}.zip`,
-        statusLabel: "图片组 ZIP",
-      });
-    } catch (error) {
-      console.error(error);
-      clearExportProgress();
-      flashStatus(error && error.message ? error.message : "图片组 ZIP 导出失败，请重试");
-    } finally {
-      exportBusy = false;
-      button.disabled = false;
-      window.setTimeout(() => {
-        clearExportProgress();
-      }, 1000);
-    }
-  });
-
-  exportButton = bindUnifiedExportButton(exportButton, (button) => {
-    button.textContent = "导出 PDF";
-    button.setAttribute("aria-label", "导出 PDF");
-  }, async (button) => {
+  printBtn?.addEventListener("click", async () => {
+    const button = printBtn;
+    renderNow();
     if (exportBusy) {
       return;
     }
@@ -5428,12 +5324,8 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
     }
   });
 
-  if (toolbarExportMenu && !document.getElementById("browserPrintBtn")) {
-    const browserPrintBtn = document.createElement("button");
-    browserPrintBtn.id = "browserPrintBtn";
-    browserPrintBtn.type = "button";
-    browserPrintBtn.textContent = "浏览器打印";
-    toolbarExportMenu.appendChild(browserPrintBtn);
+  const browserPrintBtn = document.getElementById("browserPrintBtn");
+  if (browserPrintBtn) {
     browserPrintBtn.addEventListener("click", () => {
       renderNow();
     }, { capture: true });
@@ -5471,12 +5363,28 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
       } finally {
         exportBusy = false;
         browserPrintBtn.disabled = false;
-        window.setTimeout(() => {
-          clearExportProgress();
-        }, 1000);
+        exportProgressTimer = window.setTimeout(clearExportProgress, 1000);
       }
     });
   }
+
+  const workspaceShell = document.querySelector(".app-shell");
+  const workspaceTabs = [...document.querySelectorAll(".workspace-tab")];
+  function setWorkspaceView(view) {
+    if (previewHasPendingSync) syncPreviewToTextarea();
+    workspaceShell.dataset.workspaceView = view;
+    workspaceTabs.forEach((tab) => {
+      const selected = tab.dataset.workspaceView === view;
+      tab.classList.toggle("is-active", selected);
+      tab.setAttribute("aria-pressed", String(selected));
+    });
+    schedulePreviewCanvasFit();
+  }
+  workspaceTabs.forEach((button) => button.addEventListener("click", () => setWorkspaceView(button.dataset.workspaceView)));
+  narrowWorkspace.addEventListener("change", () => {
+    syncPreviewToolsVisibility();
+    schedulePreviewCanvasFit();
+  });
 
   let initialText = SAMPLE_MARKDOWN;
   let savedElementStylePresets = "";
@@ -5494,6 +5402,8 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
     const savedLayoutPresetByMode = window.localStorage.getItem(STORAGE_KEYS.layoutPresetByMode);
     const savedBodyFontFamily = window.localStorage.getItem(STORAGE_KEYS.bodyFontFamily);
     const savedHeadingFontFamily = window.localStorage.getItem(STORAGE_KEYS.headingFontFamily);
+    const savedBodyEnglishFontFamily = window.localStorage.getItem(STORAGE_KEYS.bodyEnglishFontFamily);
+    const savedHeadingEnglishFontFamily = window.localStorage.getItem(STORAGE_KEYS.headingEnglishFontFamily);
     const savedParagraphAlign = window.localStorage.getItem(STORAGE_KEYS.paragraphAlign);
     const savedLineHeight = window.localStorage.getItem(STORAGE_KEYS.lineHeight);
     const savedLetterSpacing = window.localStorage.getItem(STORAGE_KEYS.letterSpacing);
@@ -5520,7 +5430,7 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
     const savedMarginNoteLayouts = window.localStorage.getItem(STORAGE_KEYS.marginNoteLayouts);
     const savedLayoutHistoryEntries = window.localStorage.getItem(STORAGE_KEYS.layoutHistoryEntries);
 
-    if (savedMarkdown && savedMarkdown.trim()) {
+    if (savedMarkdown !== null) {
       initialText = savedMarkdown;
     }
 
@@ -5548,6 +5458,8 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
       : sanitizeLayoutPresetForMode(state.layoutPresetByMode[state.mode], state.mode);
     state.bodyFontFamily = sanitizeChoice(savedBodyFontFamily, FONT_FAMILY_OPTIONS, DEFAULT_BODY_FONT_FAMILY);
     state.headingFontFamily = sanitizeChoice(savedHeadingFontFamily, FONT_FAMILY_OPTIONS, DEFAULT_HEADING_FONT_FAMILY);
+    state.bodyEnglishFontFamily = sanitizeEnglishFontFamily(savedBodyEnglishFontFamily);
+    state.headingEnglishFontFamily = sanitizeEnglishFontFamily(savedHeadingEnglishFontFamily);
     state.paragraphAlign = sanitizeChoice(savedParagraphAlign, PARAGRAPH_ALIGN_OPTIONS, DEFAULT_PARAGRAPH_ALIGN);
     const hadSavedElementStyles = Boolean(savedElementStyles);
 
@@ -5691,6 +5603,10 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
       ? normalizeElementStyles(savedElementStyles)
       : getElementStyleDefaults(state);
     if (hadSavedElementStyles) {
+      // The previous default was persisted even when the table controls were untouched.
+      if (!window.localStorage.getItem(STORAGE_KEYS.compactTableSpacing) && state.elementStyles.table.cellPaddingY === 8) {
+        state.elementStyles.table.cellPaddingY = getElementStyleField("table", "cellPaddingY").defaultValue;
+      }
       syncGlobalStyleControlsFromElementStyles(state);
     }
     state.elementStylePresets = {};
@@ -5759,7 +5675,6 @@ function buildCommittedMarginNoteLayout(note, layout, interaction) {
   renderModePicker();
   syncModePromptUi();
   setupRibbonTabIcons(ribbonTabs);
-  setupWorkspaceViewTabs();
   setupSettingsSections();
   applyRibbonTab(activeRibbonTab);
   applyUiState();

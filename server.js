@@ -1284,12 +1284,19 @@ async function renderPdfBufferFromPage(page, timeoutMs, scale = PDF_EXPORT_SCALE
   });
 }
 
+function getExportBodyMarkup(html) {
+  // The embedded stylesheet mentions both layout modes; only rendered elements
+  // should select the raster fallback, not CSS attribute/class selectors.
+  const source = String(html || "").replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, "");
+  return source.match(/<body\b[^>]*>([\s\S]*?)<\/body\s*>/i)?.[1] ?? source;
+}
+
 function shouldFallbackToRasterizedPdfExport(html) {
-  return /class\s*=\s*["'][^"']*\bquestion-column-spread\b[^"']*["']/i.test(String(html || ""));
+  return /<[a-z][^>]*\sclass\s*=\s*["'][^"']*\bquestion-column-spread\b[^"']*["']/i.test(getExportBodyMarkup(html));
 }
 
 function shouldUseSinglePageRasterizedPdfExport(html) {
-  return /data-canvas-mode\s*=\s*["']infinite["']/i.test(String(html || ""));
+  return /<main\b[^>]*\sdata-canvas-mode\s*=\s*["']infinite["']/i.test(getExportBodyMarkup(html));
 }
 
 function getExportDocumentTitle(html) {

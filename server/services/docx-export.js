@@ -1,7 +1,16 @@
 const fs = require("fs");
 const path = require("path");
 const {
+  AlignmentType,
   Document,
+  ExternalHyperlink,
+  Math: WordMath,
+  MathRun,
+  MathFraction,
+  MathRadical,
+  MathSubScript,
+  MathSuperScript,
+  MathSubSuperScript,
   HeadingLevel,
   ImageRun,
   Packer,
@@ -64,43 +73,96 @@ function tryReadImageBuffer(src) {
   }
 }
 
-function buildInlineRuns(inlines = []) {
-  return (Array.isArray(inlines) ? inlines : []).flatMap((inline) => {
-    if (!inline || typeof inline !== "object") {
-      return [];
+const TONE_COLORS = { red: "C0392B", blue: "2471A3", green: "1E8449", gold: "B9770E" };
+const STYLE_MARKS = {
+  bold: { bold: true }, italic: { italics: true }, "bold-italic": { bold: true, italics: true }, underline: { underline: {} },
+  strike: { strike: true }, highlight: { highlight: "yellow" },
+};
+const WORD_FONTS = {
+  sans: "Microsoft YaHei", serif: "SimSun", kaiti: "KaiTi", rounded: "YouYuan",
+  xingkai: "STXingkai", wenkai: "LXGW WenKai", pen: "KaiTi", notehand: "KaiTi",
+  "source-han-sans": "Source Han Sans SC", "source-han-serif": "Source Han Serif SC",
+  simhei: "SimHei", dengxian: "DengXian", pingfang: "PingFang SC", fangsong: "FangSong", lishu: "LiSu",
+  xinwei: "STXinwei", shuti: "FZShuTi", yaoti: "FZYaoti", handwriting: "LXGW WenKai",
+};
+
+function getMarkStyle(mark) {
+  if (Object.hasOwn(TONE_COLORS, mark)) return { bold: true, color: TONE_COLORS[mark] };
+  if (Object.hasOwn(STYLE_MARKS, mark)) return STYLE_MARKS[mark];
+  if (mark === "brush-underline") return STYLE_MARKS.underline;
+  if (mark.startsWith("brush-")) return STYLE_MARKS.highlight;
+  const settings = mark.slice("text-style ".length).split(/[;,]/).map((setting) => {
+    const [key, value] = setting.split("=");
+    return [key.trim().toLowerCase(), value?.trim() || ""];
+  });
+  return getWordTextStyle(Object.fromEntries(settings));
+}
+
+function getWordTextStyle({ color = "", font, size } = {}) {
+  const style = {};
+  if (/^#[0-9a-f]{6}$/i.test(color)) style.color = color.slice(1).toUpperCase();
+  else if (/^#[0-9a-f]{3}$/i.test(color)) style.color = [...color.slice(1)].map((digit) => digit.repeat(2)).join("").toUpperCase();
+  if (Object.hasOwn(WORD_FONTS, font)) style.font = WORD_FONTS[font];
+  if (size >= 10 && size <= 64) style.size = Math.round(size * 1.5); // CSS pixels to half-points.
+  return style;
+}
+
+function buildMathComponents(nodes) {
+  return nodes.flatMap((node) => {
+    switch (node.type) {
+      case "group": return buildMathComponents(node.children);
+      case "fraction": return [new MathFraction({ numerator: buildMathComponents(node.numerator), denominator: buildMathComponents(node.denominator) })];
+      case "root": return [new MathRadical({ children: buildMathComponents(node.children), degree: node.degree && buildMathComponents(node.degree) })];
+      case "script": {
+        const children = buildMathComponents([node.base]);
+        const subScript = node.sub && buildMathComponents([node.sub]);
+        const superScript = node.sup && buildMathComponents([node.sup]);
+        if (subScript && superScript) return [new MathSubSuperScript({ children, subScript, superScript })];
+        if (subScript) return [new MathSubScript({ children, subScript })];
+        return [new MathSuperScript({ children, superScript })];
+      }
+      default: return [new MathRun(node.text)];
     }
+  });
+}
 
-    if (inline.type === "mark") {
-      const base = {
-        text: String(inline.text || ""),
-      };
-
-      if (inline.mark === "red") {
-        return [new TextRun({ ...base, color: "C0392B", bold: true })];
-      }
-      if (inline.mark === "blue") {
-        return [new TextRun({ ...base, color: "2471A3", bold: true })];
-      }
-      if (inline.mark === "green") {
-        return [new TextRun({ ...base, color: "1E8449", bold: true })];
-      }
-      if (inline.mark === "gold") {
-        return [new TextRun({ ...base, color: "B9770E", bold: true })];
-      }
-      if (inline.mark === "brush-underline") {
-        return [new TextRun({ ...base, underline: {} })];
-      }
-      return [new TextRun({ ...base, highlight: "yellow" })];
-    }
-
+function buildInlineRuns(inlines = [], style = {}) {
+  return inlines.flatMap((inline) => {
+    if (inline.type === "mark") return buildInlineRuns(inline.children, { ...style, ...getMarkStyle(inline.mark) });
+    if (inline.type === "blank" && inline.text) return buildInlineRuns(inline.children, style);
     if (inline.type === "blank") {
-      const answer = String(inline.text || "");
-      const length = String(inline.length || "").trim();
-      const placeholder = length ? "_".repeat(Math.max(3, Math.min(20, Number.parseInt(length, 10) || 8))) : "_______";
-      return [new TextRun(`${answer || placeholder}`)];
+      const length = Math.max(3, Math.min(20, Number.parseInt(inline.length, 10) || 7));
+      return [new TextRun({ ...style, text: "_".repeat(length) })];
     }
+    if (inline.type === "math") {
+      const math = documentModel.parseWordMath(inline.text);
+      if (math) return [new WordMath({ children: buildMathComponents(math) })];
+      return inline.text.split("\n").map((text, index) => new TextRun({ ...style, text, break: index ? 1 : 0, font: "Consolas" }));
+    }
+    if (inline.type === "link") {
+      const children = buildInlineRuns(inline.children, style);
+      return /^(?:https?:\/\/|mailto:)/i.test(inline.url)
+        ? [new ExternalHyperlink({ children, link: inline.url })] : children;
+    }
+    if (inline.type === "break") return [new TextRun({ break: 1 })];
+    return [new TextRun({ ...style, ...(inline.type === "code" && !style.font ? { font: "Consolas" } : {}), text: inline.text })];
+  });
+}
 
-    return [new TextRun(String(inline.text || ""))];
+function buildTextRuns(text, style) {
+  return buildInlineRuns(documentModel.parseInlineNodes(text), style);
+}
+
+function buildStyledParagraph(content, options = {}, runStyle = {}) {
+  const { align, indent, spacing } = content.style;
+  const paragraph = { ...options };
+  if (align) paragraph.alignment = align === "justify" ? AlignmentType.JUSTIFIED : align;
+  // CSS pixels (96/in) to Word twips (1440/in).
+  if (indent !== "" && indent != null) paragraph.indent = { ...options.indent, firstLine: Math.round(indent * 15) };
+  if (spacing !== "" && spacing != null) paragraph.spacing = { ...options.spacing, after: Math.round(spacing * 15) };
+  return new Paragraph({
+    ...paragraph,
+    children: buildInlineRuns(content.inlines, { ...runStyle, ...getWordTextStyle(content.style) }),
   });
 }
 
@@ -121,7 +183,7 @@ function buildTableFromRows(rows = []) {
         },
         children: [
           new Paragraph({
-            children: [new TextRun(String(cell || ""))],
+            children: buildTextRuns(cell),
           }),
         ],
       })),
@@ -129,8 +191,8 @@ function buildTableFromRows(rows = []) {
   });
 }
 
-function buildDocxChildren(model) {
-  return model.blocks.flatMap((block) => {
+function buildDocxChildren(blocks, paragraphOptions = {}) {
+  return blocks.flatMap((block) => {
     if (!block || typeof block !== "object") {
       return [];
     }
@@ -142,20 +204,23 @@ function buildDocxChildren(model) {
         3: HeadingLevel.HEADING_3,
         4: HeadingLevel.HEADING_4,
       };
-      return [new Paragraph({
+      return [buildStyledParagraph(block, {
+        ...paragraphOptions,
         heading: headingMap[block.level] || HeadingLevel.HEADING_2,
-        children: [new TextRun(String(block.text || ""))],
       })];
     }
 
     if (block.type === "paragraph") {
-      return [new Paragraph({
-        children: buildInlineRuns(block.inlines),
-      })];
+      return [buildStyledParagraph(block, paragraphOptions)];
+    }
+
+    if (block.type === "math") {
+      return [new Paragraph({ ...paragraphOptions, children: buildInlineRuns([block]) })];
     }
 
     if (block.type === "blockquote") {
-      return [new Paragraph({
+      return buildDocxChildren(block.blocks, {
+        ...paragraphOptions,
         border: {
           left: {
             color: "B8C1CC",
@@ -164,14 +229,13 @@ function buildDocxChildren(model) {
             size: 6,
           },
         },
-        indent: { left: 320 },
-        children: [new TextRun(String(block.text || ""))],
-      })];
+        indent: { left: (paragraphOptions.indent?.left || 0) + 320 },
+      });
     }
 
     if (block.type === "list") {
-      return block.items.map((item, index) => new Paragraph({
-        text: String(item || ""),
+      return block.items.map((item) => buildStyledParagraph(item, {
+        ...paragraphOptions,
         numbering: block.ordered ? { reference: "layout-numbered", level: 0 } : undefined,
         bullet: block.ordered ? undefined : { level: 0 },
       }));
@@ -179,6 +243,7 @@ function buildDocxChildren(model) {
 
     if (block.type === "code") {
       return String(block.text || "").split("\n").map((line) => new Paragraph({
+        ...paragraphOptions,
         shading: {
           fill: "F6F8FA",
         },
@@ -229,31 +294,21 @@ function buildDocxChildren(model) {
     }
 
     if (block.type === "answer-block" || block.type === "custom-block") {
-      const lines = [];
-      if (block.title) {
-        lines.push(new Paragraph({
-          spacing: { after: 80 },
-          children: [new TextRun({ text: String(block.title), bold: true })],
-        }));
-      }
-
-      String(block.text || "").split(/\n{2,}/).forEach((part) => {
-        lines.push(new Paragraph({
-          children: [new TextRun(part)],
-        }));
-      });
-      return lines;
+      const title = block.title
+        ? [buildStyledParagraph(block.title, { ...paragraphOptions, spacing: { after: 80 } }, { bold: true })]
+        : [];
+      return [...title, ...buildDocxChildren(block.blocks, paragraphOptions)];
     }
 
     return [new Paragraph({
-      children: [new TextRun(String(block.text || ""))],
+      children: buildTextRuns(block.text),
     })];
   });
 }
 
 async function exportDocxFromMarkdown(markdown, options = {}) {
   const model = documentModel.createDocumentModel(markdown, options);
-  const children = buildDocxChildren(model);
+  const children = buildDocxChildren(model.blocks);
 
   const doc = new Document({
     title: model.title,

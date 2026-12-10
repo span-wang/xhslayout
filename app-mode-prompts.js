@@ -77,7 +77,7 @@
       }
 
       if (viewCurrentModePromptBtn) {
-        viewCurrentModePromptBtn.textContent = "查看当前模式提示词";
+        viewCurrentModePromptBtn.textContent = "查看模式提示词";
         viewCurrentModePromptBtn.title = `查看 ${meta?.title || resolvedModeId} 的完整 API 提示词`;
       }
     }

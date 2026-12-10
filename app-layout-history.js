@@ -290,7 +290,9 @@
           const entryId = String(applyTrigger.getAttribute("data-layout-history-apply") || "");
           const entry = getEntries().find((item) => item.id === entryId);
 
-          if (!entry || !applyEntry(entry)) {
+          const result = entry ? applyEntry(entry) : false;
+          if (result === null) return; // The user declined to replace the current draft.
+          if (!result) {
             flashStatus("该历史记录已失效，请删除后重新保存");
             return;
           }

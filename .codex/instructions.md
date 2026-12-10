@@ -34,6 +34,8 @@ Editing:
 - For UI work, keep the dense editor/preview product shape. Avoid landing-page
   patterns, prevent overlap or clipped controls, check narrow widths when
   practical, and preserve print/export behavior.
+- Avoid decorative accents that show up as stray dots or partial arcs next to
+  text. Prefer typography and spacing for minor headings.
 
 Verification:
 
